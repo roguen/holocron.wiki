@@ -1,0 +1,106 @@
+How this project is run. Four standing rules, set 2026-08-01.
+
+---
+
+## 1. Time is tracked, split by who spent it
+
+Every session appends to [[Time-Log]]. The ledger separates **agent work** from
+**Roguen's own time**, because the interesting number is not how long the project
+took but how much of it required him.
+
+Roguen's time is counted by a fixed convention rather than measured:
+
+> **Every time something is raised that he has to actually react to — a question,
+> a sign-off request, a turn that ends with a decision waiting — count 15 minutes
+> of his attention from that point.**
+
+Anything that runs without needing a response is agent time.
+
+One consequence worth naming, because it changes behaviour: **batching questions
+is cheaper than scattering them.** Three questions asked in one interruption cost
+15 minutes; the same three asked at three different moments cost 45. Decisions
+that can wait get held and asked together.
+
+The three figures in the log — wall clock, his attention, agent work — **overlap
+and must not be summed.** Background analysis routinely runs while he is reading,
+which is the point of running it in the background.
+
+---
+
+## 2. Bugs and enhancements become issues
+
+Every bug found and every enhancement proposed gets a
+[GitHub issue](https://github.com/roguen/holocron/issues), opened **when it is
+identified**, not retroactively when it is fixed. The issue is the record that the
+problem existed.
+
+Closing happens through the code: the fixing commit says `Fixes #12`, so the link
+between problem and resolution survives the conversation that produced it.
+
+Things resolved inside a single working session, before they were ever surfaced,
+are not issues — those are just work.
+
+**Labels:** `bug` · `enhancement` · `decision` (needs a call from Roguen) ·
+`blocker` · `contract` (touches the frozen `AudioFrame` contract) · `legal` ·
+`chore` · `portability` · `documentation`
+
+**Milestones:** M1 through M7, matching the roadmap.
+
+---
+
+## 3. Work happens on branches, `main` stays stable
+
+Past the initial commit, nothing lands directly on `main`.
+
+```
+main (stable, tagged)
+  └── branch  →  iterate until stable  →  PR  →  CI green  →  merge  →  tag
+```
+
+Branch names describe the work: `m1/audio-spine`, `fix/gitattributes-case`,
+`docs/cutting-crystals`.
+
+This matters more than usual on this project. Development happens on macOS, the
+target is Linux, and an entire class of bug here — filename case, line endings,
+gitattribute matching — is **invisible on the dev host and appears only on
+Linux**. CI runs on the PR, so it catches those before they reach the stable line.
+Merging straight to `main` would skip the only check that can see them.
+
+---
+
+## 4. Semantic versioning
+
+| Bump | When |
+|---|---|
+| **patch** — `0.2.1` | Fixes within a milestone. |
+| **minor** — `0.3.0` | One per completed milestone. |
+| **major** — `1.0.0` | Reserved for the first build that plays music and renders end to end. Not tied to finishing any particular milestone. |
+
+Mapping to the roadmap:
+
+| Tag | Meaning |
+|---|---|
+| `v0.1.0` | Contract and repo baseline — the AudioFrame contract, docs, scaffolding. **Current.** |
+| `v0.2.0` | M1, spine and audio |
+| `v0.3.0` | M2, crystals |
+| `v0.4.0` | M3, compositor |
+| `v0.5.0` | M4, projectM |
+| `v0.6.0` | M5, Plex |
+| `v0.7.0` | M6, on-screen UI |
+| `v0.8.0` | M7, eISCP |
+| `v1.0.0` | It plays music and draws the visuals, on the real hardware, in the theater |
+
+While the major version is 0, the `AudioFrame` contract may still change — though
+the intent from `v0.1.0` onward is that it does not, and that fields are only ever
+added. See [[Decision-Log]].
+
+---
+
+## Where things live
+
+| | |
+|---|---|
+| **README** | Front door. What the project is, current status. |
+| **`docs/`** | Normative specs that must version *with* the code — the contract, and later `cutting-crystals.md`. |
+| **Wiki** | Living project material that should not version with the code: this page, the time log, decisions, context. |
+| **Issues** | Anything that needs doing or deciding. |

@@ -1,0 +1,330 @@
+> **Scope.** This page describes the physical system Holocron was designed for. None
+> of it is implemented — see [Current status](https://github.com/roguen/holocron#current-status).
+> It is written down because it is the kind of context that is obvious to the person
+> standing in the room and completely invisible six months later, and because several
+> decisions in the code only make sense once you know what is on the other end of the
+> cable.
+
+---
+
+## The room, in one diagram
+
+```mermaid
+flowchart LR
+    NAS["QNAP NAS<br/>Plex Media Server<br/>mostly FLAC / ALAC, some lossy"]
+    PC["Holocron PC<br/>x86-64 + discrete GPU<br/>Linux, in the rack"]
+    AVR["Onkyo TX-RZ720<br/>AV receiver"]
+    PROJ["Projector"]
+    SPK["Speakers"]
+
+    NAS -->|"LAN — HTTP, still-encoded file (M5)"| PC
+    PC -->|"HDMI — LPCM audio + rendered video"| AVR
+    AVR -->|"HDMI Monitor Out — video"| PROJ
+    AVR -->|"amplified analogue"| SPK
+    PC -.->|"eISCP, TCP 60128 (M7)"| AVR
+```
+
+One HDMI cable leaves the PC carrying both halves of the experience: the rendered
+facet stack as video, and the decoded track as LPCM audio. The receiver splits them
+back apart — audio to the amplifier section and the speakers, video straight back out
+of Monitor Out to the projector. The dotted line is the only control path, and it is
+optional.
+
+Inside the PC, the shape is the one already drawn in
+[`docs/audio-frame.md` §1](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md),
+redrawn here with the wall at the right-hand edge:
+
+```
+ network              decode              output                 the room
+ ───────              ──────              ──────                 ────────
+ Plex ──► encoded ──► FFmpeg ──► ring ──► AudioSink ──► HDMI ──► AVR ──► speakers
+          bytes                  buffer   (native rate,
+                                   │       bit-perfect)
+                                   │
+                                   └─tap──► analysis ──► AudioFrame ──► GL ──► HDMI ──► AVR ──► projector
+                                     ▲     (fixed 48 kHz, 93.75 Hz)
+                                     │
+                            playback point minus
+                              device latency
+```
+
+The tap is the whole point of owning the player, and everything below is an
+explanation of why there is no way to get that tap without owning the player.
+
+---
+
+## What each box does
+
+| Box | Role | Milestone that touches it |
+|---|---|---|
+| **QNAP NAS** | Stores the library and runs Plex Media Server. Holocron talks to it over the LAN and never touches the filesystem directly. | M5 |
+| **Holocron PC** | Dedicated x86-64 machine with a discrete GPU, Linux primary. Browses Plex, fetches the encoded file, decodes it with FFmpeg, plays it, analyses it, and renders from it. One process owns the whole path. | M1, M5 |
+| **Onkyo TX-RZ720** | Receives one HDMI stream. Amplifies the audio to the speakers. Passes the video through to Monitor Out. Also the target of the optional control channel. | M7 |
+| **Projector** | Fed from the receiver's Monitor Out, not from the PC. It never sees the PC directly. | — |
+
+Two properties of the receiver drive the entire architecture, and they are worth
+stating as properties rather than as complaints, because they are normal AV receiver
+behaviour and are not going to change:
+
+1. **It decodes compressed audio internally.** That is what it is for.
+2. **It passes video only from the currently selected input.** Also what it is for.
+
+---
+
+## Why the app has to be the player
+
+This was evaluated and settled before any code was written. The obvious alternative —
+a small visualizer box that listens to whatever the theatre is already playing — does
+not work here, for two independent reasons. Either one alone would be fatal.
+
+### There is nothing to capture
+
+In the theatre as it stands, every normal source *bitstreams* compressed audio to the
+receiver: Dolby, DTS, or a compressed stereo format, handed over as an encoded
+bitstream that the receiver decodes with its own DSP. Decoded PCM samples exist only
+inside the receiver, downstream of anything a computer on the LAN could reach.
+
+There is consequently no loopback device to capture, because there is nothing on it.
+A visualizer box plugged into that chain would find silence. This is not a driver
+problem or a routing problem that a better capture card fixes; the samples are not in
+the building's digital path at all until they are already inside the amplifier.
+
+### The receiver shows video only from the selected input
+
+Suppose the capture problem were solved anyway. A second box playing audio and a first
+box rendering visuals means two HDMI inputs active at once — and the receiver will only
+show you the video from the input it is currently switched to. Selecting the visualizer's
+input to see the picture deselects the player's input. There is no split-brain mode.
+
+Local decode collapses both problems into nothing. One input, one box, one stream that
+already contains the picture and the sound.
+
+### Owning the clock makes sync structural rather than heuristic
+
+A visualizer listening to someone else's output is always estimating the offset between
+what it hears and what the listener hears, and it re-estimates it per source, per format,
+per session. When the same process decodes, plays, and analyses, the analysis tap is
+placed at *the playback point minus the output device's latency* — one measured offset
+for the whole system, trimmed once in `gatekeeper.toml`. That is the premise the whole
+`AudioFrame` design rests on, and it is only available to the process that owns the
+output device.
+
+### Nothing is given up on fidelity
+
+Decoded FLAC sent as LPCM over HDMI is bit-identical to what the receiver would have
+produced by decoding the FLAC itself. The bits arriving at the DAC are the same bits.
+What changes is only *where* the decode happens — and moving it to the PC is what makes
+the samples reachable.
+
+---
+
+## LPCM over HDMI, and why M7 exists
+
+There is one real cost to sending LPCM instead of a compressed bitstream, and it is
+ergonomic rather than sonic.
+
+When a receiver is handed a compressed bitstream, the stream announces itself. A Dolby
+or DTS stream carries format and channel metadata, and the receiver reacts: it picks a
+decoder, selects a matching listening mode, and lights up the speakers the stream says
+to use. The user does nothing.
+
+LPCM announces almost nothing. It is a channel count, a sample rate, and a word length.
+A stereo LPCM stream is stereo — the receiver has no format flag to act on, so it falls
+back to whatever listening mode is currently sticky for that input, which may be
+"Stereo", may be some upmixer left on from last time, and may not be what you want in a
+theatre with a full speaker set. This is worth internalising: **LPCM will not
+auto-select a listening mode the way a bitstream does.**
+
+**M7 is the answer to that.** The TX-RZ720 speaks eISCP — Onkyo/Integra Serial Control
+Protocol over Ethernet, TCP port 60128 — so Holocron can, on start, tell the receiver to
+power on, select its input, and set a listening mode, then get out of the way. The
+command families involved are the familiar ISCP set (power, input selector, listening
+mode, master volume); the exact codes and, in particular, *which listening-mode values a
+given model and firmware accepts* vary, so that has to be confirmed against the model's
+own command list rather than assumed from another Onkyo.
+
+Three design constraints for M7, all of which follow from it being a convenience layer:
+
+- **It must be optional.** Holocron has to work correctly with the receiver driven
+  entirely by its own remote. eISCP off is a supported configuration.
+- **It must fail soft.** Receiver asleep, cable out, port refused, firmware changed —
+  none of that may stop playback. Log it and continue.
+- **It is unauthenticated LAN control.** Anything on the network segment can send the
+  same commands. That is a property of the protocol, not something Holocron introduces,
+  but it belongs in the notes.
+
+There is also a second, less obvious argument for M7, developed under
+[Latency](#latency-is-a-property-of-this-chain-not-of-the-sink) below.
+
+---
+
+## Sample rates, and why the device is reconfigured on track change
+
+The library is mostly lossless rips and downloads, which in practice means six rates
+across two families that share no integer relationship:
+
+| Rate | Family | Typical source |
+|---|---|---|
+| 44.1 kHz | 44.1 | CD rips — the bulk of the library |
+| 48 kHz | 48 | video-adjacent material, some downloads |
+| 88.2 kHz | 44.1 | hi-res downloads mastered from 44.1-family work |
+| 96 kHz | 48 | the most common hi-res download rate |
+| 176.4 kHz | 44.1 | hi-res, less common |
+| 192 kHz | 48 | hi-res, less common |
+
+The output policy is *bit-perfect at the file's native rate* — the device is opened at
+whatever the track is, and no sample rate conversion happens on the output path
+([`audio-frame.md` §2](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md)).
+A 44.1 kHz rip goes out at 44.1 kHz.
+
+That is why **the output device is reconfigured whenever the next track's rate differs
+from the current one**: drain, close, reopen at the new rate. The alternative — pick one
+output rate and resample everything to it — would put a sample rate converter in front
+of the majority of the library, since a 44.1-family file cannot be turned into a
+48-family one by any cheap integer operation. The whole point of local decode is that
+the bits reaching the DAC are the original bits.
+
+The cost is real and should be expected, not debugged:
+
+- Reopening at a new rate changes the HDMI audio format, and the receiver re-locks. A
+  brief mute across the transition is normal receiver behaviour.
+- **Gapless playback across a rate change is therefore not free.** Gapless *within* a
+  rate is achievable; a playlist that alternates 44.1 and 96 will gap at every boundary.
+  A reasonable mitigation is to order queues by rate where the user has not asked for a
+  specific order, and to offer a "fixed output rate" mode in `gatekeeper.toml` for people
+  who would rather have seamless transitions than bit-exactness. That mode is **not
+  decided** — it is written here because the same switch also covers the Windows problem
+  below, which makes it better value than it looks.
+
+### The Windows wrinkle, recorded now rather than discovered later
+
+Many Windows HDMI and onboard endpoints offer only 48 / 96 / 192 kHz in exclusive mode.
+On such an endpoint the unconditional bit-perfect-at-native-rate promise is **not
+keepable** for a 44.1 kHz rip: the choices are shared mode, or resampling and no longer
+calling it bit-perfect. Windows is a future target, but the policy should be written to
+survive it.
+
+### What this does *not* affect
+
+Nothing above reaches the visuals. The analysis tap is resampled to a fixed 48 kHz
+regardless of the file, so a crystal behaves identically on a CD rip and a 192 kHz
+master, and `AudioFrame::sample_rate` reports the source rate **for display only**. If
+you find yourself using `sample_rate` to interpret an array, that is a bug — the
+constants (`kAnalysisRate`, `kBinHz`, `kFrameRateHz`) are the ones that describe the
+data.
+
+### DSD
+
+The media patterns in `.gitattributes` and `.gitignore` include `.dsf` and `.dff`
+because they are formats that could land in the tree, not because a DSD path is planned.
+HDMI LPCM carries PCM; anything DSD would have to be converted on the way through. Out
+of scope until someone actually has such a file.
+
+---
+
+## Latency is a property of this chain, not of the sink
+
+`docs/audio-frame.md` §1 treats output device latency as a measurable constant, reported
+by the driver and hand-trimmed once in `gatekeeper.toml`. In this room that constant is
+carrying more than the driver knows about:
+
+- **The sink can measure its own part.** Buffer depth plus HDMI transport is what ALSA
+  will report, and on a pull/callback interface it is a stable number.
+- **The receiver's DSP delay is invisible to it.** Whatever processing the receiver does
+  between HDMI input and speaker output is downstream of everything the PC can see. It
+  is real, it is tens of milliseconds in the wrong listening mode, and no API on the PC
+  will tell you about it.
+- **The video path has its own delay, pointing the other way.** The picture also goes
+  through the receiver and then through a projector, and projector input lag is
+  substantial. What the trim in `gatekeeper.toml` really expresses is the *net* offset
+  between what is heard and what is seen.
+
+Two consequences worth holding on to:
+
+1. **The trim is tuned by eye in the room, not computed.** It is a single number that
+   absorbs several delays nobody can enumerate, which is exactly why it is a config knob
+   and not a constant in the source.
+2. **The trim is only stable if the receiver's configuration is stable.** Listening mode
+   and any A/V sync offset on the receiver change the delay. A receiver left on whatever
+   mode the last source selected will therefore appear to make Holocron's sync drift
+   between sessions — with no change on the PC side at all. Pinning the listening mode
+   at start is what makes one trimmed number keep meaning the same thing tomorrow. That
+   is the second argument for M7, and it is a correctness argument rather than a
+   convenience one.
+
+This also reinforces the finding recorded in the README about the shape of `AudioSink`:
+a push interface with an interposed ring buffer makes the sink's own contribution
+*variable*, and no hand-trim can cancel a delay that moves.
+
+---
+
+## Stereo now, multichannel later
+
+**Stereo LPCM 2.0 is the target for M1 and for the foreseeable milestones.** It is what
+the analysis contract is built around, it is what the library overwhelmingly contains,
+and it is the configuration least likely to run into an EDID limit.
+
+Multichannel LPCM over HDMI — 5.1 or 7.1 as 6 or 8 channels of PCM — is a later
+possibility, and it has consequences beyond opening the device with more channels:
+
+- **The contract has no channel count.** `AudioFrame` carries `sample_rate` and a stereo
+  pair (`rms_left`, `rms_right`, `stereo_correlation`, `stereo_width`) plus a mono-sum
+  waveform. There is no `channels` field. A multichannel path therefore has to decide
+  what the analysis tap *sees* — almost certainly a defined downmix, so that a crystal
+  written against `stereo_width` keeps meaning something — and that decision has to be
+  made deliberately, because **adding fields to `AudioFrame` is safe and changing the
+  meaning of existing ones is not**.
+- **Multichannel and high rates compete for HDMI bandwidth.** Eight channels at the top
+  rates is the demanding corner of the spec and is exactly where a sink is most likely to
+  advertise a lower limit. Read the limit rather than assume it.
+- **The receiver can already spread stereo across every speaker** using its own
+  upmixers. That is a listening-mode choice, entirely independent of how many channels
+  Holocron sends, and for a stereo music library it is frequently the better answer than
+  actually sourcing multichannel content. Worth trying before building anything.
+
+---
+
+## What still has to be verified against the real hardware
+
+None of this is knowable from the dev host — macOS arm64, no ALSA, nothing plugged into
+a receiver. It is listed so that whoever first sits down at the rack machine knows what
+to look at.
+
+- **Which LPCM rates and channel counts the receiver actually advertises.** The sink
+  publishes this in its EDID; on Linux, HDA-based HDMI outputs expose the parsed form as
+  ELD under `/proc/asound/card*/`, and ALSA's available hardware parameters follow from
+  it. Confirm 176.4 and 192 kHz stereo are really accepted before relying on the
+  bit-perfect policy across the whole library.
+- **The receiver must be on, and on the right input, for its EDID to be the one the PC
+  sees.** A rack machine that boots before the receiver may come up believing its only
+  option is 2-channel 48 kHz. This interacts directly with M7: powering on and selecting
+  the input may need to happen *before* the audio device is opened, not after.
+- **What happens when the receiver is switched to another input mid-playback.** Hotplug
+  and EDID changes can make the audio device reconfigure or disappear underneath a
+  running stream. Decide whether that is recoverable or fatal.
+- **The measured round trip**, so the `gatekeeper.toml` trim starts from a real number.
+- **Which listening modes are worth pinning**, and what each one does to the delay —
+  which is what makes the trim stable.
+
+---
+
+## Where this shows up in the code
+
+Nothing here is implemented; the repository is pre-M1 and contains a contract, its
+reasoning, and repository hygiene. The chain above is the reason for several things that
+will otherwise look arbitrary when they land:
+
+| In the code | Because of |
+|---|---|
+| `AudioSink` owning device enumeration, format negotiation, and latency reporting rather than assuming ALSA | reopening at six different rates against a sink whose limits are discovered, not assumed |
+| The latency trim in `gatekeeper.toml` | delays in the receiver and projector that no API on the PC exposes |
+| The fixed 48 kHz analysis tap | six output rates that must not change how a crystal behaves |
+| `AudioFrame::sample_rate` being display-only | the same |
+| M7 existing at all | LPCM carrying no format flag for the receiver to act on, and a trim that only stays valid if the listening mode does |
+
+**Related:** [Preset-Packs](Preset-Packs) ·
+[`docs/audio-frame.md`](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md)
+
+> Onkyo and Integra are trademarks of their respective owners. Plex is a trademark of
+> Plex GmbH. Holocron is an independent project and is not affiliated with, endorsed by,
+> or sponsored by any of them.
