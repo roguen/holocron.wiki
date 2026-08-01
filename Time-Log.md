@@ -101,8 +101,15 @@ The two sessions are contiguous in real time despite the apparent clock jump.
 | — | *idle, awaiting decisions* | | **idle 20 min 10 s** |
 | 3 | prompt received / work begins | `10:49:04` | |
 | 3 | work ends, check-in raised | `10:59:08` | **agent-active 10 min 04 s** |
+| 4 | resumed on background-task completion | `10:59:08` | *not an owner interaction* |
+| 4 | work ends, check-in raised | `11:21:08` | **agent-active 22 min 00 s** |
 
-**Agent-active so far: 26 min 11 s. Idle: 25 min 15 s.** Both measured, neither
+Turn 4 was triggered by a background task completing, not by the owner, so it opens
+**no idle interval** — the gap it follows is turn 3's own. Worth distinguishing in the
+ledger, because otherwise self-resumed work would inflate the idle figure the batching
+argument rests on.
+
+**Agent-active so far: 48 min 11 s. Idle: 25 min 15 s.** Both measured, neither
 estimated — the first real figures of either kind in the project. Session 1 could
 claim no agent-active number because turn boundaries were not recorded; they are now,
 and idle is simply the gap between a check-in timestamp and the next prompt-received
@@ -200,6 +207,36 @@ adversarial verification before anything becomes a public issue.
 
 **Check-in 3** — merge authorisation, elevated MSVC install, exclusive-mode toggle.
 `15 min`
+
+### Phase 4 · Staleness sweep, and a self-inflicted contradiction caught
+`10:59:08 → 11:21:08` · 22 min · **22.9 min background compute** (9 agents, ~829k tokens)
+
+A four-lens sweep over both repos — platform assumptions, contract consistency, repo
+hygiene, cross-document contradictions — each lens adversarially verified by a second
+agent required to quote text verbatim from a real file and to default to refuting.
+**83 findings survived** out of a larger raw set; 26 high, 34 medium, 23 low. The
+verification pass earned its cost: it downgraded several severities and rejected
+findings whose quotes could not be located.
+
+**The most important finding was against my own work.** The sign-off commit changed
+`docs/audio-frame.md` §9 but left §3 describing the band edges as *"gatekeeper
+defaults"* — so the normative spec contradicted itself inside one file, and a crystal
+author reading the two sections would have got opposite answers. The same staleness sat
+in `audio_frame.hpp` (band comment, the `time_seconds` comment missing the private-copy
+distinction the whole of #16 turns on, and the last ALSA reference in the contract) and
+in the README. Fixed on the same branch rather than deferred; comment-only in the
+header, and CI's `sizeof == 10768` pin confirmed it.
+
+Per rule 2 that one is **not** an issue — found and fixed within the session, never
+surfaced. The rest became [#25](https://github.com/roguen/holocron/issues/25)–[#30](https://github.com/roguen/holocron/issues/30).
+
+[#30](https://github.com/roguen/holocron/issues/30) was found by hand while applying
+#15, not by the sweep, and is the one worth reading: fixing the band edges **inverted
+the portability advice**. Crystals were told to prefer `bass`/`mid`/`treble` over band
+indices; those three are now the fields whose meaning still varies per install. Raised
+as a `decision`/`contract` item rather than settled unilaterally.
+
+**Check-in 4** — accruing. `15 min`
 
 ---
 
