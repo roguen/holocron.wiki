@@ -204,7 +204,7 @@ Some Windows HDMI and onboard endpoints refuse rates in exclusive mode. Where an
 endpoint refuses the file's native rate, the unconditional bit-perfect-at-native-rate
 promise is **not keepable**: the choices are shared mode, or resampling and no longer
 calling it bit-perfect. That choice is open as
-[#3](https://github.com/roguen/holocron/issues/3) / O-003.
+[#32](https://github.com/roguen/holocron/issues/32) / O-003.
 
 Measured on this machine, and narrower than the original prediction: on the
 `Realtek Digital Output` endpoint, **44.1, 48, 96 and 192 kHz are accepted while 88.2
@@ -311,9 +311,14 @@ the first item.
 - **Which LPCM rates and channel counts the receiver actually advertises.** The sink
   publishes this in its EDID. On Windows, query it with
   `IAudioClient::IsFormatSupported` in `AUDCLNT_SHAREMODE_EXCLUSIVE` against the HDMI
-  endpoint, one `WAVEFORMATEXTENSIBLE` per candidate rate — that is what produced the
-  numbers in the Windows-wrinkle section above. Confirm 176.4 and 192 kHz stereo are
-  really accepted before relying on the bit-perfect policy across the whole library.
+  endpoint, one `WAVEFORMATEXTENSIBLE` per candidate rate — the same method that
+  produced the numbers in the Windows-wrinkle section above, **which came from the
+  S/PDIF endpoint and not from this one.** Nothing whatsoever is yet known about what
+  the Onkyo accepts: every rate probed against the HDMI endpoint returned
+  `AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED`. Enable the exclusive-mode policy, re-run the
+  matrix, and only then decide whether the bit-perfect policy holds across the
+  library. Do not assume 176.4 or 192 kHz stereo are accepted — on the one endpoint
+  ever measured here, 176.4 was **refused**.
 - **The receiver must be on, and on the right input, for its EDID to be the one the PC
   sees.** A rack machine that boots before the receiver may come up believing its only
   option is 2-channel 48 kHz. This interacts directly with M7: powering on and selecting

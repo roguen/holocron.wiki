@@ -485,7 +485,8 @@ inside the compositor. libprojectM is LGPL-2.1.
   binary; keeping it at the shared library keeps the obligation simple and local.
 - The C++ headers are avoided because their inline functions and templates risk making
   the calling object file a derivative work — a needless argument to have.
-- The C ABI is also what keeps the Windows door open across MSVC and clang, so the
+- The C ABI is also what makes the boundary hold across MSVC and clang on the Windows
+  target (D-022) — a present requirement rather than future-proofing — so the
   licensing choice and the portability choice point the same way.
 
 **Unresolved sub-item, to confirm at M4 rather than assume:** whether the shipped
@@ -570,9 +571,17 @@ been rewritten to CRLF. The file was corrupt and nothing reported it.
 The second half of the problem is matching. Git attribute matching is **case-sensitive
 whenever `core.ignorecase` is false**, which is every Linux checkout and all of CI. A
 plain `*.flac` therefore silently fails to match `TRACK.FLAC` — and rippers do emit
-uppercase extensions. On the macOS dev host `core.ignorecase` is `true` (confirmed in this
-repo's local config), so the case folds and the gap is **invisible exactly where the work
-happens**, corrupting files only on the primary target.
+uppercase extensions. On the Windows target `core.ignorecase` is `true`, so the case folds
+and the gap is **invisible exactly where the work happens** — it surfaces only on Linux CI,
+which is the case-sensitive side.
+
+> **Amended 2026-08-01 (session 2).** This originally read "on the macOS dev host … only
+> corrupts files on the primary target", which had the failure geometry backwards even
+> after correcting the platform name. Windows is *also* case-insensitive, so the gap stays
+> invisible where the work happens; what changed is the direction of harm. A file added
+> from a **case-sensitive** checkout — CI, or a contributor on Linux — misses the
+> attribute, gets normalized as text, and arrives corrupt on the Windows target. The
+> patterns are unchanged; only the reason was wrong.
 
 **Decision.** Every binary pattern is written in character-class form:
 `*.[fF][lL][aA][cC]`, `*.[oO][gG][gG]`, `*.[tT][tT][fF]`, and so on, across audio, image,
@@ -590,7 +599,8 @@ tangled into whatever else was in flight.
   a stray-CRLF scan that excludes the formats pinned CRLF by contract (`.bat`, `.cmd`,
   `.sln`, `.vcxproj`, `.props`).
 - Crystal source (`.frag` and `.toml`) is pinned LF on every platform, because a shader
-  cache keyed on source content must produce the same key on macOS, Linux, and Windows.
+  cache keyed on source content must produce the same key on the Windows target and on
+  Linux CI.
   Both halves are pinned — pinning only the shader would still let an identical crystal
   hash differently across platforms.
 
@@ -607,10 +617,11 @@ tangled into whatever else was in flight.
 ignored `src/build/gen.cmake`. A plausible first-party source directory disappeared from
 `git status` with no indication.
 
-**Case collision.** On this macOS APFS host `core.ignorecase=true`, so a rule `/Debug/`
-*also* ignores a top-level `debug/` — while Linux tracks `debug/` happily. That is a
-divergence between the development host and the primary target that is invisible on the
-host where the work happens.
+**Case collision.** On the Windows NTFS target `core.ignorecase=true`, so a rule `/Debug/`
+*also* ignores a top-level `debug/` — while Linux CI tracks `debug/` happily. That is a
+divergence between the machine where the work happens and CI, and it is invisible on the
+machine where the work happens. (Originally written as "this macOS APFS host"; the
+conclusion survives the platform change unaltered, because NTFS is case-insensitive too.)
 
 **Decision.**
 
@@ -679,6 +690,26 @@ check).
 **Revisit if:** never in the sense of removing it. The CMake build matrix (Linux plus
 Windows) lands with M1 and adds to this rather than replacing it — Linux stays the
 case-sensitivity canary regardless of what else gets built.
+
+### Update, 2026-08-01 (session 2) — the host inverted, the decision held
+
+**The Context above is obsolete in its premise and unchanged in its conclusion.** Under
+[D-022](#d-022-the-rack-machine-runs-windows-and-windows-is-the-target) the work happens
+on the Windows rack machine, not a macOS arm64 host. Read "macOS arm64" as "the Windows
+target" throughout: Windows is *also* case-insensitive, so all three bug classes stay
+invisible where the work happens, and Linux CI remains the only case-sensitive surface
+the project has.
+
+The second bullet needs one correction beyond the platform name — two tracked paths
+differing only in case cannot coexist on a **Windows** checkout either, so the hazard is
+identical rather than merely analogous.
+
+**What genuinely changes: CI no longer builds for the target platform.** The original
+argument was that CI covered the deployment target while the dev host could not see its
+faults. That relationship is now inverted — CI covers the *canary*, and nothing covers
+the target. That is a real gap and it is not fixed by this entry; the "Revisit if" line
+above already anticipates the Windows half of the matrix arriving with M1, and it should
+be treated as required rather than additive.
 
 ---
 
@@ -881,8 +912,8 @@ a `bool` cannot express either. An error enum is not speculative generality.
 
 ## O-002: How M1 gets verified on a host with no audio path
 
-**Status:** **Open** — blocks the M1 exit criteria
-**Date:** 2026-08-01
+**Status:** **Open** — premise void, scope narrowed; **does not block M1** (see the session-2 update below)
+**Date:** 2026-08-01 · **Reframed:** 2026-08-01 (session 2)
 
 **Context.** M1's debug facet exists to draw every field of `AudioFrame` so the numbers
 can be trusted before anything is built on them. But the only development machine today is

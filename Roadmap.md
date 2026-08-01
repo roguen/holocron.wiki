@@ -44,7 +44,7 @@ testable in CI, gives `tests/fixtures/` a purpose, and lets the numbers be trust
 
 **Exit criteria**
 
-- [ ] `--file path.flac` plays a local file end to end, bit-perfect at its native rate where the endpoint accepts it — see the §2 platform qualifier and [#3](https://github.com/roguen/holocron/issues/3)
+- [ ] `--file path.flac` plays a local file end to end, bit-perfect at its native rate where the endpoint accepts it — see the §2 platform qualifier and [#32](https://github.com/roguen/holocron/issues/32)
 - [ ] The `--file` path is permanent, not scaffolding — it is how every future crystal gets cut
 - [ ] `AudioFrame` is fully populated; no field is a stub
 - [ ] Analysis runs headless against a fixture and produces output diffable against a golden file

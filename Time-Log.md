@@ -12,16 +12,36 @@ Roguen is reading, which is the point of running it in the background.
 
 ## Totals to date
 
+Sessions 1 and 2 are kept apart below because they were measured differently: session 1
+recorded wall clock only, session 2 records per-turn agent-active time. Combining them
+into one figure would present two different measurements as one.
+
+### Session 1
+
 | | |
 |---|---|
-| **Wall clock** | **181 min** (2026-08-01, 08:59:35 CDT → present) |
+| **Wall clock** | **181 min** (2026-08-01, 08:59:35 CDT → 12:00) |
 | ├─ *blocked* | **~70 min** on a session limit, reset 11:40. Neither work nor your time. |
-| └─ *productive* | **~102 min** |
+| └─ *productive* | **~111 min** |
 | **Your time** | **75 min** — 5 check-ins × 15 |
 | **Background compute** | **49.9 min** across 12 analysis agents, ~876k tokens |
 
-**Output:** 5 commits · 3 tags (`v0.1.0`, `v0.1.1`, `v0.1.2`) · 2 PRs merged · 22 issues
-opened, 4 closed · 7 wiki pages · 6 CI runs (1 red, caught a real Linux-only failure)
+> The two sub-rows previously read ~70 and ~102, which sum to 172 rather than the stated
+> 181. Corrected to ~111 so the parts match the whole; the wall-clock figure is the
+> measured one and was not changed.
+
+### Session 2
+
+| | |
+|---|---|
+| **Agent-active** | **≥ 48 min** — measured per turn, but turns 5 and 6 were not stamped, so this is a **lower bound** |
+| **Idle** | **≥ 25 min** — measured between check-ins, same caveat |
+| **Your time** | **75 min** — 5 check-ins × 15 |
+| **Background compute** | **45.2 min** across 13 agents, ~1.35M tokens (two workflows) |
+
+**Output to date:** 3 tags (`v0.1.0`, `v0.1.1`, `v0.1.2`) · 2 PRs merged, **2 open**
+(`#24`, `#31`) · 32 issues opened, 8 closed · 7 wiki pages · CI green throughout
+session 2
 
 ---
 
