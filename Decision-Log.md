@@ -16,13 +16,14 @@ old one looked right at the time.
 | **Superseded** | Was accepted, has been replaced. Kept for the reasoning. |
 
 [`docs/audio-frame.md`](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md)
-§9 lists **nine** items awaiting contract sign-off
-([#2](https://github.com/roguen/holocron/issues/2)), and they split into two kinds.
+§9 listed **nine** items for contract sign-off
+([#2](https://github.com/roguen/holocron/issues/2), **closed 2026-08-01**). They split
+into two kinds.
 
 The first seven (D-004 through D-009, plus the counters in D-005) are recorded here as
-**Accepted**, because that is what the code currently does and what a reader should
-assume — but each is a one-line change today and a vault-wide migration after the first
-crystals ship. Those carry a **Sign-off** line.
+**Accepted**, because that is what the code does and what a reader should assume — but
+each was a one-line change then and a vault-wide migration after the first crystals
+ship. Those carry a **Sign-off** line.
 
 The last two were **genuinely unresolved** and had no answer in the code at all —
 O-004 and O-005 below. They were found during the sign-off review, not designed in.
@@ -459,9 +460,10 @@ simply no longer applies.
 - Essentia's AGPL-3.0 remains worth thinking about separately if it is ever considered,
   since AGPL adds a network-service obligation that GPL-3.0 does not.
 
-**Follow-up.** The "Planned dependencies" section of `README.md` still states the
-permissive-only policy as the intent. That paragraph is stale and should be rewritten to
-match D-010 the next time the README is touched.
+**Follow-up — done.** The "Planned dependencies" section of `README.md` stated the
+permissive-only policy as the intent after it had been superseded. Rewritten to match
+D-010 in `ec94f7f`. Recorded here rather than by editing the entry above, which is
+`Superseded` and stays as the record of why the old answer looked right.
 
 ---
 
@@ -802,8 +804,8 @@ listening mode for LPCM or speaks a different control protocol.
 
 ## O-001: The shape of the `AudioSink` interface
 
-**Status:** **Open** — must be settled before `AlsaSink` is written, i.e. inside M1
-**Date:** 2026-08-01
+**Status:** **Open** — **the only remaining M1 blocker.** Must be settled before any sink is written
+**Date:** 2026-08-01 · **Reframed:** 2026-08-01 (session 2)
 
 **Context.** The sketched interface is a blocking push:
 
@@ -841,9 +843,39 @@ since SDL3 works on the macOS dev host.
 **Why it is Open.** The interface has not been rewritten and no sink has been implemented.
 Nothing has been committed either way.
 
-**Cost of deciding late.** `AlsaSink`, the analysis tap placement, and the latency trim in
-`gatekeeper.toml` all encode the answer. Changing it after M1 means touching the audio
-path, the analysis stage, and the config schema together.
+**Cost of deciding late.** The sink implementation, the analysis tap placement, and the
+latency trim in `gatekeeper.toml` all encode the answer. Changing it after M1 means
+touching the audio path, the analysis stage, and the config schema together.
+
+### Update, 2026-08-01 (session 2) — the candidate is now the only option
+
+**D-022 converts this from a design preference into a constraint.** The entry above
+argues for pull/callback on the grounds that it is first-class on ALSA, WASAPI,
+CoreAudio *and* SDL3 while push is first-class on none. With the target fixed as
+Windows, that comparison collapses: **WASAPI is not one backend among several, it is
+the backend.** So the WASAPI objection is no longer a portability argument to be
+weighed — it is a statement that the sketched interface cannot be implemented at all.
+
+Two of this entry's supporting arguments need retiring or rewording:
+
+- *"since SDL3 works on the macOS dev host"* — the reason `SdlSink` was attractive was
+  that it gave audible output on a machine with no ALSA. That machine is gone. `SdlSink`
+  is **still worth writing first**, but for the surviving reason: it is the cheapest
+  proof the abstraction is not merely WASAPI-shaped, which is exactly what M1's exit
+  criterion asks for.
+- The `latency_seconds()` defect cited `snd_pcm_htimestamp` *and*
+  `IAudioClock::GetPosition` as the correlated pair both platforms expose. Only the
+  latter is relevant now, and it is joined by `IAudioClient::GetStreamLatency`.
+
+Measured on the target, so the "one full device period per wakeup" model is concrete
+rather than abstract: both active endpoints report a **10 ms default and 3 ms minimum
+device period**, and a shared-mode mix format of 2 ch / 48000 Hz / 32-bit float.
+
+The third defect — `bool` from `open()` being unable to distinguish "device busy" from
+"format unsupported" from "this rate unavailable on this endpoint" — has been promoted
+from hypothetical to observed. On this machine the theater endpoint returns
+`AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED`, which is a **fourth** distinct condition and one
+a `bool` cannot express either. An error enum is not speculative generality.
 
 ---
 
@@ -900,8 +932,8 @@ audio path" toward what it is actually for: an offline, deterministic analysis h
 
 ## O-003: Whether bit-perfect at native rate survives Windows
 
-**Status:** **Open** — not blocking, but the documentation is currently overstated
-**Date:** 2026-08-01
+**Status:** **Open** — **live and blocking** since D-022; see the session-2 update below
+**Date:** 2026-08-01 · **Reframed:** 2026-08-01 (session 2)
 
 **Context.** `docs/audio-frame.md` §2 states unconditionally that the output path opens at
 the file's native rate and stays bit-perfect. On Linux and HDMI to the Onkyo, that holds.

@@ -60,10 +60,11 @@ main (stable, tagged)
 Branch names describe the work: `m1/audio-spine`, `fix/gitattributes-case`,
 `docs/cutting-crystals`.
 
-This matters more than usual on this project. Development happens on macOS, the
-target is Linux, and an entire class of bug here — filename case, line endings,
-gitattribute matching — is **invisible on the dev host and appears only on
-Linux**. CI runs on the PR, so it catches those before they reach the stable line.
+This matters more than usual on this project. The target is Windows (D-022), whose
+filesystem is case-insensitive, and an entire class of bug here — filename case,
+line endings, gitattribute matching — is **invisible on the machine where the work
+happens**. Linux CI runs on the PR and is the only thing in the project that can
+see them, which is why it is kept even though Linux is not a deployment target.
 Merging straight to `main` would skip the only check that can see them.
 
 ---

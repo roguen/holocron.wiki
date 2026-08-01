@@ -10,17 +10,18 @@
 
 | | |
 |---|---|
-| **Milestone** | Pre-M1, deliberately blocked — see [[Roadmap]] for what is in the way. |
-| **Contract** | `AudioFrame` is **frozen pending sign-off** — 9 open decisions in [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-open-decisions-for-sign-off). Each is a one-line change now and a vault-wide migration later. |
-| **Build system** | None. No CMake, no `main()`, no executable, nothing vendored. |
-| **Runtime** | Nothing runs, on any platform. There is nothing to run. |
-| **CI** | Green on `main`. |
-| **Version** | `v0.1.1`. `main` is the stable line; work happens on branches. See [[Working-Agreement]]. |
+| **Milestone** | Pre-M1, blocked on one decision — see [[Roadmap]]. |
+| **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-open-decisions-for-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
+| **Target** | **Windows 10 Pro**, x86-64, Radeon RX 6800, in the theater rack. See D-022. Linux is CI only. |
+| **Build system** | None yet. Strategy decided (D-023): MSVC + CMake + Ninja + vcpkg manifest mode. |
+| **Runtime** | Nothing runs. There is nothing to run. |
+| **CI** | Green on `main`. Linux only — **does not yet build for the target**. |
+| **Version** | `v0.1.2` tagged. `main` is the stable line; work happens on branches. See [[Working-Agreement]]. |
 | **Repo** | Two headers, one spec, and the hygiene scaffolding around them. No source yet. |
 
-**What CI actually proves.** Both jobs run on Linux on purpose — the bug classes they catch are invisible on the macOS dev host. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
+**What CI actually proves.** Both jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. Note what this does *not* cover: CI never builds for the target platform, which is a real gap now that the target is Windows. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
 
-**What blocks M1.** Sign-off on the §9 decisions, and settling the shape of `AudioSink` before `AlsaSink` gets written — the sketched push interface cannot implement WASAPI exclusive mode, and wrapping it breaks the constant-latency premise the analysis tap depends on. See [[Decision-Log]].
+**What blocks M1.** One thing: settling the shape of `AudioSink` ([#1](https://github.com/roguen/holocron/issues/1)) before any sink gets written. The sketched push interface cannot implement WASAPI exclusive mode, and wrapping it breaks the constant-latency premise the analysis tap depends on. Under D-022 WASAPI is the only backend, so the pull/callback answer is forced rather than merely preferred. The contract sign-off, the GL version and the build system are all settled. See [[Decision-Log]].
 
 ---
 
@@ -56,4 +57,4 @@ The line between `docs/` and the wiki is **normative vs. living**. A spec in `do
 - **Repo** — <https://github.com/roguen/holocron> (GPL-3.0-or-later)
 - **Issues** — <https://github.com/roguen/holocron/issues>
 - **The `AudioFrame` contract** — [`include/holocron/audio_frame.hpp`](https://github.com/roguen/holocron/blob/main/include/holocron/audio_frame.hpp) · [`include/holocron/track_context.hpp`](https://github.com/roguen/holocron/blob/main/include/holocron/track_context.hpp)
-- **The reasoning behind it** — [`docs/audio-frame.md`](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md), and the [open decisions awaiting sign-off](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-open-decisions-for-sign-off)
+- **The reasoning behind it** — [`docs/audio-frame.md`](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md), and the [signed-off §9 decisions](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-open-decisions-for-sign-off)

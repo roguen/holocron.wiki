@@ -130,11 +130,11 @@ spelling as open until M4 fixes it.
 # gatekeeper.toml — sketch, M4. Key names not final.
 [projectm]
 enabled     = true
-preset_path = "/home/you/presets/milkdrop"   # your copy, outside the repo
+preset_path = "D:/presets/milkdrop"          # your copy, outside the repo
 ```
 
 The one thing that is settled is the *shape* of the arrangement: **the path points
-outside the repository.** Somewhere in your home directory, or `/srv`, or a NAS mount —
+outside the repository.** A directory of your own, a second drive, or a NAS mount —
 anywhere that is not a working copy of Holocron. Everything on this page gets easier if
 the packs are simply never inside the tree in the first place.
 

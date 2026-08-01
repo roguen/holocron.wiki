@@ -8,18 +8,23 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Current position
 
-**Pre-M1, and deliberately blocked.** M1 does not start until the `AudioFrame`
-contract is signed off ([#2](https://github.com/roguen/holocron/issues/2)), because
-every milestone after it reads from that struct and §9 now carries **nine** open
-decisions — two of which are genuinely unresolved rather than merely reversible.
+**Pre-M1, blocked on one decision.** The `AudioFrame` contract was signed off on
+2026-08-01 ([#2](https://github.com/roguen/holocron/issues/2) closed) — all nine §9
+items are settled, including the two that were genuinely unresolved rather than
+merely reversible.
 
-Three other blockers stand in front of M1, and none of them are code:
+**One blocker stands in front of M1, and it is not code:**
 
 | | |
 |---|---|
-| [#1](https://github.com/roguen/holocron/issues/1) | `AudioSink`'s shape. The sketched blocking-write interface cannot implement WASAPI exclusive mode, and wrapping it breaks the constant-latency premise the analysis tap depends on. |
-| [#12](https://github.com/roguen/holocron/issues/12) | macOS caps OpenGL at 4.1; M1 specifies a 4.5 core context. The render half of M1 cannot run on the only machine that exists. |
-| [#13](https://github.com/roguen/holocron/issues/13) | No build system, and no decision on how ten dependencies are acquired. `.gitignore` currently endorses two mutually exclusive strategies. |
+| [#1](https://github.com/roguen/holocron/issues/1) | `AudioSink`'s shape. The sketched blocking-write interface cannot implement WASAPI exclusive mode, and wrapping it breaks the constant-latency premise the analysis tap depends on. Under D-022 WASAPI is the **only** backend, so the pull/callback answer is forced rather than preferred. |
+
+Resolved since this page was written:
+
+| | |
+|---|---|
+| [#12](https://github.com/roguen/holocron/issues/12) | **Decided: OpenGL 4.5 core.** The macOS 4.1 cap left with the dev host; the rack GPU measured 4.6 core with DSA, compute, SSBO, `clip_control` and `KHR_debug` all present. |
+| [#13](https://github.com/roguen/holocron/issues/13) | **Decided: MSVC + CMake + Ninja + vcpkg manifest mode** (D-023). The CMake target *layout* is still open, and `.gitignore` still needs reconciling to one strategy. |
 
 ---
 
@@ -39,14 +44,14 @@ testable in CI, gives `tests/fixtures/` a purpose, and lets the numbers be trust
 
 **Exit criteria**
 
-- [ ] `--file path.flac` plays a local file end to end, bit-perfect at its native rate
+- [ ] `--file path.flac` plays a local file end to end, bit-perfect at its native rate where the endpoint accepts it — see the §2 platform qualifier and [#3](https://github.com/roguen/holocron/issues/3)
 - [ ] The `--file` path is permanent, not scaffolding — it is how every future crystal gets cut
 - [ ] `AudioFrame` is fully populated; no field is a stub
 - [ ] Analysis runs headless against a fixture and produces output diffable against a golden file
 - [ ] Measured output latency, and a working manual trim in `gatekeeper.toml`
 - [ ] The debug facet draws every field: FFT bars, waveform, onset flashes, numeric readout
 - [ ] Zero allocation and zero locks in the audio callback, demonstrated not assumed
-- [ ] At least two `AudioSink` implementations exist, to prove the interface is not ALSA-shaped
+- [ ] At least two `AudioSink` implementations exist, to prove the interface is not WASAPI-shaped
 
 **Assumes:** nothing. This is the foundation.
 

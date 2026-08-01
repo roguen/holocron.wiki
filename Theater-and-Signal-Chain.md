@@ -12,7 +12,7 @@
 ```mermaid
 flowchart LR
     NAS["QNAP NAS<br/>Plex Media Server<br/>mostly FLAC / ALAC, some lossy"]
-    PC["Holocron PC<br/>x86-64 + discrete GPU<br/>Linux, in the rack"]
+    PC["Holocron PC<br/>x86-64 + Radeon RX 6800<br/>Windows 10 Pro, in the rack"]
     AVR["Onkyo TX-RZ720<br/>AV receiver"]
     PROJ["Projector"]
     SPK["Speakers"]
@@ -58,7 +58,7 @@ explanation of why there is no way to get that tap without owning the player.
 | Box | Role | Milestone that touches it |
 |---|---|---|
 | **QNAP NAS** | Stores the library and runs Plex Media Server. Holocron talks to it over the LAN and never touches the filesystem directly. | M5 |
-| **Holocron PC** | Dedicated x86-64 machine with a discrete GPU, Linux primary. Browses Plex, fetches the encoded file, decodes it with FFmpeg, plays it, analyses it, and renders from it. One process owns the whole path. | M1, M5 |
+| **Holocron PC** | Dedicated x86-64 machine (i3-9100F, 16 GB, Radeon RX 6800) running **Windows 10 Pro** — see D-022. Browses Plex, fetches the encoded file, decodes it with FFmpeg, plays it, analyses it, and renders from it. One process owns the whole path. | M1, M5 |
 | **Onkyo TX-RZ720** | Receives one HDMI stream. Amplifies the audio to the speakers. Passes the video through to Monitor Out. Also the target of the optional control channel. | M7 |
 | **Projector** | Fed from the receiver's Monitor Out, not from the PC. It never sees the PC directly. | — |
 
@@ -196,13 +196,24 @@ The cost is real and should be expected, not debugged:
   decided** — it is written here because the same switch also covers the Windows problem
   below, which makes it better value than it looks.
 
-### The Windows wrinkle, recorded now rather than discovered later
+### The Windows wrinkle — now the live problem, not a future one
 
-Many Windows HDMI and onboard endpoints offer only 48 / 96 / 192 kHz in exclusive mode.
-On such an endpoint the unconditional bit-perfect-at-native-rate promise is **not
-keepable** for a 44.1 kHz rip: the choices are shared mode, or resampling and no longer
-calling it bit-perfect. Windows is a future target, but the policy should be written to
-survive it.
+**Windows is the platform (D-022), so this is the output policy's actual constraint.**
+
+Some Windows HDMI and onboard endpoints refuse rates in exclusive mode. Where an
+endpoint refuses the file's native rate, the unconditional bit-perfect-at-native-rate
+promise is **not keepable**: the choices are shared mode, or resampling and no longer
+calling it bit-perfect. That choice is open as
+[#3](https://github.com/roguen/holocron/issues/3) / O-003.
+
+Measured on this machine, and narrower than the original prediction: on the
+`Realtek Digital Output` endpoint, **44.1, 48, 96 and 192 kHz are accepted while 88.2
+and 176.4 are refused.** So CD rips — the bulk of the library — play bit-perfect, and
+it is the 44.1-*family* hi-res rates that fall back.
+
+**That endpoint is not in the signal chain.** The theater HDMI path could not be probed
+at all: every rate returned `AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED`, because exclusive
+mode is disabled on that endpoint. Do not generalise the numbers above to the Onkyo.
 
 ### What this does *not* affect
 
@@ -228,8 +239,10 @@ of scope until someone actually has such a file.
 by the driver and hand-trimmed once in `gatekeeper.toml`. In this room that constant is
 carrying more than the driver knows about:
 
-- **The sink can measure its own part.** Buffer depth plus HDMI transport is what ALSA
-  will report, and on a pull/callback interface it is a stable number.
+- **The sink can measure its own part.** Buffer depth plus HDMI transport is what
+  `IAudioClient::GetStreamLatency` and `IAudioClock::GetPosition` report, and on a
+  pull/callback interface it is a stable number. Measured here: both active endpoints
+  give a 10 ms default and 3 ms minimum device period.
 - **The receiver's DSP delay is invisible to it.** Whatever processing the receiver does
   between HDMI input and speaker output is downstream of everything the PC can see. It
   is real, it is tens of milliseconds in the wrong listening mode, and no API on the PC
@@ -286,15 +299,21 @@ possibility, and it has consequences beyond opening the device with more channel
 
 ## What still has to be verified against the real hardware
 
-None of this is knowable from the dev host — macOS arm64, no ALSA, nothing plugged into
-a receiver. It is listed so that whoever first sits down at the rack machine knows what
-to look at.
+Someone has now sat down at the rack machine (2026-08-01). Confirmed there: the GPU
+exposes GL 4.6 core, the connected display's EDID reads **`ONK` / `AV Receiver`**, and
+the HDMI audio endpoint is present and is the system default.
+
+**Most of this list is still unverified**, because exclusive mode is disabled on the
+theater endpoint and every rate probe against it returned
+`AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED`. Enabling that checkbox is the prerequisite for
+the first item.
 
 - **Which LPCM rates and channel counts the receiver actually advertises.** The sink
-  publishes this in its EDID; on Linux, HDA-based HDMI outputs expose the parsed form as
-  ELD under `/proc/asound/card*/`, and ALSA's available hardware parameters follow from
-  it. Confirm 176.4 and 192 kHz stereo are really accepted before relying on the
-  bit-perfect policy across the whole library.
+  publishes this in its EDID. On Windows, query it with
+  `IAudioClient::IsFormatSupported` in `AUDCLNT_SHAREMODE_EXCLUSIVE` against the HDMI
+  endpoint, one `WAVEFORMATEXTENSIBLE` per candidate rate — that is what produced the
+  numbers in the Windows-wrinkle section above. Confirm 176.4 and 192 kHz stereo are
+  really accepted before relying on the bit-perfect policy across the whole library.
 - **The receiver must be on, and on the right input, for its EDID to be the one the PC
   sees.** A rack machine that boots before the receiver may come up believing its only
   option is 2-channel 48 kHz. This interacts directly with M7: powering on and selecting
@@ -316,7 +335,7 @@ will otherwise look arbitrary when they land:
 
 | In the code | Because of |
 |---|---|
-| `AudioSink` owning device enumeration, format negotiation, and latency reporting rather than assuming ALSA | reopening at six different rates against a sink whose limits are discovered, not assumed |
+| `AudioSink` owning device enumeration, format negotiation, and latency reporting rather than assuming WASAPI | reopening at six different rates against a sink whose limits are discovered, not assumed — and on this machine two of the six are refused |
 | The latency trim in `gatekeeper.toml` | delays in the receiver and projector that no API on the PC exposes |
 | The fixed 48 kHz analysis tap | six output rates that must not change how a crystal behaves |
 | `AudioFrame::sample_rate` being display-only | the same |
