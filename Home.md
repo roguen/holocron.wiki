@@ -10,20 +10,25 @@
 
 | | |
 |---|---|
-| **Milestone** | **M1 is unblocked** (2026-08-01). All four blockers cleared; no code written yet. See [[Roadmap]]. |
+| **Milestone** | **M1 started** (2026-08-01). Build system, test harness and `AudioSink` are in. See [[Roadmap]]. |
 | **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-decisions-taken-at-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
 | **Target** | **Windows 10 Pro**, x86-64, Radeon RX 6800, in the theater rack. See D-022. Linux is CI only. |
-| **Build system** | None yet. Strategy decided (D-023): MSVC + CMake + Ninja + vcpkg manifest mode. |
-| **Runtime** | Nothing runs. There is nothing to run. |
-| **CI** | Green on `main`. Linux only — **does not yet build for the target**. |
-| **Version** | `v0.1.3` tagged. `main` is the stable line; work happens on branches. See [[Working-Agreement]]. |
-| **Repo** | Two headers, one spec, and the hygiene scaffolding around them. No source yet. |
+| **Build system** | **CMake + Ninja + MSVC, vcpkg manifest mode** (D-023). `cmake --preset windows`. |
+| **Tests** | **23, green on Windows and Linux.** Catch2 v3 + CTest. |
+| **Runtime** | Still nothing to run. No `main()`, no decoder, no audio. |
+| **CI** | Green on `main`. **Four required checks, including a build and test on both platforms.** |
+| **Version** | `v0.1.4` tagged. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
+| **Repo** | Three headers, one spec, a build, and a test suite. |
 
-**What CI actually proves.** Both jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. Note what this does *not* cover: CI never builds for the target platform, which is a real gap now that the target is Windows. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
+**What CI actually proves.** Four required checks. The two hygiene-and-contract jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. **The build-and-test job now runs on both Windows and Linux**, closing the gap where CI tested the canary and nothing tested what ships. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
 
-**What blocks M1. Nothing.** All four blockers cleared on 2026-08-01: the contract signed off (#2), OpenGL 4.5 core (#12), MSVC + CMake + Ninja + vcpkg (#13), and `AudioSink` settled as a **pull/callback** interface (#1) — with a correlated (frame-position, timestamp) pair instead of a scalar latency, and an error enum instead of `bool` from `open()`. What remains is writing it. See [[Decision-Log]] O-001.
+**What blocks M1. Nothing.** All four blockers cleared on 2026-08-01: the contract signed off (#2), OpenGL 4.5 core (#12), MSVC + CMake + Ninja + vcpkg (#13), and `AudioSink` settled as a **pull/callback** interface (#1) — a correlated (frame-position, timestamp) pair instead of a scalar latency, and an error enum instead of `bool` from `open()`. See [[Decision-Log]] O-001.
 
-**What is actually built: nothing yet.** No build system, no `main()`, no source files. The toolchain is verified — MSVC 19.44 compiles the contract at `/W4 /WX` with `sizeof(AudioFrame) == 10768` holding, and vcpkg is bootstrapped — but the repository still contains two headers, a spec, and scaffolding.
+**What is actually built.** A CMake + vcpkg build, a Catch2 suite of 23 tests green on both platforms, the `AudioSink` interface, and `NullSink` behind it. The band edges `constexpr` that #15 decided but never landed.
+
+One of those tests earned its place immediately: it found that §3's claim about `kFftSize = 4096` was wrong by one band. The real figure is bands 0–3, and **band 3 clears the threshold by 0.011% of a bin** — the boundary sits almost exactly on a band edge, so the count was never stable. Corrected, and both the count and the margin are now pinned.
+
+**What is still missing** is most of M1: no `main()`, no decoder, no analysis stage, no real sink, no debug facet. Nothing plays audio and nothing draws.
 
 ---
 

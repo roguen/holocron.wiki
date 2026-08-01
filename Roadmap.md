@@ -13,9 +13,13 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 items are settled, including the two that were genuinely unresolved rather than
 merely reversible.
 
-Nothing is built yet. The toolchain is verified on the target (MSVC 19.44, CMake 4.4.1,
-Ninja 1.13.2, vcpkg bootstrapped; the contract compiles at `/W4 /WX` with the 10768-byte
-pin holding), but there is still no build system, no `main()`, and no source.
+**M1 is underway.** Landed at `v0.1.4`: a CMake + Ninja + MSVC build with vcpkg manifest
+mode, a Catch2 suite of 23 tests green on Windows and Linux, the `AudioSink` interface
+implementing the #1 decision, and `NullSink` behind it. The band edges are `constexpr`,
+which #15 decided but never landed.
+
+Still missing, and it is most of the milestone: no `main()`, no decoder, no analysis
+stage, no real sink, no debug facet. Nothing plays audio and nothing draws.
 
 **M1 is unblocked.** All four blockers are resolved:
 

@@ -48,13 +48,34 @@ are not issues — those are just work.
 
 ---
 
-## 3. Work happens on branches, `main` stays stable
+## 3. `main` is protected; work flows through `development`
 
-Past the initial commit, nothing lands directly on `main`.
+Past the initial commit, nothing lands directly on `main` — and since
+2026-08-01 that is **enforced by GitHub branch protection** rather than trusted
+to discipline.
 
 ```
-main (stable, tagged)
-  └── branch  →  iterate until stable  →  PR  →  CI green  →  merge  →  tag
+main (protected, stable, tagged)
+  ↑  PR only — required checks must pass, and be up to date
+development (integration)
+  ↑  merge
+feature branch  →  iterate until stable  →  PR
+```
+
+**What is enforced:** pull request required, both CI checks required and strict,
+linear history, no force-push, no branch deletion, and `enforce_admins: true` —
+so it binds the owner as well. That last setting is the point. Protection that
+an admin can walk around is documentation, not protection.
+
+**The bar for `main` is a full green test run on both platforms**, not merely a
+successful compile. `ctest` passes on Windows and on Linux, or it does not go in.
+A regression reaching `main` counts as a process failure.
+
+Lifting it, if it is ever genuinely in the way, is a deliberate act rather than a
+slip:
+
+```bash
+gh api --method DELETE repos/roguen/holocron/branches/main/protection
 ```
 
 Branch names describe the work: `m1/audio-spine`, `fix/gitattributes-case`,
@@ -84,7 +105,8 @@ Mapping to the roadmap:
 | `v0.1.0` | Contract and repo baseline — the AudioFrame contract, docs, scaffolding. |
 | `v0.1.1` | Doc/README consistency fixes. |
 | `v0.1.2` | `CLAUDE.md` and the git identity bootstrap. |
-| `v0.1.3` | Contract sign-off, Windows target, all four M1 blockers cleared. **Current.** |
+| `v0.1.3` | Contract sign-off, Windows target, all four M1 blockers cleared. |
+| `v0.1.4` | First code — build system, test harness, `AudioSink`. **Current.** |
 | `v0.2.0` | M1, spine and audio |
 | `v0.3.0` | M2, crystals |
 | `v0.4.0` | M3, compositor |

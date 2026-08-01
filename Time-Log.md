@@ -43,8 +43,10 @@ into one figure would present two different measurements as one.
 **13 closed / 16 open** · 7 wiki pages · 7 commits on `main` · CI green throughout
 session 2
 
-**Still zero lines of buildable source.** Recorded here deliberately, because the
-figures above describe a well-tended paper trail rather than a program.
+**As of `v0.1.4` that is no longer true.** The repository now builds and runs 23 tests
+on two platforms. It still does not play audio or draw anything — no `main()`, no
+decoder, no analysis stage, no real sink, no debug facet — so "builds and tests green"
+should not be read as "works".
 
 ---
 
@@ -399,6 +401,60 @@ per reference, not per list, so the other three had to be closed by hand. Same f
 keyword is repeated: `Closes #2, closes #12, closes #15`.
 
 **Check-in 7** — accruing. `15 min`
+
+### Phase 8 · The first code
+`→ 15:12:19`
+
+**`main` is now protected by GitHub rather than by convention**, at the owner's
+instruction. Pull request required, four required status checks, linear history, no
+force-push, no deletion, and `enforce_admins: true` — it binds the owner too.
+Verified by attempting a direct push to `main` and having the remote reject it.
+`development` is the integration branch. This closes [#19](https://github.com/roguen/holocron/issues/19),
+open since session 1.
+
+**Build system and test harness landed**, and with them the first code in the project:
+
+- CMake + Ninja + MSVC, vcpkg manifest mode (D-023). Warning discipline applied
+  through an INTERFACE target rather than globally, so third-party headers are never
+  compiled under our `-Werror` — a dependency's warnings are not ours to fix and must
+  not be able to break the build.
+- Catch2 v3 + CTest, **23 tests, green on Windows and Linux**.
+- `AudioSink` implementing the O-001 decision — pull model, correlated
+  `(frames_played, timestamp)` clock, `SinkError` enum — with `NullSink` behind it.
+  `NullSink` is also the foundation of the offline path O-002 wants.
+- `kBandLowHz` / `kBandHighHz` as `constexpr`, which
+  [#15](https://github.com/roguen/holocron/issues/15) decided but never implemented.
+
+**A test found a real error in the normative spec on its first run.** §3 claimed that
+raising `kFftSize` to 4096 leaves bands 0–2 correlated. The true figure is **bands
+0–3**, and band 3 clears the threshold by **0.0013 Hz — 0.011% of a bin**. The
+boundary sits almost exactly on a band edge, so the count was never stable under any
+change to the band edges or `kBands`. Corrected in the doc and the header; the test
+now pins the count *and* the margin, so the next edit that flips it fails rather than
+drifting.
+
+That is the argument for this kind of test in one example. The claim had been read
+many times across two sessions and was wrong by one, in a direction no reviewer would
+catch by eye.
+
+**CI now builds for the target.** Until this phase no job built on Windows at all,
+which meant CI tested the canary and nothing tested what ships. The first attempt
+failed: the `windows-latest` runner has no Visual Studio instance CMake's VS generator
+can locate. Rather than chase a generator that may not be present, CI now uses the
+**same Ninja preset local development uses** and arranges the MSVC environment through
+`vswhere` — one less divergence between what is tested and what is developed against.
+
+Two environment traps hit for real and are now recorded in `CLAUDE.md`:
+`vcvars64.bat` **overwrites `VCPKG_ROOT`** with Visual Studio's bundled vcpkg, and
+appending to `%PATH%` after vcvars in the same `cmd` line expands the *pre*-vcvars
+value and wipes the compiler paths.
+
+Tagged `v0.1.4` — patch, not minor, because M1 is not complete. Opened
+[#38](https://github.com/roguen/holocron/issues/38): the version now lives in three
+tracked files plus two wiki pages and nothing checks that they agree, which is #29's
+drift with more surfaces.
+
+**Check-in 8** — accruing. `15 min`
 
 ---
 
