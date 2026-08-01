@@ -62,6 +62,7 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-021](#d-021-receiver-control-over-eiscp-is-an-optional-m7-hook) | Receiver control over eISCP is an optional M7 hook | Accepted |
 | [D-022](#d-022-the-rack-machine-runs-windows-and-windows-is-the-target) | The rack machine runs Windows, and Windows is the target | Accepted |
 | [D-023](#d-023-build-system-is-cmake--ninja--msvc-dependencies-via-vcpkg-manifest-mode) | Build system is CMake + Ninja + MSVC, dependencies via vcpkg | Accepted |
+| [D-024](#d-024-pocketfft-for-the-fft-libebur128-for-loudness-onset-detection-in-tree) | pocketfft for the FFT, libebur128 for loudness, onset in-tree | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** — premise void, scope narrowed |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** — now live, has measurements |
@@ -1329,6 +1330,61 @@ binaries are not.
 **Revisit if** vcpkg proves unable to supply a dependency under an acceptable licence
 configuration, in which case `FetchContent` for that one dependency is the fallback
 rather than a wholesale change of strategy.
+
+---
+
+## D-024: pocketfft for the FFT, libebur128 for loudness, onset detection in-tree
+
+**Status:** **Accepted**
+**Date:** 2026-08-01 (session 2)
+**Tracking:** [#9](https://github.com/roguen/holocron/issues/9)
+
+**Context.** The analysis stage needs an FFT and a loudness meter. D-010 puts the
+project under GPL-3.0-or-later, so GPL dependencies are *compatible* — which means this
+was a technical choice rather than a licensing one, and the licence question that
+usually decides it did not apply.
+
+**Decision.**
+
+**FFT: `pocketfft`** — BSD-3-Clause, header-only (`pocketfft_hdronly.h`). The same
+implementation SciPy and NumPy use, so its accuracy is exercised far harder by other
+people than this project ever will.
+
+**FFTW was rejected on cost, not licence.** It was genuinely available under D-010. But
+the workload is a **2048-point real FFT at 93.75 Hz** — roughly 190k points per second,
+which is nothing. FFTW's advantage is planning and SIMD for large or repeated transforms
+at scale; paying a heavier dependency and a GPL-2.0 obligation to accelerate something
+already this cheap is the wrong trade. KissFFT was the runner-up and would have been
+fine; pocketfft wins on accuracy pedigree and on needing no separate build.
+
+**Loudness: `libebur128` 1.2.6** — MIT. It implements **ITU-R BS.1770-4 directly**,
+which is exactly what `loudness_short` is specified as. Hand-rolling it would mean
+reimplementing the K-weighting filter and the gating logic, and getting either subtly
+wrong produces a number that *looks* plausible and is not comparable across tracks —
+which would destroy the only reason the field is left un-normalized (D-007).
+
+**Onset detection: in-tree, no library.** `AudioFrame`'s contract is monotonic counters
+plus a decaying strength (D-005), specified precisely because the render and analysis
+threads run at unrelated rates. No off-the-shelf detector provides those semantics.
+aubio is GPL-3.0 and therefore compatible, but it brings its own pipeline, buffering
+assumptions and notion of time, none of which line up with a fixed 48 kHz tap publishing
+at 93.75 Hz into a triple buffer. The adaptive-threshold spectral flux this needs is a
+modest amount of code and is better owned than adapted.
+
+**Consequences.**
+
+- **The FFT is reached through exactly one translation unit** and linked `PRIVATE`, so
+  nothing above the analysis stage knows which library is in use. Revisiting this is
+  contained rather than invasive — which is the property that made it safe to decide
+  quickly.
+- Both libraries are permissive. Neither adds a redistribution obligation beyond
+  attribution, which [#7](https://github.com/roguen/holocron/issues/7) already has to
+  cover.
+- Nothing here touches the contract. `AudioFrame`'s fields, units and ranges are
+  independent of which library computes them.
+
+**Revisit if** profiling shows the FFT is material — it will not at these sizes — or if
+multichannel analysis changes the loudness requirement.
 
 ---
 

@@ -456,6 +456,51 @@ drift with more surfaces.
 
 **Check-in 8** — accruing. `15 min`
 
+### Phase 9 · The analysis stage
+`→ 16:0x`
+
+**#9 decided and logged on the GitHub issue**, as the owner asked, and mirrored as
+D-024. pocketfft for the FFT, libebur128 for loudness, onset detection in-tree.
+Availability was verified against the pinned vcpkg baseline **before** the decision was
+recorded, rather than committing to a choice the manifest might not satisfy.
+
+The FFTW rejection is the part worth remembering: it was available under D-010, and was
+turned down on **cost rather than licence**. A 2048-point real FFT at 93.75 Hz is about
+190k points/second. Paying a heavier dependency and a GPL-2.0 obligation to accelerate
+that is the wrong trade.
+
+**The spectral analysis stage landed** — `v0.1.5`. Everything derived from the spectrum
+is now computed *and verified*: both FFT arrays, the three band arrays, bass/mid/treble
+in all variants, levels, stereo fields, spectral descriptors, waveform.
+
+**39 test cases, 52104 assertions**, driven by synthetic signals with answers known in
+advance. A tone at bin 43's centre lands in bin 43; a full-scale sine reads exactly 1.0;
+silence produces zeros and auto-gain does not amplify it to full scale. The one that
+matters most: **pushing one sample at a time and pushing a whole buffer produce
+identical frames** — without that property a dumped fixture is not reproducible, and
+golden-file comparison, the entire point of O-002, would be meaningless.
+
+Two implementation details that were not obvious from the spec. Bands narrower than one
+bin needed **interpolation at the band centre**, not averaging — averaging over an empty
+bin range would have produced NaN, and §3's "interpolated from the same two or three
+bins" turns out to be a requirement rather than a description. And `fft_smoothed` had to
+be **seeded on the first frame** rather than started at zero, or every track would ramp
+up over its first second.
+
+**The encoding trap bit a second time, and this time it bit the file that documents
+it.** Bumping the version in `CLAUDE.md` with a PowerShell `Get-Content` /
+`Set-Content -Encoding utf8` round-trip double-encoded 43 sequences and added a BOM —
+within an hour of writing that warning. Caught by counting `0xC3 0xA2` bytes, reverted,
+redone with a real editor.
+
+The detail now added to the warning is the one that would have caught it sooner: **the
+tell is a one-line edit producing a diff that touches every line in the file.** A
+mojibake diff looks entirely plausible at a glance, so the check has to be the byte
+count, not the diff summary. [#33](https://github.com/roguen/holocron/issues/33) remains
+open for the CI check that would make this automatic rather than a matter of remembering.
+
+**Check-in 9** — accruing. `15 min`
+
 ---
 
 ## Notes on the accounting

@@ -13,13 +13,17 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 items are settled, including the two that were genuinely unresolved rather than
 merely reversible.
 
-**M1 is underway.** Landed at `v0.1.4`: a CMake + Ninja + MSVC build with vcpkg manifest
-mode, a Catch2 suite of 23 tests green on Windows and Linux, the `AudioSink` interface
-implementing the #1 decision, and `NullSink` behind it. The band edges are `constexpr`,
-which #15 decided but never landed.
+**M1 is underway.** Landed through `v0.1.5`: a CMake + Ninja + MSVC build with vcpkg
+manifest mode; a Catch2 suite of **39 cases and 52k assertions** green on Windows and
+Linux; the `AudioSink` interface implementing the #1 decision with `NullSink` behind it;
+`constexpr` band edges, which #15 decided but never landed; and **the spectral analysis
+stage** (D-024 / #9), verified against synthetic signals rather than golden files nobody
+has checked.
 
-Still missing, and it is most of the milestone: no `main()`, no decoder, no analysis
-stage, no real sink, no debug facet. Nothing plays audio and nothing draws.
+Still missing, and it is most of the milestone: no `main()`, no decoder, no real sink,
+no debug facet, and the rhythm and loudness half of the analysis — `onset`, `bpm`,
+`beat_phase`, `bar_phase` and `loudness_short` remain zero-initialised. Nothing plays
+audio and nothing draws.
 
 **M1 is unblocked.** All four blockers are resolved:
 
