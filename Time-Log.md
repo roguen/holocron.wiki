@@ -14,14 +14,14 @@ Roguen is reading, which is the point of running it in the background.
 
 | | |
 |---|---|
-| **Wall clock** | **172 min** (2026-08-01, 08:59:35 → 11:51:43 CDT) |
+| **Wall clock** | **181 min** (2026-08-01, 08:59:35 CDT → present) |
 | ├─ *blocked* | **~70 min** on a session limit, reset 11:40. Neither work nor your time. |
 | └─ *productive* | **~102 min** |
-| **Your time** | **60 min** — 4 check-ins × 15 |
+| **Your time** | **75 min** — 5 check-ins × 15 |
 | **Background compute** | **49.9 min** across 12 analysis agents, ~876k tokens |
 
-**Output:** 4 commits · 2 tags (`v0.1.0`, `v0.1.1`) · 1 PR merged · 20 issues opened,
-3 closed · 7 wiki pages · 4 CI runs (1 red, caught a real Linux-only failure)
+**Output:** 5 commits · 3 tags (`v0.1.0`, `v0.1.1`, `v0.1.2`) · 2 PRs merged · 22 issues
+opened, 4 closed · 7 wiki pages · 6 CI runs (1 red, caught a real Linux-only failure)
 
 ---
 
@@ -63,7 +63,23 @@ dependency section was not updated with it.
 First exercise of the branch workflow: `fix/doc-consistency` → PR #21 → CI green →
 squash-merge → #17 and #20 auto-closed → tagged `v0.1.1`.
 
-**Check-in 4** — accruing. `15 min`
+**Check-in 4** — process setup summary. `15 min`
+
+### Phase 4 · Handoff to the destination machine
+`11:51 → present`
+
+`CLAUDE.md` and `scripts/setup-git-identity.sh`, via `docs/claude-md-handoff` →
+PR #23 → merge → `v0.1.2`. A clone previously carried nine files and none of the
+project's operating context, because the standing rules lived in machine-local
+agent memory that does not survive a move.
+
+Verified by cold-cloning into a clean directory. Before the bootstrap ran, the
+clone would have authored commits under the machine's **global** git identity —
+an address unrelated to this project — and published it to a public repo
+permanently. That is the failure the script exists to prevent, and it reproduced
+exactly as predicted.
+
+**Check-in 5** — accruing. `15 min`
 
 ---
 
