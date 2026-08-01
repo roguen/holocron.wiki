@@ -16,7 +16,7 @@
 | **Build system** | None yet. Strategy decided (D-023): MSVC + CMake + Ninja + vcpkg manifest mode. |
 | **Runtime** | Nothing runs. There is nothing to run. |
 | **CI** | Green on `main`. Linux only — **does not yet build for the target**. |
-| **Version** | `v0.1.2` tagged. `main` is the stable line; work happens on branches. See [[Working-Agreement]]. |
+| **Version** | `v0.1.3` tagged. `main` is the stable line; work happens on branches. See [[Working-Agreement]]. |
 | **Repo** | Two headers, one spec, and the hygiene scaffolding around them. No source yet. |
 
 **What CI actually proves.** Both jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. Note what this does *not* cover: CI never builds for the target platform, which is a real gap now that the target is Windows. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.

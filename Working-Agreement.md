@@ -83,7 +83,8 @@ Mapping to the roadmap:
 |---|---|
 | `v0.1.0` | Contract and repo baseline — the AudioFrame contract, docs, scaffolding. |
 | `v0.1.1` | Doc/README consistency fixes. |
-| `v0.1.2` | `CLAUDE.md` and the git identity bootstrap. **Current.** |
+| `v0.1.2` | `CLAUDE.md` and the git identity bootstrap. |
+| `v0.1.3` | Contract sign-off, Windows target, all four M1 blockers cleared. **Current.** |
 | `v0.2.0` | M1, spine and audio |
 | `v0.3.0` | M2, crystals |
 | `v0.4.0` | M3, compositor |

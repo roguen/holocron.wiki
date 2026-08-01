@@ -39,9 +39,12 @@ into one figure would present two different measurements as one.
 | **Your time** | **75 min** — 5 check-ins × 15 |
 | **Background compute** | **45.2 min** across 13 agents, ~1.35M tokens (two workflows) |
 
-**Output to date:** 3 tags (`v0.1.0`, `v0.1.1`, `v0.1.2`) · 2 PRs merged, **2 open**
-(`#24`, `#31`) · 32 issues opened, 8 closed · 7 wiki pages · CI green throughout
+**Output to date:** 4 tags (through `v0.1.3`) · **5 PRs merged, none open** · 29 issues,
+**13 closed / 16 open** · 7 wiki pages · 7 commits on `main` · CI green throughout
 session 2
+
+**Still zero lines of buildable source.** Recorded here deliberately, because the
+figures above describe a well-tended paper trail rather than a program.
 
 ---
 
@@ -360,6 +363,42 @@ introduced, and a second pass was needed to find what the first pass's own scopi
 missed.** One review is not enough when the review changes the thing being reviewed.
 
 **Check-in 6** — merge, install, receiver checkbox, and #1. `15 min`
+
+### Phase 7 · Blockers cleared, toolchain proven
+`12:33:20 → 12:41:24` · 8.07 min
+
+The owner ran both installs and authorised the #1 recommendation.
+
+**Toolchain verified end to end, and one result was not guaranteed.** MSVC 19.44
+compiles the contract through an including TU at `/std:c++20 /W4 /WX`, clean, with
+`<mmdeviceapi.h>` and `<audioclient.h>` resolving — and **`sizeof(AudioFrame) == 10768`
+holds under MSVC.** Struct layout is ABI-dependent and CI had only ever checked g++ and
+clang++ on Linux, so the pin surviving the target's own compiler is real evidence rather
+than a formality. vcpkg 2026-07-27 bootstrapped, `VCPKG_ROOT` set.
+
+**#1 decided: `AudioSink` is pull/callback**, with latency as a correlated
+(frame-position, timestamp) pair and an error enum from `open()`. That was the last of
+the four M1 blockers. `SdlSink` gets written before `WasapiSink`, because proving the
+interface is not WASAPI-shaped is an M1 exit criterion.
+
+`v0.1.3` tagged, with the version bumped **in the same change that created the tag** —
+the ordering #29 exists to enforce, and the one the earlier attempt got wrong.
+
+**Two mistakes worth recording.**
+
+`gh pr merge 24 --squash --delete-branch` deleted `docs/contract-signoff`, which was
+PR #31's base — GitHub **auto-closed #31**, and a closed PR whose base branch is gone
+cannot be reopened or retargeted. Recovered by rebasing its three commits onto `main`
+and opening #34; the squash had produced a tree identical to the old base, so the replay
+was clean and nothing was lost. **Lesson: never `--delete-branch` a PR that is the base
+of another.**
+
+`Closes #2, #12, #15, #16` in a PR body closed only **#2**. GitHub honours the keyword
+per reference, not per list, so the other three had to be closed by hand. Same for
+`Closes #25 and #28`. Rule 2 says close through the code — that only works if the
+keyword is repeated: `Closes #2, closes #12, closes #15`.
+
+**Check-in 7** — accruing. `15 min`
 
 ---
 
