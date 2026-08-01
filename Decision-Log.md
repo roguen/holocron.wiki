@@ -60,12 +60,13 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-020](#d-020-commits-use-the-github-noreply-identity) | Commits use the GitHub noreply identity | Accepted |
 | [D-021](#d-021-receiver-control-over-eiscp-is-an-optional-m7-hook) | Receiver control over eISCP is an optional M7 hook | Accepted |
 | [D-022](#d-022-the-rack-machine-runs-windows-and-windows-is-the-target) | The rack machine runs Windows, and Windows is the target | Accepted |
+| [D-023](#d-023-build-system-is-cmake--ninja--msvc-dependencies-via-vcpkg-manifest-mode) | Build system is CMake + Ninja + MSVC, dependencies via vcpkg | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Open** — now forced by D-022 |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** — premise void, scope narrowed |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** — now live, has measurements |
 | [O-004](#o-004-whether-a-band-index-has-a-fixed-meaning) | Whether a band index has a fixed meaning | **Accepted** — edges fixed as `constexpr` |
 | [O-005](#o-005-who-owns-time_seconds) | Who owns `time_seconds` | **Accepted** — render stamps a private copy |
-| [O-006](#o-006-which-opengl-version-holocron-targets) | Which OpenGL version Holocron targets | **Open** — 4.5 vs 4.6 only; blocker resolved |
+| [O-006](#o-006-which-opengl-version-holocron-targets) | Which OpenGL version Holocron targets | **Accepted** — 4.5 core |
 
 ---
 
@@ -1105,7 +1106,7 @@ becomes cheap and is the more honest separation.
 
 ## O-006: Which OpenGL version Holocron targets
 
-**Status.** Open · **Raised.** 2026-08-01 · **Tracking.** [#12](https://github.com/roguen/holocron/issues/12)
+**Status.** **Accepted** · **Raised.** 2026-08-01 · **Decided.** 2026-08-01 (session 2) · **Tracking.** [#12](https://github.com/roguen/holocron/issues/12)
 
 **Context.** M1 specifies an **OpenGL 4.5 core** context. The development host is macOS
 arm64, where Apple's OpenGL implementation is deprecated and **frozen at 4.1 core** — a
@@ -1163,9 +1164,63 @@ exposes, it satisfies D-012, and 4.6 adds little beyond SPIR-V ingestion that th
 project has a use for. Choosing 4.5 also keeps the door open to a future GPU or driver
 that stops short of 4.6, at no present cost.
 
-**Still Open** only because the 4.5-versus-4.6 call has not been made. The blocker
-framing — "the render half of M1 cannot run on the only machine that exists" — is
-resolved and should be dropped from the Roadmap.
+**Decision.** **Target OpenGL 4.5 core.**
+
+**Consequences.**
+
+- M1's original specification stands unchanged; nothing needs rewriting to accommodate
+  a lowered target.
+- Direct state access, compute shaders, SSBOs, `KHR_debug` and `ARB_clip_control` are
+  all available and may be used freely. The renderer is written once, against one
+  profile, with no extension-gated fallback path.
+- D-012 is satisfied: libprojectM 4.x supports a 4.5 core context, so the M4 facet can
+  render into the shared context without a profile negotiation.
+- **4.6 is deliberately left on the table rather than taken.** The measured driver
+  offers it, but the only material addition for this project would be SPIR-V ingestion,
+  which nothing planned needs. Targeting 4.5 costs nothing today and keeps the project
+  runnable on a future GPU or driver that stops short of 4.6.
+- The blocker framing — "the render half of M1 cannot run on the only machine that
+  exists" — is void and should be dropped from the Roadmap.
+
+**Revisit if** a crystal or facet needs SPIR-V, or if libprojectM's requirements move.
+
+---
+
+## D-023: Build system is CMake + Ninja + MSVC, dependencies via vcpkg manifest mode
+
+**Status:** **Accepted**
+**Date:** 2026-08-01 (session 2)
+**Tracking:** [#13](https://github.com/roguen/holocron/issues/13)
+
+**Context.** There was no build system and no decision on how ten dependencies are
+acquired, and `.gitignore` endorsed two mutually exclusive strategies at once. D-022
+fixing the platform as Windows removes most of the option space: the system package
+manager route that would be natural on Linux does not exist here.
+
+**Decision.** **MSVC Build Tools (C++20) + CMake + Ninja, with vcpkg in manifest mode**
+for dependency acquisition. A `vcpkg.json` manifest is committed; dependency sources and
+binaries are not.
+
+**Consequences.**
+
+- Dependency versions become reproducible and reviewable, because the manifest is in the
+  tree and pins what is used. This is the property the two-strategies ambiguity was
+  destroying.
+- `.gitignore` must be reconciled to endorse exactly one strategy. Whichever lines
+  describe the losing approach are now actively misleading and should go.
+- **FFmpeg needs its licence configuration chosen deliberately, not defaulted into.**
+  D-010 puts the project under GPL-3.0-or-later, so `--enable-gpl` is permissible but
+  `--enable-nonfree` is not, and the port's default feature set must be checked against
+  that rather than assumed.
+- **libprojectM at M4 may not come from the manifest.** D-012 requires dynamic linking
+  through the C API to keep the LGPL boundary intact; if the vcpkg port links statically
+  by default, it has to be handled separately rather than bent into the manifest.
+- CI implications are real and unresolved: see D-022's note that CI currently never
+  builds for the target platform.
+
+**Revisit if** vcpkg proves unable to supply a dependency under an acceptable licence
+configuration, in which case `FetchContent` for that one dependency is the fallback
+rather than a wholesale change of strategy.
 
 ---
 
