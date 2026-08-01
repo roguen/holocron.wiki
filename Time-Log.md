@@ -98,12 +98,21 @@ The two sessions are contiguous in real time despite the apparent clock jump.
 | — | *idle, awaiting decisions* | | **idle 5 min 05 s** |
 | 2 | prompt received / work begins | `10:19:02` | |
 | 2 | work ends, check-in raised | `10:28:54` | **agent-active 9 min 52 s** |
+| — | *idle, awaiting decisions* | | **idle 20 min 10 s** |
+| 3 | prompt received / work begins | `10:49:04` | |
+| 3 | work ends, check-in raised | `10:59:08` | **agent-active 10 min 04 s** |
 
-**Agent-active so far: 16 min 07 s. Idle: 5 min 05 s.** Both measured, neither
+**Agent-active so far: 26 min 11 s. Idle: 25 min 15 s.** Both measured, neither
 estimated — the first real figures of either kind in the project. Session 1 could
 claim no agent-active number because turn boundaries were not recorded; they are now,
 and idle is simply the gap between a check-in timestamp and the next prompt-received
 timestamp.
+
+Worth noting now that there are two idle samples: **idle has already grown from 5 min
+to 20 min between check-ins**, and agent-active per turn is roughly flat at 6–10 min.
+Over this session idle and agent-active are running close to 1:1. That is the number
+session 1 could not produce, and it is the argument for batching stated as a
+measurement rather than a convention.
 
 Note that idle time is **not** the owner's 15-minute convention and must not be
 confused with it. The 5 min 05 s above is wall-clock gap; the convention charges 15
@@ -165,6 +174,32 @@ unpushed.
 
 **Check-in 2** — #12 (4.5 vs 4.6), #13 (build strategy), #2 closure, and three
 commands needing elevation or interactive auth. Four items, one interruption. `15 min`
+
+### Phase 3 · Decisions published
+`10:49:04 → 10:59:08` · 10.07 min
+
+`gh` authenticated by the owner, so the credential helper the identity script wanted
+could finally be configured — re-running the script was enough, it is idempotent as
+advertised. Both clones pushed; three local commits cleared.
+
+Recorded **O-006 → 4.5 core** and new **D-023** (MSVC + CMake + Ninja + vcpkg manifest
+mode). Opened [PR #24](https://github.com/roguen/holocron/pull/24) — CI green on both
+checks, `MERGEABLE`/`CLEAN`. Caught a stale fact in passing: `CLAUDE.md` claimed
+`v0.1.1` while the latest tag was already `v0.1.2`.
+
+**The merge to `main` was blocked by the environment's permission classifier**, so
+#24 is open awaiting the owner, and `v0.1.3` is untagged. Not worked around.
+
+Commented the reframing onto #13 (strategy decided, layout still open, not closed),
+#3 (premise void — the "host with no audio path" is gone; the offline harness survives
+on its own merits) and #1 (**now the only open M1 blocker**, and forced rather than
+preferred by D-022).
+
+A four-lens staleness sweep over the repo and wiki was running at the check-in, with
+adversarial verification before anything becomes a public issue.
+
+**Check-in 3** — merge authorisation, elevated MSVC install, exclusive-mode toggle.
+`15 min`
 
 ---
 
