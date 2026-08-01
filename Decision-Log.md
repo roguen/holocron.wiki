@@ -24,10 +24,13 @@ The first seven (D-004 through D-009, plus the counters in D-005) are recorded h
 assume — but each is a one-line change today and a vault-wide migration after the first
 crystals ship. Those carry a **Sign-off** line.
 
-The last two are **genuinely unresolved** and have no answer in the code at all —
+The last two were **genuinely unresolved** and had no answer in the code at all —
 O-004 and O-005 below. They were found during the sign-off review, not designed in.
+**Both were signed off on 2026-08-01 (session 2)** and now carry Decisions; see
+O-004 and O-005 for what was chosen and what it costs.
 
-M1 does not start until all nine are settled.
+M1 does not start until all nine are settled. Seven of the nine are the Accepted
+entries above, which stand unless overturned; the two that were open are now closed.
 
 ---
 
@@ -56,12 +59,13 @@ M1 does not start until all nine are settled.
 | [D-019](#d-019-a-real-gatekeepertoml-is-never-committed) | A real `gatekeeper.toml` is never committed | Accepted |
 | [D-020](#d-020-commits-use-the-github-noreply-identity) | Commits use the GitHub noreply identity | Accepted |
 | [D-021](#d-021-receiver-control-over-eiscp-is-an-optional-m7-hook) | Receiver control over eISCP is an optional M7 hook | Accepted |
-| [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Open** |
-| [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** |
-| [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** |
-| [O-004](#o-004-whether-a-band-index-has-a-fixed-meaning) | Whether a band index has a fixed meaning | **Open** |
-| [O-005](#o-005-who-owns-time_seconds) | Who owns `time_seconds` | **Open** |
-| [O-006](#o-006-which-opengl-version-holocron-targets) | Which OpenGL version Holocron targets | **Open** |
+| [D-022](#d-022-the-rack-machine-runs-windows-and-windows-is-the-target) | The rack machine runs Windows, and Windows is the target | Accepted |
+| [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Open** — now forced by D-022 |
+| [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** — premise void, scope narrowed |
+| [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** — now live, has measurements |
+| [O-004](#o-004-whether-a-band-index-has-a-fixed-meaning) | Whether a band index has a fixed meaning | **Accepted** — edges fixed as `constexpr` |
+| [O-005](#o-005-who-owns-time_seconds) | Who owns `time_seconds` | **Accepted** — render stamps a private copy |
+| [O-006](#o-006-which-opengl-version-holocron-targets) | Which OpenGL version Holocron targets | **Open** — 4.5 vs 4.6 only; blocker resolved |
 
 ---
 
@@ -869,6 +873,28 @@ macOS without a bespoke backend.
 
 **Why it is Open.** Nothing is written, and the choice partly depends on how O-001 lands.
 
+### Update, 2026-08-01 (session 2) — the premise is void, the option survives
+
+This entry's framing — "the only development machine today is macOS arm64, which has no
+audio output path" — **no longer describes reality**. Under D-022 the work happens on the
+rack machine, which has a working HDMI endpoint wired to the receiver. There is no
+host-without-audio to design around.
+
+That kills options 2 and 3 as *motivated by this problem*: a `CoreAudioSink` would be a
+backend for a machine that left the project, and "commit to Linux hardware" is contrary
+to D-022.
+
+**Option 1 survives on independent merit, and should be re-justified rather than
+inherited.** The headless decode → analyze → dump path was never really about the Mac. It
+is what makes the analysis stage unit-testable — a known-frequency tone landing in a known
+bin, a known-tempo loop producing a known `bpm` — and what lets `AudioFrame` output be
+diffed against a golden file in CI. That value is unchanged, and O-005's resolution makes
+it concrete: with no render thread, `time_seconds` carries the analysis-stamped value and
+every dumped frame is deterministic.
+
+**The issue title is now misleading** and should be re-worded away from "a host with no
+audio path" toward what it is actually for: an offline, deterministic analysis harness.
+
 ---
 
 ## O-003: Whether bit-perfect at native rate survives Windows
@@ -897,6 +923,46 @@ by whichever way this lands.
 is already written down as unconditional, so the wording should be qualified well before
 any Windows build ships.
 
+### Update, 2026-08-01 (session 2) — no longer hypothetical
+
+**Windows is now the target (D-022), so this entry is live and blocking rather than
+anticipatory.** It also has measurements. Exclusive-mode stereo support was probed
+directly via `IAudioClient::IsFormatSupported` on both active render endpoints:
+
+| Rate | Family | `Realtek Digital Output` (S/PDIF, **not** the theater path) | `4 - AV Receiver` (HDMI, the theater path) |
+|---|---|---|---|
+| 44.1 kHz | 44.1 | **yes** (16-bit, 24-in-32) | not measurable |
+| 48 kHz | 48 | yes | not measurable |
+| 88.2 kHz | 44.1 | **no** | not measurable |
+| 96 kHz | 48 | yes | not measurable |
+| 176.4 kHz | 44.1 | **no** | not measurable |
+| 192 kHz | 48 | yes | not measurable |
+
+Two findings, and the second matters more than the first:
+
+1. **The predicted wrinkle is real but narrower than written.** This entry says Windows
+   endpoints "offer only 48 / 96 / 192". On the measured endpoint, 44.1 itself *is*
+   supported — it is 88.2 and 176.4 that are refused. So the exposure is not "most of the
+   library"; CD rips at 44.1 play bit-perfect, and only the 44.1-family hi-res rates fall
+   back. That is a much smaller problem than the entry assumes, and the wording overstates
+   it in the opposite direction from §2.
+2. **The theater endpoint could not be measured at all.** Every rate returned
+   `AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED` (`0x8889000E`) — the "allow applications to take
+   exclusive control" policy is disabled on that endpoint, confirmed in the registry as
+   `0`. **This is a machine setting, not a hardware or driver limit**, and until it is
+   changed nothing can be concluded about what the Onkyo actually accepts. The numbers
+   above come from an S/PDIF endpoint that is not in the signal chain and should not be
+   generalised to it.
+
+Both endpoints report a shared-mode mix format of 2 ch / 48000 Hz / 32-bit float, with a
+10 ms default and 3 ms minimum device period.
+
+**What this entry still needs:** the exclusive-mode policy enabled on the HDMI endpoint,
+the rate matrix re-run against the receiver, and only then a choice between shared-mode
+fallback and in-process resampling. Note that the receiver must be powered on and on the
+correct input for its EDID — and therefore its advertised formats — to be the ones
+Windows sees, exactly as [[Theater-and-Signal-Chain]] warns.
+
 ---
 
 ## Adding an entry
@@ -919,7 +985,7 @@ any Windows build ships.
 
 ## O-004: Whether a band index has a fixed meaning
 
-**Status.** Open · **Raised.** 2026-08-01 · **Tracking.** [#15](https://github.com/roguen/holocron/issues/15) · Blocks [#2](https://github.com/roguen/holocron/issues/2)
+**Status.** **Accepted** · **Raised.** 2026-08-01 · **Decided.** 2026-08-01 (session 2) · **Tracking.** [#15](https://github.com/roguen/holocron/issues/15) · **Sign-off.** `docs/audio-frame.md` §9 item 8
 
 **Context.** D-002 makes `AudioFrame` a single contract whose whole value is that a field
 means the same thing everywhere — bind `band[5]` in a crystal and it behaves identically
@@ -946,15 +1012,37 @@ among the original seven sign-off items.
 3. **Keep configurable, document loudly** that band indices are installation-specific and
    crystals should prefer `bass`/`mid`/`treble` or the array's overall shape.
 
-Option 1 is most consistent with the rest of the contract. **Revisit if** a real need for
-per-room band tuning appears — but note that need is better served by a display-side
-curve than by moving the analysis edges underneath the vault.
+Option 1 is most consistent with the rest of the contract.
+
+**Decision.** **Option 1 — the band edges are fixed as `constexpr` alongside `kBands`.**
+`band_low_hz` and `band_high_hz` stop being gatekeeper-configurable and become part of
+the contract, exactly as `kAnalysisRate` already is under D-004.
+
+**Consequences.**
+
+- `band[i]` now means the same frequency span on every installation. The
+  one-definition-everywhere guarantee D-002 exists to provide is restored in full, and a
+  crystal that binds an index is portable by construction rather than by convention.
+- The gatekeeper loses two knobs. That is the whole cost, and it is deliberate: the
+  configurability was never asked for, it arrived as a default, and it silently voided a
+  guarantee the rest of the contract is built on.
+- §3's arithmetic becomes fixed rather than illustrative. With 30 Hz–16 kHz over 32
+  bands, the ratio stays 1.2168 and **bands 0–6 remain correlated below 108 Hz** — that
+  property is now a permanent, documented consequence rather than an artefact of one
+  configuration.
+- Crystals may bind individual band indices without hedging. The advice to prefer
+  `bass`/`mid`/`treble` becomes a stylistic preference, not a correctness requirement.
+
+**Revisit if** a real need for per-room band tuning appears — but note that need is
+better served by a display-side curve than by moving the analysis edges underneath the
+vault, and that the crossovers for `bass`/`mid`/`treble` are a separate question from the
+band array's edges.
 
 ---
 
 ## O-005: Who owns `time_seconds`
 
-**Status.** Open · **Raised.** 2026-08-01 · **Tracking.** [#16](https://github.com/roguen/holocron/issues/16) · Blocks [#2](https://github.com/roguen/holocron/issues/2)
+**Status.** **Accepted** · **Raised.** 2026-08-01 · **Decided.** 2026-08-01 (session 2) · **Tracking.** [#16](https://github.com/roguen/holocron/issues/16) · **Sign-off.** `docs/audio-frame.md` §9 item 9
 
 **Context.** `audio_frame.hpp` and `docs/audio-frame.md` §7 both say `time_seconds` is
 written by the **render** thread at the moment it takes the frame — deliberately, so it
@@ -984,6 +1072,34 @@ that `memcpy` safe. So three things are undefined:
 
 The second is the smallest correct fix. The third is the most honest about what the field
 actually is.
+
+**Decision.** **Option 2 — the render thread stamps its own private copy** after the
+triple-buffer read, and never writes to the shared slot.
+
+**Consequences.**
+
+- The data race is closed by construction. The render thread's only interaction with
+  shared memory stays a read; nothing on the render side ever writes where the analysis
+  thread will write next.
+- §7's property survives intact: `time_seconds` remains that render frame's own wall
+  clock — strictly increasing, never repeated, free of analysis-hop jitter, and safe to
+  drive continuous animation from.
+- **What the analysis thread writes into the published slot must now be specified, not
+  left undefined.** It writes a defined value — the natural choice is the analysis-side
+  timestamp of that frame, so the offline path has something meaningful — and the render
+  thread overwrites it in its private copy. Whichever value is chosen, it is documented
+  rather than incidental, because "undefined" is what made this an issue.
+- The **offline harness works**: with no render thread, no overwrite happens, and every
+  dumped frame carries the analysis-stamped value. That is deterministic and diffable
+  against a golden file, which is the workflow O-002 depends on.
+- The read path gains a documented obligation. Taking a frame from the triple buffer and
+  reading `time_seconds` off the *shared* slot is now a bug with a name, and it is the
+  kind that produces plausible-looking output — so it belongs in the debug facet's
+  checks, not only in prose.
+
+**Revisit if** the facet signature is reworked for another reason, at which point
+option 3 — moving wall clock off `AudioFrame` entirely and passing it alongside `dt` —
+becomes cheap and is the more honest separation.
 
 ---
 
@@ -1017,3 +1133,90 @@ Must be settled **before the CMake target exists** ([#13](https://github.com/rog
 because the answers diverge structurally rather than incrementally. Note the constraint
 from D-012: libprojectM renders into the shared context, so whatever profile wins has to
 be one libprojectM 4.x supports.
+
+### Update, 2026-08-01 (session 2) — the constraint no longer exists
+
+**The 4.1 cap was a property of the macOS dev host, and that host is gone** (D-022). The
+rack machine was measured directly rather than inferred from a driver version: a WGL
+context was created and queried on the real GPU.
+
+| | |
+|---|---|
+| `GL_RENDERER` | AMD Radeon RX 6800 |
+| `GL_VERSION` | **4.6.0 Core Profile Context 26.7.1.260713** |
+| GLSL / extensions | 4.60 · 297 |
+| Core contexts created | **3.3, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6 — all succeeded** |
+
+Every feature this entry lists as absent under the 4.1 cap is **present**:
+`ARB_direct_state_access`, `ARB_clip_control`, `ARB_compute_shader`,
+`ARB_shader_storage_buffer_object`, `KHR_debug`.
+`MAX_COMPUTE_WORK_GROUP_INVOCATIONS` is 1024.
+
+**This kills options 1 and 4 outright.** Targeting 4.1 core would now surrender DSA,
+compute and SSBOs to satisfy a machine that is no longer in the project, and
+Vulkan/MoltenVK existed only to keep macOS first-class. Option 2's second renderer has
+nothing left to be second for.
+
+**What remains is a much smaller choice: 4.5 core or 4.6 core.** The recommendation is
+**4.5 core** — it is what M1 already specifies, it is comfortably within what this driver
+exposes, it satisfies D-012, and 4.6 adds little beyond SPIR-V ingestion that this
+project has a use for. Choosing 4.5 also keeps the door open to a future GPU or driver
+that stops short of 4.6, at no present cost.
+
+**Still Open** only because the 4.5-versus-4.6 call has not been made. The blocker
+framing — "the render half of M1 cannot run on the only machine that exists" — is
+resolved and should be dropped from the Roadmap.
+
+---
+
+## D-022: The rack machine runs Windows, and Windows is the target
+
+**Status:** **Accepted**
+**Date:** 2026-08-01 (session 2)
+**Supersedes:** the "Linux primary" premise recorded in [[Theater-and-Signal-Chain]] and
+the "target is Linux" framing in [[Working-Agreement]] §3.
+
+**Context.** Every document written before this entry assumed a two-machine world: a
+macOS arm64 development host and a Linux x86-64 destination. That assumption is behind
+O-001, O-002, O-003 and O-006, and behind the ALSA references in the normative contract.
+
+The destination machine now exists and was inspected. **It runs Windows 10 Pro and will
+continue to.** The hardware is as designed — Intel i3-9100F, 16 GB RAM, Radeon RX 6800
+(16 GB), 466 GB WDC WDS500G2B0C SSD — and the signal chain is real: the connected
+display's EDID reads `ONK` / `AV Receiver`, confirming the Onkyo is in the chain and is
+the active output. There is a single Windows partition, no Linux partition, no
+unallocated space, and no WSL distribution.
+
+**Decision.** **Windows is the target platform.** Linux is not a planned target. It stays
+available as a fallback if some requirement turns out to be genuinely unsatisfiable on
+Windows, but that would mean rebuilding the box from a fresh OS install and is explicitly
+not desirable.
+
+**Consequences.** This is load-bearing for four open entries and one accepted one:
+
+- **O-001 (`AudioSink` shape) is now forced rather than preferred.** WASAPI is not a
+  future target; it is the only target. The pull/callback interface stops being the
+  leading candidate and becomes the only one that can work, and the constant-latency
+  premise the analysis tap depends on is the thing most at risk. This *raises* O-001's
+  priority — it was never affected by the move in the sense of changing shape, but it is
+  now on the critical path.
+- **O-002 loses its premise entirely.** "A host with no audio path" is false here; there
+  is a working HDMI endpoint wired to the receiver. What survives on independent merit is
+  the headless fixture-replay path, which is what makes the analysis diffable in CI.
+- **O-003 is promoted from a future concern to a live one**, and now has measurements.
+  See that entry.
+- **O-006's blocker premise is dead.** See the update above.
+- **D-017 (CI runs on Linux) needs revisiting.** Its rationale was that the target was
+  Linux and the dev host could not see Linux-only faults. The target is now the machine
+  the work happens on, which inverts the argument. Linux CI still has value — it is a
+  free second compiler and catches case and line-ending faults that Windows cannot see —
+  but it is no longer testing the deployment platform, and **CI that never builds for the
+  target is a gap**. Tracked as a new issue rather than silently amended here.
+
+**What does not change.** Nothing about the analysis contract. D-004 fixes the analysis
+tap at 48 kHz regardless of platform, so crystal behaviour is unaffected by any of this.
+The `AudioFrame` layout, the band arithmetic, and the envelope and auto-gain rules are
+platform-independent by design, which is the design working as intended.
+
+**Revisit if** a hard requirement proves unsatisfiable on Windows — the two candidates
+are exclusive-mode rate coverage (O-003) and any libprojectM packaging problem at M4.
