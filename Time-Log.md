@@ -317,6 +317,50 @@ Onkyo — which stays unprobed while exclusive mode is disabled on it.
 
 **Check-in 5** — accruing. `15 min`
 
+### Phase 6 · Verifying the verification
+`turn 7, → 12:07:13` · **15.3 min background compute** (4 agents, ~524k tokens)
+
+A three-lens sweep — residual staleness, factual accuracy against the measured
+hardware, and newly-introduced contradictions — was run against the reconciliation
+pass. It found **19 confirmed problems, several of them created by that pass.** All
+fixed.
+
+**The worst was self-inflicted and was exactly the failure mode flagged as the one to
+watch.** The rewritten verification checklist in [[Theater-and-Signal-Chain]] claimed
+`IsFormatSupported` against the HDMI endpoint "is what produced the numbers in the
+Windows-wrinkle section" — but those numbers came from the Realtek S/PDIF endpoint.
+**Every HDMI probe returned `AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED`.** The sentence
+asserted knowledge of the Onkyo that does not exist, four lines below a paragraph
+saying so. It also told the reader to "confirm 176.4 and 192 kHz are really accepted",
+presuming 176.4 is good when it was **refused** on the only endpoint ever measured.
+
+Second real defect: **four documents cited #3 for the exclusive-mode rate fallback.**
+#3 is the offline-harness question (O-002). O-003 had no issue at all — that absence
+is what let the citation drift. Opened
+[#32](https://github.com/roguen/holocron/issues/32) and retargeted all four.
+
+Also fixed: §7 still described `time_seconds` in the pre-#16 wording; §1 still named
+ALSA; §3 still said "default edges"; the header called the bass/mid/treble ranges
+"three fixed ranges (gatekeeper defaults…)", which is both self-contradictory and
+wrong given #30 is open; the README claimed a `clang++ -fsyntax-only` check that D-018
+abandoned. Five Decision-Log entries were skipped by the first pass **because they are
+`Accepted` rather than `Open`** — D-015 carried the same inverted failure geometry that
+had been fixed in `.gitattributes`, and D-017 had no update despite D-022 naming it.
+
+**A near-miss worth recording.** Editing `Home.md` via
+`(Get-Content -Raw) … | Set-Content -Encoding utf8` **double-encoded every non-ASCII
+character and added a BOM** — 18 mangled em-dashes. Caught by inspecting the bytes,
+reverted, redone properly. **CI would not have caught it**: the result is still valid
+UTF-8, so the renormalize, CRLF, case and secret checks all pass. That gap is
+[#33](https://github.com/roguen/holocron/issues/33), with a `CLAUDE.md` note so the
+next session does not repeat it.
+
+The lesson generalises past this one bug: **verification found errors the first pass
+introduced, and a second pass was needed to find what the first pass's own scoping
+missed.** One review is not enough when the review changes the thing being reviewed.
+
+**Check-in 6** — merge, install, receiver checkbox, and #1. `15 min`
+
 ---
 
 ## Notes on the accounting
