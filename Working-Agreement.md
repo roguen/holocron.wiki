@@ -107,7 +107,8 @@ Mapping to the roadmap:
 | `v0.1.2` | `CLAUDE.md` and the git identity bootstrap. |
 | `v0.1.3` | Contract sign-off, Windows target, all four M1 blockers cleared. |
 | `v0.1.4` | First code — build system, test harness, `AudioSink`. |
-| `v0.1.5` | The spectral analysis stage. **Current.** |
+| `v0.1.5` | The spectral analysis stage. |
+| `v0.1.6` | Rhythm and loudness — every `AudioFrame` field populated. **Current.** |
 | `v0.2.0` | M1, spine and audio |
 | `v0.3.0` | M2, crystals |
 | `v0.4.0` | M3, compositor |

@@ -20,10 +20,19 @@ Linux; the `AudioSink` interface implementing the #1 decision with `NullSink` be
 stage** (D-024 / #9), verified against synthetic signals rather than golden files nobody
 has checked.
 
-Still missing, and it is most of the milestone: no `main()`, no decoder, no real sink,
-no debug facet, and the rhythm and loudness half of the analysis — `onset`, `bpm`,
-`beat_phase`, `bar_phase` and `loudness_short` remain zero-initialised. Nothing plays
-audio and nothing draws.
+At `v0.1.6` the **analysis stage is complete**: adaptive-threshold onset detection with
+monotonic counters, autocorrelation tempo bounded to a musically plausible range, a
+phase-locked `beat_phase` that free-runs when confidence is lost, and BS.1770-4 loudness
+via libebur128. **Every `AudioFrame` field is populated and tested** — 55 cases, 65.7k
+assertions.
+
+Still missing, and it is the whole audio path: no `main()`, no decoder, no real sink, no
+triple buffer, no debug facet. Nothing plays audio and nothing draws.
+
+Against M1's exit criteria, what is genuinely done is *"`AudioFrame` is fully populated;
+no field is a stub"*. The headless-fixture criterion is close — the analysis is already
+deterministic and chunk-invariant — but needs a decoder and a dump path before it can be
+diffed against a golden file.
 
 **M1 is unblocked.** All four blockers are resolved:
 

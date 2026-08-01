@@ -14,11 +14,11 @@
 | **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-decisions-taken-at-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
 | **Target** | **Windows 10 Pro**, x86-64, Radeon RX 6800, in the theater rack. See D-022. Linux is CI only. |
 | **Build system** | **CMake + Ninja + MSVC, vcpkg manifest mode** (D-023). `cmake --preset windows`. |
-| **Analysis** | **Spectral stage done and verified.** FFT, bands, levels, stereo, spectral descriptors. Rhythm and loudness still missing. |
-| **Tests** | **39 cases, 52k assertions, green on Windows and Linux.** Catch2 v3 + CTest. |
+| **Analysis** | **Complete.** Every `AudioFrame` field is populated and tested — spectrum, bands, levels, stereo, spectral descriptors, rhythm, loudness. |
+| **Tests** | **55 cases, 65.7k assertions, green on Windows and Linux.** Catch2 v3 + CTest. |
 | **Runtime** | Still nothing to run. No `main()`, no decoder, no audio. |
 | **CI** | Green on `main`. **Four required checks, including a build and test on both platforms.** |
-| **Version** | `v0.1.5` tagged. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
+| **Version** | `v0.1.6` tagged. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
 | **Repo** | Four headers, one spec, a build, an analysis library, and a test suite. |
 
 **What CI actually proves.** Four required checks. The two hygiene-and-contract jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. **The build-and-test job now runs on both Windows and Linux**, closing the gap where CI tested the canary and nothing tested what ships. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
@@ -31,7 +31,11 @@ The analysis numbers are **verified rather than asserted**, which is the argumen
 
 One of those tests earned its place immediately: it found that §3's claim about `kFftSize = 4096` was wrong by one band. The real figure is bands 0–3, and **band 3 clears the threshold by 0.011% of a bin** — the boundary sits almost exactly on a band edge, so the count was never stable. Corrected, and both the count and the margin are now pinned.
 
-**What is still missing** is most of M1: no `main()`, no decoder, no real sink, no debug facet, and no rhythm or loudness half of the analysis — `onset`, `bpm`, `beat_phase`, `bar_phase` and `loudness_short` are still at their zero-initialised values. Nothing plays audio and nothing draws.
+**The analysis half of M1 is done.** Every `AudioFrame` field is populated — onset detection, tempo, beat and bar phase, and ITU-R BS.1770-4 loudness via libebur128. §8's rule that a crystal reads from `AudioFrame` and nothing else only means something once no field is a stub, and that is now true.
+
+Two behaviours to know before meeting them as apparent bugs: **`loudness_short` reads −70 for the first three seconds** of any track, because a 3-second window has nothing to report before three seconds; and **`bpm` holds its last good value when confidence is low** rather than jumping around.
+
+**What is still missing** is the audio path: no `main()`, no decoder, no real sink, no triple buffer, no debug facet. Nothing plays audio and nothing draws.
 
 ---
 

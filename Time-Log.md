@@ -501,6 +501,58 @@ open for the CI check that would make this automatic rather than a matter of rem
 
 **Check-in 9** — accruing. `15 min`
 
+### Phase 10 · Rhythm and loudness — the analysis is complete
+`v0.1.6`
+
+**Every `AudioFrame` field is now populated.** §8's rule — a crystal reads from
+`AudioFrame` and nothing else — only means something once no field is a stub, and
+that is now true.
+
+**Onset detection** is adaptive-threshold spectral flux. One design point worth
+recording: the detector uses the **raw rectified flux, not `AudioFrame::spectral_flux`**.
+That field is divided by the spectrum sum so it stays in 0..1 for shader binding, and
+the division removes exactly the loudness information an onset *is* a change in. Using
+the published field would have produced a detector that fires on timbre change and
+ignores dynamics.
+
+**Tempo** is autocorrelation of the detection function, searched only across a
+musically plausible BPM range — outside it the autocorrelation reliably locks onto
+half- and double-time and reports them *confidently*, which is worse than not
+answering.
+
+**A real bug, caught by its own test.** The confidence metric normalised the winning
+correlation by the **mean correlation across lags**. The series is mean-removed, so
+that mean sits near zero and can be negative — the ratio was meaningless or a division
+by approximately nothing. It reported **confidence 0.0 while recovering 119.7 BPM from
+a 120 BPM click track**: the right answer with a useless number beside it. Now
+normalised by the zero-lag autocorrelation, the value a perfectly periodic signal
+reaches at its true period.
+
+Worth noting what caught it. Had the test only asserted `bpm ≈ 120`, it would have
+passed and the confidence field would have shipped broken — and `bpm_confidence` is
+precisely the field crystals are told to gate on before trusting `bpm`.
+
+**Loudness** is libebur128 in `EBUR128_MODE_S`. It returns `-HUGE_VAL` both for silence
+and before its 3-second window fills; both are clamped to the contract's −70 floor,
+because a shader bound to this must never receive `-inf`.
+
+**Two test bugs were fixed rather than worked around.** The every-field-populated case
+asserted `rms > 0` on the *last* frame of a click track — which is mostly silence, so
+the final window can legitimately land in a gap between beats. It was testing where the
+buffer happened to end. The onset-decay case compared 15 frames after the *first* onset
+without checking whether another had fired in between, and while the auto-gain rolling
+max was still climbing.
+
+**55 cases, 65,676 assertions**, green on both platforms. Rhythm tests assert
+*properties* rather than exact values wherever an exact value would be a lie — counters
+monotonic, phases in range, a click track recovered within tolerance.
+
+The encoding trap did **not** bite this time: `CLAUDE.md` was edited with a real editor
+and the ASCII-only files with `-Encoding ascii`, then verified by byte count before
+commit.
+
+**Check-in 10** — accruing. `15 min`
+
 ---
 
 ## Notes on the accounting
