@@ -1,12 +1,12 @@
 Running ledger of time spent on Holocron, per [[Working-Agreement]] §1.
 
-**The three columns overlap and must not be summed.** Background analysis runs
-while Roguen is reading, which is the point of running it in the background.
+**The columns overlap and must not be summed.** Background analysis runs while
+Roguen is reading, which is the point of running it in the background.
 
 - **Wall clock** — measured, from real timestamps.
 - **Your time** — 15 minutes per check-in, per the convention. Not a measurement.
-- **Background compute** — measured subagent wall time; runs in parallel, so it
-  is often larger than the elapsed segment that contains it.
+- **Background compute** — measured subagent wall time; runs in parallel, so it is
+  often larger than the elapsed segment containing it.
 
 ---
 
@@ -14,10 +14,14 @@ while Roguen is reading, which is the point of running it in the background.
 
 | | |
 |---|---|
-| **Wall clock** | **76 min** (2026-08-01, 08:59:35 → 10:15:54 CDT) |
+| **Wall clock** | **172 min** (2026-08-01, 08:59:35 → 11:51:43 CDT) |
+| ├─ *blocked* | **~70 min** on a session limit, reset 11:40. Neither work nor your time. |
+| └─ *productive* | **~102 min** |
 | **Your time** | **60 min** — 4 check-ins × 15 |
-| **Background compute** | **38.9 min** across 7 analysis agents, ~589k tokens |
-| Commits | 2 · CI runs 2 (1 red, caught a real Linux-only failure) · Tags 1 |
+| **Background compute** | **49.9 min** across 12 analysis agents, ~876k tokens |
+
+**Output:** 4 commits · 2 tags (`v0.1.0`, `v0.1.1`) · 1 PR merged · 20 issues opened,
+3 closed · 7 wiki pages · 4 CI runs (1 red, caught a real Linux-only failure)
 
 ---
 
@@ -26,31 +30,38 @@ while Roguen is reading, which is the point of running it in the background.
 ### Phase 1 · The `AudioFrame` contract
 `08:59:35 → ~09:12` · ~13 min
 
-Wrote the contract, `TrackContext`, and `docs/audio-frame.md`. Verified the
-header compiles standalone and the `static_assert`s hold; confirmed the
-documented band arithmetic (10768-byte frame, 23.4375 Hz bins, correlated bands
-0–6 below 108.1 Hz) against a real compile rather than by hand.
+Wrote the contract, `TrackContext`, and `docs/audio-frame.md`. Verified the header
+compiles standalone and the `static_assert`s hold; confirmed the documented band
+arithmetic (10768-byte frame, 23.4375 Hz bins, bands 0–6 correlated below 108.1 Hz)
+against a real compile rather than by hand.
 
-**Check-in 1** — contract delivered with 7 open decisions for sign-off. `15 min`
+**Check-in 1** — contract delivered, 7 open decisions for sign-off. `15 min`
 
 ### Phase 2 · GitHub initialization
-`~09:12 → 10:07` · ~55 min elapsed · 38.9 min background compute
+`~09:12 → 10:07` · ~55 min · 38.9 min background compute
 
 Repo init with scoped identity, cross-platform scaffolding, licensing analysis,
-Windows portability audit. Two rounds of adversarial review, one of which
-reproduced actual byte corruption in a throwaway repo and found three rules that
-silently dropped first-party source. One analysis agent returned a placeholder
-result and had to be re-run — the re-run produced the WASAPI finding, which is
-the most consequential thing to come out of the session.
+Windows portability audit. Adversarial review reproduced **actual byte corruption**
+in a throwaway repo — a NUL-free blob committed as `art.OGG` came back 10286 bytes
+from 9000 — and found three `.gitignore` rules that silently dropped first-party
+source. One analysis agent returned a placeholder and had to be re-run; the re-run
+produced the WASAPI finding, the most consequential result of the session.
 
-**Check-in 2** — commit email, push, and license decisions. `15 min`
-**Check-in 3** — session summary with 4 open items. `15 min`
+**Check-in 2** — commit email, push, licence. Three decisions, one interruption. `15 min`
+**Check-in 3** — session summary, 4 open items. `15 min`
 
 ### Phase 3 · Working agreement, backlog, wiki
-`10:07 → ongoing`
+`10:07 → 11:51` · ~104 min elapsed, ~70 of it blocked · 11 min background compute
 
-Standing rules recorded. Labels, milestones M1–M7, `v0.1.0` baseline tag, issue
-backlog, and this wiki.
+Standing rules recorded. Labels, milestones M1–M7, `v0.1.0` baseline tag. A backlog
+critic found 24 issues with the planned issue list — including **three blockers
+nobody had raised**: macOS caps OpenGL at 4.1 while M1 specifies 4.5 core; no
+decision on the build system or dependency acquisition; and a live self-contradiction
+in the shipped README, introduced when the licence changed to GPL-3.0 and the
+dependency section was not updated with it.
+
+First exercise of the branch workflow: `fix/doc-consistency` → PR #21 → CI green →
+squash-merge → #17 and #20 auto-closed → tagged `v0.1.1`.
 
 **Check-in 4** — accruing. `15 min`
 
@@ -58,16 +69,17 @@ backlog, and this wiki.
 
 ## Notes on the accounting
 
-**Idle time is not yet measured.** Agent work is currently *most* of the wall
-clock minus however long each reply took, and that gap is not being recorded — so
-no "agent active" figure is claimed here rather than inventing one. From session 2
-onward, turn boundaries get timestamped and the number becomes real.
+**~70 minutes were a hard block**, not work — a session limit that reset at 11:40.
+Counted separately because folding it into either column would misrepresent both.
 
-**One interaction was not counted.** The request to start this wiki arrived
-unprompted, mid-turn, rather than in response to anything raised. The rule as
-written counts only reactions, so it scores zero — which understates the real
-figure. Worth adjusting if unprompted messages should count too.
+**Idle time is still not measured.** No "agent active" figure is claimed, because
+the gap between a turn ending and the next reply is not being recorded. From
+session 2, turn boundaries get timestamped and the number becomes real.
 
-**The batching incentive is live.** Check-in 2 bundled three decisions into one
-interruption: 15 minutes instead of 45. Questions get held and asked together
-unless waiting would block real work.
+**Two interactions scored zero.** The request to start this wiki arrived unprompted
+mid-turn, and "my limit has been reset" was an unblock rather than a reaction. The
+rule counts only reactions to something raised, so neither registers — which
+understates the real figure. Worth adjusting if unprompted messages should count.
+
+**The batching incentive is working.** Check-in 2 bundled three decisions into one
+interruption: 15 minutes instead of 45.
