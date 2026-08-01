@@ -91,15 +91,24 @@ The two sessions are contiguous in real time despite the apparent clock jump.
 
 ### Turn boundaries — measured, per the session 1 note
 
-| Turn | Boundary | Local time |
-|---|---|---|
-| 1 | prompt received / work begins | `10:07:42` |
-| 1 | work ends, check-in raised | `10:13:57` |
+| Turn | Boundary | Local time | Interval |
+|---|---|---|---|
+| 1 | prompt received / work begins | `10:07:42` | |
+| 1 | work ends, check-in raised | `10:13:57` | **agent-active 6 min 15 s** |
+| — | *idle, awaiting decisions* | | **idle 5 min 05 s** |
+| 2 | prompt received / work begins | `10:19:02` | |
+| 2 | work ends, check-in raised | `10:28:54` | **agent-active 9 min 52 s** |
 
-**Agent-active this turn: 6 min 15 s** — measured, not estimated. This is the first
-figure in the project that is a real "agent active" number rather than a gap
-estimate. Idle time from here is the interval between a check-in timestamp and the
-next prompt-received timestamp, and it is now recordable.
+**Agent-active so far: 16 min 07 s. Idle: 5 min 05 s.** Both measured, neither
+estimated — the first real figures of either kind in the project. Session 1 could
+claim no agent-active number because turn boundaries were not recorded; they are now,
+and idle is simply the gap between a check-in timestamp and the next prompt-received
+timestamp.
+
+Note that idle time is **not** the owner's 15-minute convention and must not be
+confused with it. The 5 min 05 s above is wall-clock gap; the convention charges 15
+min per check-in regardless of how fast the reply comes. They measure different
+things and, like the other three columns, must not be summed.
 
 ### Phase 1 · Environment bring-up on the destination machine
 `10:07:42 → 10:13:57` · 6.25 min · no background compute
@@ -136,6 +145,26 @@ Consequences recorded at the check-in below; they touch #12, #3, #1, #13 and O-0
 
 **Check-in 1** — target-OS decision plus #12/#3 dispositions, batched into one
 interruption. `15 min`
+
+### Phase 2 · Decisions applied
+`10:19:02 → 10:28:54` · 9.87 min · no background compute
+
+Target platform settled as **Windows, permanently** (D-022), and #15/#16 signed off.
+
+Installed `gh` 2.97.0, CMake 4.4.1, Ninja 1.13.2. **No C++ compiler** — MSVC Build
+Tools needs elevation and this session is not admin. `gh` is installed but not
+authenticated, so **no issue could be opened and nothing could be pushed**; three
+commits are sitting local across the two clones.
+
+Recorded the decisions rather than only acting on them: O-004 and O-005 resolved in
+place keeping their IDs (per the log's own rule 4), new **D-022** enumerating what the
+Windows decision does to O-001, O-002, O-003, O-006 and D-017, and measured evidence
+added to O-006 and O-003. Reconciled `docs/audio-frame.md` §1–§2, which named ALSA
+directly in the normative sections, and §9 items 8–9. Branch `docs/contract-signoff`,
+unpushed.
+
+**Check-in 2** — #12 (4.5 vs 4.6), #13 (build strategy), #2 closure, and three
+commands needing elevation or interactive auth. Four items, one interruption. `15 min`
 
 ---
 
