@@ -103,13 +103,29 @@ The two sessions are contiguous in real time despite the apparent clock jump.
 | 3 | work ends, check-in raised | `10:59:08` | **agent-active 10 min 04 s** |
 | 4 | resumed on background-task completion | `10:59:08` | *not an owner interaction* |
 | 4 | work ends, check-in raised | `11:21:08` | **agent-active 22 min 00 s** |
+| 5 | *boundaries not stamped — see below* | — | **unmeasured** |
+| 6 | *start not stamped* | — | |
+| 6 | work ends, check-in raised | `11:44:12` | **unmeasured** |
+
+> **A lapse worth recording rather than papering over.** Turns 5 and 6 were not
+> stamped at their start. Turn 5 was a short text-only reply and turn 6 began
+> immediately after, so no timestamp was taken before work started. Their durations
+> are therefore **unknown**, not estimated — and per rule 1 an unknown does not get
+> a plausible-looking number attached to it. The totals below exclude them, which
+> means the real agent-active figure is **higher** than stated.
+>
+> Cause: stamping was being done as a deliberate act at the top of a turn rather
+> than as the first step of every turn. Fixed by treating the stamp as unconditional,
+> including on turns that look conversational — turn 6 looked conversational and
+> turned into the largest editing pass of the session.
 
 Turn 4 was triggered by a background task completing, not by the owner, so it opens
 **no idle interval** — the gap it follows is turn 3's own. Worth distinguishing in the
 ledger, because otherwise self-resumed work would inflate the idle figure the batching
 argument rests on.
 
-**Agent-active so far: 48 min 11 s. Idle: 25 min 15 s.** Both measured, neither
+**Agent-active so far: at least 48 min 11 s. Idle: at least 25 min 15 s.** Both are
+lower bounds, because turns 5 and 6 are unmeasured. Within the measured turns they are
 estimated — the first real figures of either kind in the project. Session 1 could
 claim no agent-active number because turn boundaries were not recorded; they are now,
 and idle is simply the gap between a check-in timestamp and the next prompt-received
@@ -237,6 +253,49 @@ indices; those three are now the fields whose meaning still varies per install. 
 as a `decision`/`contract` item rather than settled unilaterally.
 
 **Check-in 4** — accruing. `15 min`
+
+### Phase 5 · Reconciliation applied
+`turn 6, start not stamped → 11:44:12`
+
+The check-in before this one ended by asking permission to start work that was
+already authorised by rule 2. **That question cost 15 minutes to answer "yes".** The
+rule it violated is the same one it was nominally respecting: batching is cheap
+because interruptions are expensive, and an interruption that carries no decision is
+pure cost. Work that needs no decision from the owner now proceeds without asking.
+
+Applied [#25](https://github.com/roguen/holocron/issues/25) and
+[#28](https://github.com/roguen/holocron/issues/28) on `docs/windows-reconciliation`
+→ [PR #31](https://github.com/roguen/holocron/pull/31), CI green. Applied
+[#26](https://github.com/roguen/holocron/issues/26) and
+[#27](https://github.com/roguen/holocron/issues/27) to the wiki directly and closed
+them by hand, since `Fixes #N` in a wiki commit does not reach the tracker.
+
+**Caught a branching mistake before it cost anything.** The first attempt branched
+`docs/windows-reconciliation` from `main`, which does not contain PR #24 — and #25/#28
+edit `README.md` and `CLAUDE.md`, the same files #24 edits. That would have guaranteed
+conflicts. Rebased onto `docs/contract-signoff` and based PR #31 there, so the two
+stack and GitHub retargets #31 to `main` automatically when #24 merges.
+
+The substantive part was not find-and-replace. Three examples:
+
+- `.gitattributes` had its **failure geometry inverted**, not merely its platform
+  names wrong. It argued the case-matching gap "only corrupts files on the target
+  platform" — but Windows is *also* case-insensitive, so the gap stays invisible where
+  the work happens and the corruption runs the other way, from a case-sensitive
+  checkout normalizing a file that then arrives broken on the target. Same patterns,
+  correct reason.
+- [[Theater-and-Signal-Chain]] gave **operational instructions that do not work here**
+  — read ELD from `/proc/asound/card*/`. Replaced with `IsFormatSupported` in
+  exclusive mode, which is what actually produced this session's numbers.
+- The README's open question 2 needed rewriting rather than retargeting: its premise
+  was a host with no audio path. What survives is the offline harness, re-justified on
+  its own merits.
+
+Throughout, where a number came from the Realtek S/PDIF endpoint that is stated
+explicitly, because it is **not** the theater path and must not be generalised to the
+Onkyo — which stays unprobed while exclusive mode is disabled on it.
+
+**Check-in 5** — accruing. `15 min`
 
 ---
 
