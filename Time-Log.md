@@ -83,14 +83,73 @@ exactly as predicted.
 
 ---
 
+## 2026-08-01 — Session 2
+
+**Timezone note.** Session 1 was logged in CDT on the macOS dev host. This machine's
+clock is **Pacific**. All session 2 timestamps below are local to this box (PDT).
+The two sessions are contiguous in real time despite the apparent clock jump.
+
+### Turn boundaries — measured, per the session 1 note
+
+| Turn | Boundary | Local time |
+|---|---|---|
+| 1 | prompt received / work begins | `10:07:42` |
+| 1 | work ends, check-in raised | `10:13:57` |
+
+**Agent-active this turn: 6 min 15 s** — measured, not estimated. This is the first
+figure in the project that is a real "agent active" number rather than a gap
+estimate. Idle time from here is the interval between a check-in timestamp and the
+next prompt-received timestamp, and it is now recordable.
+
+### Phase 1 · Environment bring-up on the destination machine
+`10:07:42 → 10:13:57` · 6.25 min · no background compute
+
+Cloned `holocron` and `holocron.wiki`, ran `scripts/setup-git-identity.sh` before any
+commit (identity local to the clone, `origin` pinned to the owning account, nothing
+global touched — global identity was in fact empty on this box, so the work-address
+failure mode session 1 reproduced did not arise here).
+
+Read `CLAUDE.md`, `docs/audio-frame.md`, `Decision-Log`, `Roadmap`,
+`Theater-and-Signal-Chain`, `Working-Agreement`, and the 17 open issues.
+
+**Hardware verified empirically rather than assumed**, per the Decision-Log rule that
+entries citing real numbers are the ones still believed in a year. Two probes were
+compiled and run against this machine (`csc.exe`, the only compiler present):
+
+- **OpenGL** — a real WGL context, not a driver-version guess. `GL_RENDERER` AMD
+  Radeon RX 6800, `GL_VERSION` **4.6.0 Core Profile Context 26.7.1.260713**, GLSL
+  4.60, 297 extensions. Core contexts created successfully at **every** version from
+  3.3 through **4.6**. All five features [[Decision-Log]] O-006 names as absent under
+  the macOS 4.1 cap are **present**: `ARB_direct_state_access`, `ARB_clip_control`,
+  `ARB_compute_shader`, `ARB_shader_storage_buffer_object`, `KHR_debug`.
+  `MAX_COMPUTE_WORK_GROUP_INVOCATIONS` 1024.
+- **Audio** — WASAPI endpoint enumeration plus exclusive-mode format probing.
+
+**The finding that reframes the session: this machine runs Windows 10 Pro, not
+Linux.** Single 500 GB NVMe, one Windows partition, no Linux partition, no
+unallocated space, no WSL distribution installed. The *hardware* matches the
+[[Theater-and-Signal-Chain]] description exactly — discrete GPU, and the connected
+display's EDID reads **`ONK` / `AV Receiver`**, confirming the Onkyo is physically in
+the chain and is the active output. The OS does not match.
+
+Consequences recorded at the check-in below; they touch #12, #3, #1, #13 and O-003.
+
+**Check-in 1** — target-OS decision plus #12/#3 dispositions, batched into one
+interruption. `15 min`
+
+---
+
 ## Notes on the accounting
 
 **~70 minutes were a hard block**, not work — a session limit that reset at 11:40.
 Counted separately because folding it into either column would misrepresent both.
 
-**Idle time is still not measured.** No "agent active" figure is claimed, because
-the gap between a turn ending and the next reply is not being recorded. From
-session 2, turn boundaries get timestamped and the number becomes real.
+**Idle time is still not measured *for session 1*.** No "agent active" figure is
+claimed there, because the gap between a turn ending and the next reply was not
+recorded. **From session 2 it is:** turn boundaries are timestamped at the top of
+each session block, and session 2 turn 1 reports a measured 6 min 15 s of agent-active
+time. Idle is the interval between one check-in timestamp and the next
+prompt-received timestamp, and it is now a measurement rather than an estimate.
 
 **Two interactions scored zero.** The request to start this wiki arrived unprompted
 mid-turn, and "my limit has been reset" was an unblock rather than a reaction. The
