@@ -10,7 +10,7 @@
 
 | | |
 |---|---|
-| **Milestone** | Pre-M1, blocked on one decision — see [[Roadmap]]. |
+| **Milestone** | **M1 is unblocked** (2026-08-01). All four blockers cleared; no code written yet. See [[Roadmap]]. |
 | **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-decisions-taken-at-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
 | **Target** | **Windows 10 Pro**, x86-64, Radeon RX 6800, in the theater rack. See D-022. Linux is CI only. |
 | **Build system** | None yet. Strategy decided (D-023): MSVC + CMake + Ninja + vcpkg manifest mode. |
@@ -21,7 +21,9 @@
 
 **What CI actually proves.** Both jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. Note what this does *not* cover: CI never builds for the target platform, which is a real gap now that the target is Windows. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
 
-**What blocks M1.** One thing: settling the shape of `AudioSink` ([#1](https://github.com/roguen/holocron/issues/1)) before any sink gets written. The sketched push interface cannot implement WASAPI exclusive mode, and wrapping it breaks the constant-latency premise the analysis tap depends on. Under D-022 WASAPI is the only backend, so the pull/callback answer is forced rather than merely preferred. The contract sign-off, the GL version and the build system are all settled. See [[Decision-Log]].
+**What blocks M1. Nothing.** All four blockers cleared on 2026-08-01: the contract signed off (#2), OpenGL 4.5 core (#12), MSVC + CMake + Ninja + vcpkg (#13), and `AudioSink` settled as a **pull/callback** interface (#1) — with a correlated (frame-position, timestamp) pair instead of a scalar latency, and an error enum instead of `bool` from `open()`. What remains is writing it. See [[Decision-Log]] O-001.
+
+**What is actually built: nothing yet.** No build system, no `main()`, no source files. The toolchain is verified — MSVC 19.44 compiles the contract at `/W4 /WX` with `sizeof(AudioFrame) == 10768` holding, and vcpkg is bootstrapped — but the repository still contains two headers, a spec, and scaffolding.
 
 ---
 

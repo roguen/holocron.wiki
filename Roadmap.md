@@ -8,18 +8,20 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Current position
 
-**Pre-M1, blocked on one decision.** The `AudioFrame` contract was signed off on
+**Pre-M1, and no longer blocked.** The `AudioFrame` contract was signed off on
 2026-08-01 ([#2](https://github.com/roguen/holocron/issues/2) closed) — all nine §9
 items are settled, including the two that were genuinely unresolved rather than
 merely reversible.
 
-**One blocker stands in front of M1, and it is not code:**
+Nothing is built yet. The toolchain is verified on the target (MSVC 19.44, CMake 4.4.1,
+Ninja 1.13.2, vcpkg bootstrapped; the contract compiles at `/W4 /WX` with the 10768-byte
+pin holding), but there is still no build system, no `main()`, and no source.
+
+**M1 is unblocked.** All four blockers are resolved:
 
 | | |
 |---|---|
-| [#1](https://github.com/roguen/holocron/issues/1) | `AudioSink`'s shape. The sketched blocking-write interface cannot implement WASAPI exclusive mode, and wrapping it breaks the constant-latency premise the analysis tap depends on. Under D-022 WASAPI is the **only** backend, so the pull/callback answer is forced rather than preferred. |
-
-Resolved since this page was written:
+| [#1](https://github.com/roguen/holocron/issues/1) | **Decided: `AudioSink` is a pull/callback interface.** The blocking-write sketch is discarded — it cannot implement WASAPI exclusive mode, and wrapping it would have broken the constant-latency premise the analysis tap depends on. Also: latency is reported as a correlated (frame-position, timestamp) pair rather than a scalar, and `open()` returns an error enum rather than `bool`, because four distinct failure conditions are observable on this hardware. See O-001. |
 
 | | |
 |---|---|

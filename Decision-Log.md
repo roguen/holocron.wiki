@@ -62,7 +62,7 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-021](#d-021-receiver-control-over-eiscp-is-an-optional-m7-hook) | Receiver control over eISCP is an optional M7 hook | Accepted |
 | [D-022](#d-022-the-rack-machine-runs-windows-and-windows-is-the-target) | The rack machine runs Windows, and Windows is the target | Accepted |
 | [D-023](#d-023-build-system-is-cmake--ninja--msvc-dependencies-via-vcpkg-manifest-mode) | Build system is CMake + Ninja + MSVC, dependencies via vcpkg | Accepted |
-| [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Open** — now forced by D-022 |
+| [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** — premise void, scope narrowed |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** — now live, has measurements |
 | [O-004](#o-004-whether-a-band-index-has-a-fixed-meaning) | Whether a band index has a fixed meaning | **Accepted** — edges fixed as `constexpr` |
@@ -835,8 +835,8 @@ listening mode for LPCM or speaks a different control protocol.
 
 ## O-001: The shape of the `AudioSink` interface
 
-**Status:** **Open** — **the only remaining M1 blocker.** Must be settled before any sink is written
-**Date:** 2026-08-01 · **Reframed:** 2026-08-01 (session 2)
+**Status:** **Accepted** — **M1 is unblocked**
+**Date:** 2026-08-01 · **Reframed and decided:** 2026-08-01 (session 2) · **Tracking.** [#1](https://github.com/roguen/holocron/issues/1)
 
 **Context.** The sketched interface is a blocking push:
 
@@ -907,6 +907,51 @@ The third defect — `bool` from `open()` being unable to distinguish "device bu
 from hypothetical to observed. On this machine the theater endpoint returns
 `AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED`, which is a **fourth** distinct condition and one
 a `bool` cannot express either. An error enum is not speculative generality.
+
+---
+
+### Decision, 2026-08-01 (session 2)
+
+**`AudioSink` is a pull/callback interface.** The blocking `write()` sketch is discarded.
+Three changes, all forced by the analysis above rather than chosen for elegance:
+
+1. **The sink pulls.** It owns a rendering thread or callback and asks the application to
+   fill exactly one device period per wakeup. Nothing above the sink blocks on it. This is
+   the only shape WASAPI exclusive mode can implement natively
+   (`AUDCLNT_STREAMFLAGS_EVENTCALLBACK` + `SetEventHandle` +
+   `GetBuffer`/`ReleaseBuffer`), and it is equally natural on SDL3.
+
+2. **Latency is reported as a correlated pair, not a scalar.** `latency_seconds()` is
+   replaced by something returning a (frame-position, timestamp) pair — the form
+   `IAudioClock::GetPosition` natively provides, alongside
+   `IAudioClient::GetStreamLatency`. Flattening it to one number discards exactly the
+   information the analysis tap needs to sit at "the playback point minus output device
+   latency".
+
+3. **`open()` returns an error enum, not `bool`.** At least four distinct conditions are
+   observable on this hardware and each has a different recovery: device busy, format
+   unsupported, this rate unavailable on this endpoint, and exclusive mode not permitted
+   by policy. A `bool` collapses them into "it didn't work".
+
+**Consequences.**
+
+- **The constant-latency premise survives.** With no interposed ring buffer of varying
+  fill, the sink's own contribution to latency is stable, so the single hand-trim in
+  `gatekeeper.toml` keeps meaning the same thing between sessions. That premise is what
+  `docs/audio-frame.md` §1 is built on; a push wrapper would have quietly voided it.
+- **The application must produce audio on the sink's schedule**, which means the decode
+  path feeds a ring buffer the callback drains, rather than the decoder driving the
+  device. Zero allocation and zero locks in that callback is not negotiable (D-002's
+  neighbours in `CLAUDE.md`).
+- **`SdlSink` is written first**, before `WasapiSink`. Not because SDL3 is the target —
+  it is not — but because it is the cheapest proof the interface is not merely
+  WASAPI-shaped, which is one of M1's exit criteria. It also gives a working audio path
+  while the WASAPI backend is still being written.
+- The `AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED` condition observed on the theater endpoint
+  is now representable, which matters because it is the current state of the machine.
+
+**Revisit if** multichannel LPCM is attempted, since channel-count negotiation joins rate
+negotiation in the same `open()` path.
 
 ---
 
