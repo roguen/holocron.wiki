@@ -885,6 +885,54 @@ editing, not `Substring` arithmetic on a whole file.
 
 **Check-in 16** — accruing. `15 min`
 
+### Phase 17 · M2 begins
+`07:40 → 09:10`
+
+Tagged `v0.1.12`. **A crystal renders, driven by the music**, with bit-perfect
+audio and zero dropouts.
+
+**The format.** A crystal is `<stem>.frag` plus `<stem>.toml`, and the manifest
+binds GLSL uniforms to `AudioFrame` fields **by name**. Every name is validated
+at load against the binding table — a typo produces an error naming the bad
+field, the uniform, and the whole valid vocabulary. Without that the uniform
+silently stays zero, the shader compiles, the crystal renders, and nothing moves.
+That is the failure worth an afternoon, prevented by a table lookup.
+
+**Three layers, split by what can be proven where**, and the split is the design
+rather than a consequence of it. `frame_binding.hpp` answers "what is the value
+of the field called X" with no GL and no parser. `crystal.hpp` loads and
+validates with no GL. `CrystalFacet` compiles and draws. Everything checkable
+without a GPU is checked in CI on both platforms, which leaves the renderer
+narrow enough to verify from **one screenshot** — the same argument
+`holocron-analyze` made for the analysis stage, one layer up.
+
+**The coverage test is the one worth remembering.** A field on `AudioFrame` that
+is missing from the binding table is invisible to every crystal, which from an
+author's side is indistinguishable from the feature not existing — and the
+obvious response would be to add it to `AudioFrame` *again*. So coverage is
+checked against the struct's **bytes**, not a hand-kept list, because a hand-kept
+list drifts exactly the way the table would. A second pin on the binding count
+caught a hand-count that had forgotten `waveform`, on its first run.
+
+**Looking at the first render found two defects immediately**, and both were
+technical rather than aesthetic — a distinction worth holding onto. Bands sampled
+with nearest-neighbour produced 32 hard sectors, with visible wedges cut into the
+ring wherever adjacent bands differed; they are a coarse sampling of a continuous
+spectrum and drawing them as discrete was simply the wrong reading. And a linear
+angle mapping put every low band on one side, so on bass-heavy material the whole
+shape leaned and read as a bug. Neither was visible from an exit code. **Third
+time `--shot` has paid for itself.**
+
+**What was deliberately NOT decided:** whether it looks good. `crystals/pulse` is
+honest rather than pretty — it exists so the pipeline can be proven with
+something whose correct behaviour is obvious at a glance. The visual language is
+the owner's call and is not a screenshot decision.
+
+**Also this phase:** six backlog issues closed (#7, #5, #18, #30, #4) and the
+README, which had been telling anyone who found the project that it does not run.
+
+**Check-in 17** — accruing. `15 min`
+
 The second interaction of the session — "how long does this take" — is scored
 zero on the same rule that zeroed two interactions in session 1: it was a status
 query, not a reaction to something raised. The force-push decision was raised and

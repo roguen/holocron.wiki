@@ -113,7 +113,8 @@ Mapping to the roadmap:
 | `v0.1.8` | The spine — `SdlSink`, the GL 4.5 core window, and the debug facet. **It plays audio and it draws.** |
 | `v0.1.9` | `WasapiSink` — the bit-perfect path, **verified on the hardware**. Tag deliberately held one release until exclusive mode had actually run. |
 | `v0.1.10` | The analysis tap moved to the playback point (#53). **M1's spine is complete: what it draws is what you are hearing.** |
-| `v0.1.11` | Tempo stops locking onto an octave (#46); CI gains BOM/mojibake and version-drift checks (#33, #38). **Current.** |
+| `v0.1.11` | Tempo stops locking onto an octave (#46); CI gains BOM/mojibake and version-drift checks (#33, #38). |
+| `v0.1.12` | Backlog cleared (#7, #5, #18, #30, #4, README) and **M2 begins: a crystal on screen, bound to the contract by name.** **Current.** |
 | `v0.2.0` | M1, spine and audio |
 | `v0.3.0` | M2, crystals |
 | `v0.4.0` | M3, compositor |
