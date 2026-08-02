@@ -601,6 +601,73 @@ instead.
 
 ---
 
+## 2026-08-02 — Session 3
+
+Times in UTC; the machine reports `-0700`. This session was the release itself,
+handed over mid-flight with [#47](https://github.com/roguen/holocron/pull/47)
+open and its Windows check still running.
+
+### Phase 12 · Cutting `v0.1.7`
+`01:03 → 02:12` · 69 min wall clock
+
+**Tagged `v0.1.7`.** #47 merged at 01:18:52 once Windows went green, closing #44.
+The bump went through as [#48](https://github.com/roguen/holocron/pull/48) and
+merged at 02:08:46; the tag sits on that commit, per the rule that the bump and
+the tag are the same change.
+
+**`v0.1.7` marks two merges, not one.** `v0.1.6` is tagged at `d00a7a7`, and
+[#45](https://github.com/roguen/holocron/pull/45) — the FFmpeg decoder and
+`holocron-analyze` — landed on `main` after it and was never tagged. The release
+therefore covers #45 *and* #47. Worth noting that #38 would not have caught this:
+it checks that the three files agree with each other, not that a merge to `main`
+ever reaches a tag. Nothing does.
+
+**Squash merges and `strict_up_to_date` interact, and the interaction is a gate.**
+Because every PR to `main` is squashed, `development` never contains `main`'s tip
+afterwards, and `main` requires branches to be up to date. So #48 sat at
+`mergeStateStatus: BEHIND` and was unmergeable until `development` was reset onto
+`main` and the bump replayed. **This is not optional and it is not a one-off** —
+it is required after every single merge to `main`, and the reset is a force-push.
+Verified lossless first: `git diff origin/main development` was empty before the
+reset, so the squash had captured everything.
+
+**A new trap, alongside the encoding one: `git tag -F` strips lines beginning
+with `#`.** The default cleanup mode treats them as comments. The v0.1.7
+annotation referenced `#45` and `#47` at the start of three lines, and all three
+sentences were silently deleted — the tag published with paragraphs beginning
+mid-sentence. Caught by reading the tag back rather than by any error, because
+there is no error. Fixed by re-tagging with `--cleanup=verbatim` and force-pushing
+the tag. **Read an annotation back after writing it**, and prefer not to start a
+line with `#` at all.
+
+**Windows CI takes ~23 min because the binary cache is being poisoned, not
+because FFmpeg is slow.** The #48 job reported `Cache hit` on its primary key and
+restored successfully, then **restored 6 of 12 packages and rebuilt the other
+six** — `pkgconf` alone cost 43 s before `ffmpeg-*` even started. The cache it hit
+had been written by the *cancelled* run superseded minutes earlier: a cancelled
+run still executes its post-steps and saves whatever `archives` directory exists
+at that moment. `actions/cache` never overwrites an existing key, so the run that
+completed properly logged `Cache hit occurred on the primary key, not saving
+cache` — the partial cache is pinned to that key for good.
+
+The cache listing corroborates it directly. The **same key** holds **100 MB on
+`refs/heads/main` but 75 MB on `refs/pull/47/merge`**, and 52 MB against 26 MB on
+an earlier pair. Every restarted or superseded run poisons its own ref's cache and
+every later run on that ref pays to rebuild the difference. Measured cost:
+**25m41s on #47, 22m43s on #48**, against 61 s for the whole Linux job. The
+standard fix is a rolling key — append the run id to the save key and let
+`restore-keys` match the prefix — so a partial cache is superseded rather than
+pinned.
+
+**Check-in 12** — accruing. `15 min`
+
+The second interaction of the session — "how long does this take" — is scored
+zero on the same rule that zeroed two interactions in session 1: it was a status
+query, not a reaction to something raised. The force-push decision was raised and
+answered, and counts.
+
+---
+
 ## Notes on the accounting
 
 **~70 minutes were a hard block**, not work — a session limit that reset at 11:40.

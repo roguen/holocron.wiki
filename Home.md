@@ -20,14 +20,14 @@
 | **Tests** | **86 cases, green on Windows and Linux.** Catch2 v3 + CTest. |
 | **Runtime** | `holocron-analyze`, the offline harness — the only executable. Still no audio out and nothing drawn. |
 | **CI** | Green on `main`. **Four required checks, including a build and test on both platforms.** |
-| **Version** | `v0.1.6` tagged. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
+| **Version** | `v0.1.7` tagged. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
 | **Repo** | Four headers, one spec, a build, an analysis library, and a test suite. |
 
 **What CI actually proves.** Four required checks. The two hygiene-and-contract jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. **The build-and-test job now runs on both Windows and Linux**, closing the gap where CI tested the canary and nothing tested what ships. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
 
 **What blocks M1. Nothing.** All four blockers cleared on 2026-08-01: the contract signed off (#2), OpenGL 4.5 core (#12), MSVC + CMake + Ninja + vcpkg (#13), and `AudioSink` settled as a **pull/callback** interface (#1) — a correlated (frame-position, timestamp) pair instead of a scalar latency, and an error enum instead of `bool` from `open()`. See [[Decision-Log]] O-001.
 
-**What is actually built.** A CMake + vcpkg build, a Catch2 suite of **39 cases and 52k assertions** green on both platforms, the `AudioSink` interface with `NullSink` behind it, and **the spectral analysis stage** — interleaved PCM in, `AudioFrame` out, at a fixed 93.75 Hz.
+**What is actually built.** A CMake + vcpkg build, a Catch2 suite of **86 cases** green on both platforms, the `AudioSink` interface with `NullSink` behind it, **the complete analysis stage** — interleaved PCM in, `AudioFrame` out, at a fixed 93.75 Hz — the FFmpeg decoder and resampler behind it, the lock-free `TripleBuffer` that publishes frames to the render thread, and `holocron-analyze`, the offline harness that runs the whole chain over a file. Still no audio out and nothing drawn.
 
 The analysis numbers are **verified rather than asserted**, which is the argument O-002 makes. A tone at bin 43's centre lands in bin 43; a full-scale sine reads exactly 1.0; silence produces zeros and auto-gain does *not* amplify it to full scale. And pushing one sample at a time produces frames identical to pushing a whole buffer — without that, a dumped fixture is not reproducible and golden-file comparison is meaningless.
 
