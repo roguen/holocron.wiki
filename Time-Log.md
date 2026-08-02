@@ -830,6 +830,61 @@ come back bad.
 
 **Check-in 15** — accruing. `15 min`
 
+### Phase 16 · Closing the backlog that had gone quietly stale
+`06:05 → 07:40`
+
+Tagged `v0.1.11`. Six issues closed, and the pattern across them is worth naming:
+**every one was something that had drifted out of true while nobody was looking.**
+
+**#46, the tempo octave.** For ~0.7 s the estimator reported exactly half the true
+tempo at full confidence. The root cause was not the octave ambiguity everyone
+reaches for — it was that a candidate period could win on **less than two periods
+of evidence**, and the per-lag normalisation divides by the number of overlapping
+terms, so the longest lags were averaged over a handful of samples and were
+actively *biased* toward slow tempi. Requiring two periods fixed it and made #44's
+warm-up better rather than worse. Confidence is now scaled by evidence, so a thin
+estimate says it is thin.
+
+**#33 and #38, the CI checks.** Both would have caught mistakes made the same day.
+The mojibake patterns had to be written as **hex escapes** — spelling them
+literally put the hunted byte sequences into the workflow, and the first run
+flagged `ci.yml` as the sole offender in the tree. The version check refuses to
+report success when it cannot find a version at all, because three failed greps
+produce three empty strings that compare equal: the naive form passes loudest
+exactly when it has stopped working.
+
+**#7, the notices.** This only became a real compliance gap *this session* — the
+morning's tree produced no binary anyone could run. The important finding was that
+**linkage had to be checked, not inferred**: the Linux link line shows static
+archives, and Windows ships DLLs. Getting that backwards in a notices file would
+have been worse than having no file, because it reads as authoritative.
+
+**#5, clang-format.** Measured before committing: it wants to change **891 of
+9,155 lines**, almost all of it *undoing deliberate hand-work* — regrouping
+alignment blocks the author split on purpose, rejoining calls wrapped for
+readability. So both config files ship as **descriptive, not enforced**. Gating
+would have failed on day one, and the honest options then are "reformat
+everything" or "lower the bar".
+
+**#18, the drift checks.** The old secrets check tested **one pattern out of six**
+`.gitignore` treats as secret-bearing. A check covering a sixth of what its name
+claims is worse than none, because the green tick is read as the full claim.
+
+**The README said the project does not run.** Marked M1 "next", said "Nothing runs
+yet", described `WasapiSink` in the future tense, and carried two "Open question"
+sections for questions long since answered and shipped. Same failure as the stale
+`CLAUDE.md` that nearly cost the last handoff rework, one level further out: a
+stale CLAUDE.md misleads the next session, a stale README misleads everyone else.
+
+**A self-inflicted one, recorded because the lesson is cheap here and expensive
+later.** Rewriting a block of the README with PowerShell string surgery threw
+midway through, and `WriteAllText` then ran with a null — **truncating the file to
+zero bytes**. Recovered from git in one command because it was committed, at the
+cost of redoing four edits. The rule that follows: use the editing tool for
+editing, not `Substring` arithmetic on a whole file.
+
+**Check-in 16** — accruing. `15 min`
+
 The second interaction of the session — "how long does this take" — is scored
 zero on the same rule that zeroed two interactions in session 1: it was a status
 query, not a reaction to something raised. The force-push decision was raised and
