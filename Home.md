@@ -17,17 +17,22 @@
 | **Analysis** | **Complete.** Every `AudioFrame` field is populated and tested — spectrum, bands, levels, stereo, spectral descriptors, rhythm, loudness. |
 | **Decode** | FFmpeg behind `Decoder` (native rate) + `Resampler` (48 kHz tap), kept as separate types so the bit-perfect output promise cannot be broken by accident. |
 | **Publication** | `TripleBuffer` — lock-free SPSC, verified tear-free over 200k frames under real thread contention. |
-| **Tests** | **86 cases, green on Windows and Linux.** Catch2 v3 + CTest. |
-| **Runtime** | `holocron-analyze`, the offline harness — the only executable. Still no audio out and nothing drawn. |
-| **CI** | Green on `main`. **Four required checks, including a build and test on both platforms.** |
-| **Version** | `v0.1.7` tagged. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
-| **Repo** | Four headers, one spec, a build, an analysis library, and a test suite. |
+| **PCM handoff** | `PcmRing` — lock-free SPSC ring from the decode thread to the audio callback. Lossless and ordered, which is the *opposite* of `TripleBuffer`'s job: a dropped buffer there is a skipped frame, here it is a click. |
+| **Sink** | `SdlSink`, the first real backend. Exercised headless on both CI platforms through SDL's built-in dummy driver. **No `WasapiSink` yet**, so no bit-perfect path and no real device clock. |
+| **Render** | `Window` — OpenGL **4.5 core** with `KHR_debug` — and `DebugFacet`, drawing every `AudioFrame` field as bars and markers. |
+| **Tests** | **98 cases, green on Windows and Linux.** Catch2 v3 + CTest. |
+| **Runtime** | `holocron` — **it plays audio and it draws.** Verified on the rack: GL 4.5 core on the RX 6800, WASAPI at 441 frames per period, zero dropouts. `holocron-analyze` remains the offline harness. |
+| **CI** | Green on `main`. **Four required checks, including a build and test on both platforms.** Windows went from ~23 min to ~2 after #50. |
+| **Version** | `v0.1.8` tagged. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
+| **Repo** | A build, an analysis library, a decoder, a sink, a renderer, two executables, and a test suite. |
 
 **What CI actually proves.** Four required checks. The two hygiene-and-contract jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. **The build-and-test job now runs on both Windows and Linux**, closing the gap where CI tested the canary and nothing tested what ships. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
 
 **What blocks M1. Nothing.** All four blockers cleared on 2026-08-01: the contract signed off (#2), OpenGL 4.5 core (#12), MSVC + CMake + Ninja + vcpkg (#13), and `AudioSink` settled as a **pull/callback** interface (#1) — a correlated (frame-position, timestamp) pair instead of a scalar latency, and an error enum instead of `bool` from `open()`. See [[Decision-Log]] O-001.
 
-**What is actually built.** A CMake + vcpkg build, a Catch2 suite of **86 cases** green on both platforms, the `AudioSink` interface with `NullSink` behind it, **the complete analysis stage** — interleaved PCM in, `AudioFrame` out, at a fixed 93.75 Hz — the FFmpeg decoder and resampler behind it, the lock-free `TripleBuffer` that publishes frames to the render thread, and `holocron-analyze`, the offline harness that runs the whole chain over a file. Still no audio out and nothing drawn.
+**What is actually built.** A CMake + vcpkg build, a Catch2 suite of **98 cases** green on both platforms, **the complete analysis stage** — interleaved PCM in, `AudioFrame` out, at a fixed 93.75 Hz — the FFmpeg decoder and resampler behind it, two lock-free structures (`TripleBuffer` publishing to the render thread, `PcmRing` feeding the audio callback), `SdlSink` behind the `AudioSink` interface, an OpenGL 4.5 core window with a debug facet that draws every field, and two executables: `holocron`, which plays a file and draws it, and `holocron-analyze`, the offline harness.
+
+**What is not built.** No `WasapiSink`, so nothing is bit-perfect (D-004, #36) and there is no real device clock. Consequently the analysis tap sits at the decode point rather than the playback point §1 specifies, and the visuals lead the sound by roughly the PCM ring depth — about 160 ms. That is measured and tracked in #53, not a suspicion. No crystals, no compositor, no projectM, no Plex, no UI, no eISCP: M1 is the spine, and the spine is not the instrument.
 
 The analysis numbers are **verified rather than asserted**, which is the argument O-002 makes. A tone at bin 43's centre lands in bin 43; a full-scale sine reads exactly 1.0; silence produces zeros and auto-gain does *not* amplify it to full scale. And pushing one sample at a time produces frames identical to pushing a whole buffer — without that, a dumped fixture is not reproducible and golden-file comparison is meaningless.
 

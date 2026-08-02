@@ -661,6 +661,67 @@ pinned.
 
 **Check-in 12** — accruing. `15 min`
 
+### Phase 13 · The spine
+`02:15 → 03:35`
+
+**`holocron` plays a file and draws it.** Verified on the rack rather than
+asserted: GL 4.5 core on the RX 6800, WASAPI at 441 frames per period, 420
+frames drawn against 672 published analysis frames, zero dropouts. Tagged
+`v0.1.8`.
+
+**The ~23-minute Windows CI job was never FFmpeg.** A cancelled run still runs
+its post-steps, so it saves a *partial* vcpkg archive; `actions/cache` never
+overwrites an existing key, so the run that completed properly found its key
+taken, logged `not saving cache`, and threw its complete archive away. The
+partial one was pinned to that key permanently and every later run rebuilt the
+difference. Visible directly in the cache listing: the **same key** held 100 MB
+on `refs/heads/main` and 75 MB on `refs/pull/47/merge`. A rolling key fixed it.
+**Measured 25.7 min before, 1.7 min after** — the single biggest change to how
+fast this project can be worked on, and it was a two-line diff.
+
+**The Linux job paid for itself again.** `SdlSink` compiled clean on MSVC and
+failed on GCC: `-Wold-style-cast` fires on the C-style cast inside SDL's own
+`SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK` macro, expanded at our use site. MSVC has no
+equivalent warning. Exactly what the comment at the top of `ci.yml` claims the
+job is for, happening for real.
+
+**Two metrics were written and deleted for saying nothing**, which is worth
+recording because both looked reasonable when written. `underrun_frames()` would
+have read zero forever, since the sink always satisfies what SDL asks for.
+`starved_callbacks()` replaced it and fired on nearly *every* callback against a
+real device — SDL's get-callback runs precisely when the stream needs data, so an
+empty queue at entry is the normal steady state. SDL exposes no underrun
+counter; that layer simply cannot measure it. The producer above it can, and
+`PcmRing::silence_padded()` does.
+
+**The honest metric found a real bug within one run**: 12,348 frames of silence
+over seven seconds — audible, and invisible before it was counted. Cause is
+Windows' ~15.6 ms default timer resolution making a "2 ms" back-pressure sleep
+cost fifteen, against a ring only four periods (~40 ms) deep. Sixteen periods
+plus a prefill before the device starts pulling took it to zero. **A number that
+reports zero because it cannot see anything is worse than no number**, because it
+is mistaken for evidence.
+
+**Rendering to a file caught two defects nothing else would have.** `band_env`
+drawn as a ghost bar *behind* `band_norm` was completely invisible — the
+auto-gained bar is almost always the taller of the two — and the layout left the
+bottom third of a 720p window empty. Both found by writing a BMP and looking at
+it. This is the `holocron-analyze` argument one layer up: a facet that draws the
+wrong thing and one that draws the right thing have identical exit codes, so
+`--frames N --shot out.bmp` is in the tool rather than in a throwaway script.
+
+**Left open deliberately: #53.** The analysis tap is at the decode point, not the
+playback point §1 specifies, so the visuals lead the sound by the ring depth.
+Fixing it needs a real device clock — which is `WasapiSink` — and needs something
+other than `TripleBuffer` to select from, since a triple buffer publishes only
+the newest value by design. That structural consequence is better known before
+`WasapiSink` is written than after.
+
+**Also closed: #13 and #3**, both answered by shipped code and both still open.
+#13 still carried the **blocker** label while `CLAUDE.md` said nothing blocks M1.
+
+**Check-in 13** — accruing. `15 min`
+
 The second interaction of the session — "how long does this take" — is scored
 zero on the same rule that zeroed two interactions in session 1: it was a status
 query, not a reaction to something raised. The force-push decision was raised and
