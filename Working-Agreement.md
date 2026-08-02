@@ -110,7 +110,8 @@ Mapping to the roadmap:
 | `v0.1.5` | The spectral analysis stage. |
 | `v0.1.6` | Rhythm and loudness — every `AudioFrame` field populated. |
 | `v0.1.7` | The FFmpeg decoder, `holocron-analyze` the offline harness, and the lock-free `TripleBuffer`. |
-| `v0.1.8` | The spine — `SdlSink`, the GL 4.5 core window, and the debug facet. **It plays audio and it draws.** **Current.** |
+| `v0.1.8` | The spine — `SdlSink`, the GL 4.5 core window, and the debug facet. **It plays audio and it draws.** |
+| `v0.1.9` | `WasapiSink` — the bit-perfect path, **verified on the hardware**. Tag deliberately held one release until exclusive mode had actually run. **Current.** |
 | `v0.2.0` | M1, spine and audio |
 | `v0.3.0` | M2, crystals |
 | `v0.4.0` | M3, compositor |

@@ -722,6 +722,60 @@ the newest value by design. That structural consequence is better known before
 
 **Check-in 13** — accruing. `15 min`
 
+### Phase 14 · `WasapiSink`, and holding a tag on purpose
+`03:35 → 05:00`
+
+**The bit-perfect path is real and was measured, not asserted.** Exclusive mode
+opens at **160 frames per period — about 3.6 ms — against shared mode's 1056**,
+with zero dropouts and a genuine `IAudioClock`. Tagged `v0.1.9`.
+
+**The tag was deliberately held one release, and that was the right call.** At
+`v0.1.8` the exclusive path was written, compiled, and had never executed: the
+theater HDMI endpoint refused exclusive mode by policy, so format negotiation,
+the aligned-buffer retry and the event loop under a real exclusive stream were
+all implemented on faith. Tagging then would have put a false claim in the one
+place nobody re-reads. `CLAUDE.md` carried "implemented and unverified" until it
+stopped being true.
+
+**Two decisions were made before the code, not during it.** #36: no integer
+passthrough, because binary32's 24-bit significand makes the float round-trip
+exact for 16- and 24-bit sources — proved **by exhaustion**, all 65,536 and all
+16,777,216 values, with the 32-bit failure pinned as a test that asserts
+*inequality* so the stated limit cannot quietly go stale. #32: no automatic rate
+fallback, because a sink that quietly resamples has broken the promise with no
+way to detect it.
+
+**Exclusive mode needs TWO checkboxes and the second one is not discoverable.**
+"Allow applications to take exclusive control" permits it; "Give exclusive mode
+applications priority" lets it preempt a stream already running. With only the
+first ticked, `open()` returns `kDeviceBusy` whenever anything else is playing —
+which on a desktop is most of the time. The first attempt hit exactly that and
+looked like a failure when it was progress. Both cases now print which box to
+tick.
+
+**The Linux job earned its keep three times in one cycle**, and the third is the
+interesting one. It rejected an old-style cast inside an SDL macro that MSVC has
+no warning for; it forced the SYSTEM include treatment that followed; and then
+it caught a **behavioural divergence that compiled cleanly on both platforms** —
+the non-Windows `WasapiSink` stub skipped the argument validation the Windows
+path performed, so one interface gave two different answers to "did I pass
+something malformed". That is not a compiler difference. It is a logic bug MSVC
+compiles and runs happily, found only because the same test ran against the
+other build of the same file. **That is the argument for keeping
+`wasapi_sink.cpp` in the Linux build rather than excluding it**: a backend
+excluded from a build is a backend nobody notices breaking.
+
+**A documented trap bit anyway.** `git tag -F` strips lines beginning with `#`
+as comments, and the `v0.1.7` annotation opened three paragraphs with issue
+references — all three sentences silently deleted, no error, caught only by
+reading the tag back. Now in `CLAUDE.md` next to the PowerShell encoding
+warning, with the cost attached. Worth noting the encoding warning was already
+three paragraphs long two screens above, and did not prevent
+`Out-File -Encoding utf8` putting a BOM at the front of a commit *subject* the
+same session. **A warning without a cost attached gets skimmed.**
+
+**Check-in 14** — accruing. `15 min`
+
 The second interaction of the session — "how long does this take" — is scored
 zero on the same rule that zeroed two interactions in session 1: it was a status
 query, not a reaction to something raised. The force-push decision was raised and
