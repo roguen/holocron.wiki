@@ -15,8 +15,10 @@
 | **Target** | **Windows 10 Pro**, x86-64, Radeon RX 6800, in the theater rack. See D-022. Linux is CI only. |
 | **Build system** | **CMake + Ninja + MSVC, vcpkg manifest mode** (D-023). `cmake --preset windows`. |
 | **Analysis** | **Complete.** Every `AudioFrame` field is populated and tested — spectrum, bands, levels, stereo, spectral descriptors, rhythm, loudness. |
-| **Tests** | **55 cases, 65.7k assertions, green on Windows and Linux.** Catch2 v3 + CTest. |
-| **Runtime** | Still nothing to run. No `main()`, no decoder, no audio. |
+| **Decode** | FFmpeg behind `Decoder` (native rate) + `Resampler` (48 kHz tap), kept as separate types so the bit-perfect output promise cannot be broken by accident. |
+| **Publication** | `TripleBuffer` — lock-free SPSC, verified tear-free over 200k frames under real thread contention. |
+| **Tests** | **86 cases, green on Windows and Linux.** Catch2 v3 + CTest. |
+| **Runtime** | `holocron-analyze`, the offline harness — the only executable. Still no audio out and nothing drawn. |
 | **CI** | Green on `main`. **Four required checks, including a build and test on both platforms.** |
 | **Version** | `v0.1.6` tagged. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
 | **Repo** | Four headers, one spec, a build, an analysis library, and a test suite. |
@@ -35,7 +37,9 @@ One of those tests earned its place immediately: it found that §3's claim about
 
 Two behaviours to know before meeting them as apparent bugs: **`loudness_short` reads −70 for the first three seconds** of any track, because a 3-second window has nothing to report before three seconds; and **`bpm` holds its last good value when confidence is low** rather than jumping around.
 
-**What is still missing** is the audio path: no `main()`, no decoder, no real sink, no triple buffer, no debug facet. Nothing plays audio and nothing draws.
+**What is still missing** is the audio *device* and the renderer: no real `AudioSink` backend, no window, no GL context, no debug facet. Nothing plays audio and nothing draws.
+
+The offline harness is the thing to reach for meanwhile — point `holocron-analyze` at a real file and read the summary or the per-frame CSV. **Both bugs in #44 were found that way and by nothing else**, because the unit tests all asserted on steady state and never looked at how a track begins.
 
 ---
 

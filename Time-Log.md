@@ -553,6 +553,52 @@ commit.
 
 **Check-in 10** — accruing. `15 min`
 
+### Phase 11 · Decoder, harness, triple buffer, and the #44 fixes
+
+**The project got its first executable.** `holocron-analyze` decodes a file, runs
+the analysis over it, and reports — no window, no GL, no audio device. That is the
+path #3 / O-002 asks for.
+
+`Decoder` (native rate) and `Resampler` (48 kHz tap) are **separate types
+deliberately**: the moment they are one type, someone feeds the resampled stream
+to the sink and quietly breaks the bit-perfect promise D-004 and §2 rest on.
+
+**The harness earned its place within minutes of existing.** Run over a generated
+12 s / 44.1 kHz / 120 BPM file it recovered 119.68 BPM at 0.99 confidence and
+exactly 48 onsets (24 kicks + 24 offbeat hats) — and immediately exposed two
+start-of-track bugs the whole unit-test suite had missed, because every test
+asserted on steady state and none looked at how a track *begins*. Filed as #44,
+fixed the same session: tempo now locks in ~1 s instead of 6 (`beat_count` 11 → 21
+of 24 on that file), and `_norm` fields no longer flash full-scale on frame 0.
+
+Worth recording that the fix originally proposed in #44 — seeding `rolling_max` to
+`agc_floor` — **does not work**: `max(rolling_max*decay, value)` replaces the seed
+whenever `value` exceeds it, which is exactly the flashing case. Ramping the
+reported output instead leaves the AGC tracking real transients at full speed
+underneath.
+
+**The triple buffer** closes the analysis→render boundary §1 specifies. The
+invariant `{back, front, middle} == {0,1,2}` holds by construction because both
+sides move an index only via an atomic exchange. Verified over 200,000 frames with
+a real producer and consumer thread: **zero torn frames, zero sequence
+regressions**, and ~28% of frames skipped — the skip figure matters as much as the
+zero, because it proves the test exercised the interesting path rather than the
+consumer trivially keeping up.
+
+**Two CI problems, one real.** Linux failed in 41 s — not the expected slow FFmpeg
+rebuild but `vcpkg` unable to find `nasm`, which Ubuntu does not ship and vcpkg
+has no auto-fetch path for on Linux (unlike Windows, where it downloads a portable
+binary — which is why the local build never needed it). Windows then took 24 min
+building FFmpeg from source, as predicted.
+
+**Left open deliberately: #46.** Loosening the tempo gate for #44 surfaced a
+pre-existing octave-lock weakness — the estimator briefly reports exactly half the
+true tempo at *full* confidence before self-correcting. It predates the change and
+needs a design decision, not a rushed patch; documented with measured numbers
+instead.
+
+**Check-in 11** — accruing. `15 min`
+
 ---
 
 ## Notes on the accounting
