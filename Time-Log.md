@@ -776,6 +776,60 @@ same session. **A warning without a cost attached gets skimmed.**
 
 **Check-in 14** — accruing. `15 min`
 
+### Phase 15 · The tap, and the end of M1's spine
+`05:00 → 06:05`
+
+**`holocron` now draws the frame the speakers are producing.** Tagged
+`v0.1.10`. Measured on the rack: **51.1 ms of correction** against the old
+newest-wins behaviour — about a fifth of a beat at 120 BPM.
+
+**The fix needed a structure `TripleBuffer` deliberately is not.** A triple
+buffer answers *"what is the newest frame"*, correctly and by design. Placing
+the tap needs *"which frame is the speaker producing now"*, and that requires
+frames a newest-wins publication has already thrown away. Nothing about
+`TripleBuffer` was wrong — **the player was asking it the wrong question**, which
+is a more useful way to describe #53 than calling it a bug.
+
+`FrameHistory` keeps a bounded window and selects by position. Same SPSC
+contract, same never-block rule, tearing handled the other way round: every slot
+stays readable, so the consumer copies and *then* checks whether the producer
+lapped it. A stale frame for one render frame is invisible; a torn one is a
+glitch.
+
+**Position is the analysis window's centre, not its start.** Frame *k* covers
+samples `[k*kHopSize, k*kHopSize + kFftSize)`, so keying on the start would put
+every frame `kFftSize/2` early — 21 ms, a visible lead still present after the
+lead had supposedly been fixed. Worth recording because it would have looked
+like the fix not working rather than like an off-by-one in the key.
+
+**Three bugs found building it, and each was found by a different thing.**
+
+- An **off-by-one in the safe window**: slot `head-N` is the one the producer may
+  be filling right now, since `head` is incremented after the write and the
+  indices collide modulo N — so N−1 slots are readable, not N. Every ordinary
+  lookup passed. Caught by the single test that drives the ring past its own
+  length and then asks for something older than the window, where the fallback
+  lands exactly on the contested slot.
+- A **stack overflow**: `FrameHistory` stores slots inline, so 128 `AudioFrame`s
+  is ~1.38 MB against Windows' 1 MB default stack. Crashed with `0xC00000FD`
+  before `main()` ran a statement — no output, no hint. Found only by running it.
+- **`SdlSink`'s clock was wrong**, counting app-side frames while reporting the
+  device rate. Wrong whenever SDL resampled, and invisible for two releases
+  because nothing had ever divided by the rate. Found by being the first caller
+  that needed seconds rather than a number to compare against itself.
+
+**A metric that could not lie is what made the release honest.** The player
+reports what newest-wins *would* have shown, so "the tap is fixed" is a measured
+51.1 ms rather than an assertion. Same pattern as `PcmRing::silence_padded()`
+two phases earlier, and the same lesson: the useful number is the one that can
+come back bad.
+
+**`v0.1.10` is the first two-digit patch component.** Sorted as strings,
+`"0.1.10"` precedes `"0.1.9"`. Anything comparing tags needs
+`--sort=v:refname`; plain `sort` will pick the wrong latest.
+
+**Check-in 15** — accruing. `15 min`
+
 The second interaction of the session — "how long does this take" — is scored
 zero on the same rule that zeroed two interactions in session 1: it was a status
 query, not a reaction to something raised. The force-push decision was raised and
