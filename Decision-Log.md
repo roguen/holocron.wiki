@@ -1439,3 +1439,41 @@ platform-independent by design, which is the design working as intended.
 
 **Revisit if** a hard requirement proves unsatisfiable on Windows — the two candidates
 are exclusive-mode rate coverage (O-003) and any libprojectM packaging problem at M4.
+
+---
+
+## D-025: Copyright is held by Roguen Keller personally
+
+**Status:** **Accepted**
+**Date:** 2026-08-02 (session 3)
+**Closes:** the SPDX-header question that was tracked as an issue, now deleted.
+
+**Context.** Two headers already read `Copyright (c) 2026 Roguen Keller`, chosen to match
+the git identity rather than because the question had been answered. Two things were
+genuinely open: whether an LLC visible in the account context was the correct holder, and
+whether anything about the development environment created an outside claim.
+
+**Decision.** **The copyright holder is Roguen Keller.** No change to the existing SPDX
+headers; new files carry the same line.
+
+**On the LLC.** All Terrain Development LLC pays for the tooling used to build this, and
+Roguen Keller is its sole owner. Paying for a tool does not make the tool's vendor or the
+paying entity the author of what is made with it, and attributing personal work to the
+LLC would be less accurate rather than more. The relationship is recorded here so the
+question does not get re-opened from the account context alone.
+
+**On the development environment.** An earlier machine's *global* git identity was an
+unrelated work address — configuration inherited by the clone, nothing more. It was never
+used: every commit in this repository's history is authored under the GitHub noreply
+address that `scripts/setup-git-identity.sh` configures, and no tracked file has ever
+carried the other address. This work is personal, was done on personally owned hardware,
+and used no employer resources. The owner has confirmed all of the above.
+
+**Consequences.** The question is settled and should not be re-raised on the strength of
+an email address in a tooling account. If the LLC ever becomes the correct holder --
+because the project is assigned to it, or because it starts funding work rather than
+tools -- that is a new decision superseding this one, and the cost of making it grows
+with every file that carries a header.
+
+**Not legal advice.** This records the owner's determination about his own work. It is a
+project decision, not an opinion about anyone's agreements.
