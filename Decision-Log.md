@@ -63,6 +63,10 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-022](#d-022-the-rack-machine-runs-windows-and-windows-is-the-target) | The rack machine runs Windows, and Windows is the target | Accepted |
 | [D-023](#d-023-build-system-is-cmake--ninja--msvc-dependencies-via-vcpkg-manifest-mode) | Build system is CMake + Ninja + MSVC, dependencies via vcpkg | Accepted |
 | [D-024](#d-024-pocketfft-for-the-fft-libebur128-for-loudness-onset-detection-in-tree) | pocketfft for the FFT, libebur128 for loudness, onset in-tree | Accepted |
+| [D-025](#d-025-copyright-is-held-by-roguen-keller-personally) | Copyright is held by Roguen Keller personally | Accepted |
+| [D-026](#d-026-the-licence-rule-sits-at-the-repository-boundary-not-in-the-loader) | The licence rule sits at the repository boundary, not in the loader | Accepted |
+| [D-027](#d-027---trim-ms-is-a-difference-not-a-latency-and-it-measures-zero) | `--trim-ms` is a difference, not a latency, and it measures zero | **Superseded by D-028** |
+| [D-028](#d-028---trim-ms-measures-85-and-the-instrument-is-the-hard-part) | `--trim-ms` measures −85, and the instrument is the hard part | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** — premise void, scope narrowed |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** — now live, has measurements |
@@ -1525,9 +1529,16 @@ commits to one vault.
 
 ## D-027: `--trim-ms` is a difference, not a latency, and it measures zero
 
-**Status:** **Accepted**
+**Status:** **Superseded by [D-028](#d-028---trim-ms-measures-85-and-the-instrument-is-the-hard-part)**
 **Date:** 2026-08-03 (session 4)
 **Closes:** the last M1-era item that only the owner could do.
+
+> **The reasoning below stands; the number does not.** The framing — that the trim
+> is a *difference* between audio and display latency rather than a latency — is
+> correct and is carried forward. The measured value of zero was an artifact of
+> the instrument used to take it, which drove its flash from an **envelope** whose
+> peak lands after the transient. D-028 records the corrected value and the three
+> further instruments it took to get there.
 
 **Context.** §1 and D-004 put the analysis tap at "the playback point minus output device
 latency", with the residue trimmed by hand. Every document described that residue as
@@ -1563,3 +1574,58 @@ measurement nobody can take easily is a measurement that does not get taken.**
 
 Also measured in the same run, on real music rather than a synthetic probe: placing the
 tap by position rather than newest-wins corrects **51.1 ms**.
+
+---
+
+## D-028: `--trim-ms` measures −85, and the instrument is the hard part
+
+**Status:** **Accepted**
+**Date:** 2026-08-03 (session 4)
+**Supersedes:** [D-027](#d-027---trim-ms-is-a-difference-not-a-latency-and-it-measures-zero), whose framing is kept and whose number was wrong.
+
+**Decision.** `trim_ms = -85` on this rack: RX 6800 into an Onkyo TX-RZ720 in
+**Direct**, out to a **BenQ TK800** projector at 4K, WASAPI exclusive at a 160-frame
+period. Negative because the projector is slower than the audio path.
+
+**Rated input lag is about half the real figure.** The TK800 is rated 44 ms and behaves
+like ~85. A rated number is measured at 1080p, usually to mid-frame, and excludes 4K/HDR
+processing and the one to two refreshes of vsync'd present pipeline between drawing a
+frame and it reaching the screen. **Expect roughly double any published figure, and
+measure rather than deriving.** An earlier prediction of −45 was made by trusting the
+rated number and was wrong for exactly this reason.
+
+### Four instruments, four different ways of being wrong
+
+This is the part worth keeping. Every wrong answer came from the **instrument**, not
+from the quantity, and none of them announced themselves as broken.
+
+| Reported | Judged against | Fault |
+|---|---|---|
+| `0` | `onset_strength` | An **envelope**. Its peak lands after the transient that caused it, so aligning to the peak biases positive by the attack time. |
+| `-235` | `pulse`'s rotation | Six-fold symmetry: the picture looks identical every sixth of a beat, so "aligned" is ambiguous across a twelfth of a beat and the sweep has no optimum. Also **unphysical** — it requires the audio path to have negative latency, which is what finally killed it. |
+| unusable | a step at `beat_phase` | The tracker's **phase varies by over 100 ms between tracks** (−10.7 ms on one, +96 ms on another, stable within each). Issue #94. |
+| "completely random" | `onset` gated on `bass_norm` | The gate was **anti-correlated with its own purpose**. `bass_norm` is an envelope with an attack, so its median value *at the onset frame* is 0.12 — it rejects the kick itself and passes whatever onsets land during the decay of previous ones. |
+
+**The general lesson: a measurement is only as good as the thing it is judged against.**
+Four failures, zero of them in the quantity being measured.
+
+**What finally worked.** A generated click track — one bright click per second with
+silence between (`scripts/make-calibration-tone.ps1`), and an instrument bound to
+exactly one field: the raw `onset` **boolean**, true for one analysis frame at the
+transient, with nothing interpreting in between.
+
+Two design points that were got wrong first and are worth recording. The click is
+**bright, not kick-shaped**: one cycle of 55 Hz lasts 18 ms, so a low sound arrives as a
+swell and cannot be pinned the way a bright transient can — making the reference
+pleasant made it less timeable. And it must be **normalised**, because the noise edge and
+the tone body sum past full scale and hard-clip precisely the transient the file exists
+to make timeable.
+
+**Music cannot be the reference.** Real material fires around four onsets a second and
+no listener can say which one a given flash belonged to. That is not a tuning problem; it
+is the absence of an unambiguous event.
+
+**Consequences.** The value belongs to the whole rack — projector, resolution, receiver
+listening mode. Re-measure with `--calibrate` after changing any of them. `audio.lead_ms`
+must stay comfortably above `|trim_ms|`, or the request is clamped on some frames and not
+others and the placement jitters between two values.
