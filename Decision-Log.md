@@ -1580,8 +1580,8 @@ tap by position rather than newest-wins corrects **51.1 ms**.
 
 ## D-028: `--trim-ms` measures −85, and the instrument is the hard part
 
-**Status:** **Accepted**
-**Date:** 2026-08-03 (session 4)
+**Status:** **Accepted** — value refined to **−90**, see the addendum at the end
+**Date:** 2026-08-03 (session 4), addendum 2026-08-04
 **Supersedes:** [D-027](#d-027---trim-ms-is-a-difference-not-a-latency-and-it-measures-zero), whose framing is kept and whose number was wrong.
 
 **Decision.** `trim_ms = -85` on this rack: RX 6800 into an Onkyo TX-RZ720 in
@@ -1630,6 +1630,45 @@ is the absence of an unambiguous event.
 listening mode. Re-measure with `--calibrate` after changing any of them. `audio.lead_ms`
 must stay comfortably above `|trim_ms|`, or the request is clamped on some frames and not
 others and the placement jitters between two values.
+
+### Addendum, 2026-08-04: refined to −90, and a fifth failed instrument
+
+**Not superseded**, because nothing above is retracted. The value moved 5 ms — inside its
+own stated error bar — and the reasoning is unchanged. Recorded here rather than as a new
+entry because a refinement within the uncertainty is not a different decision.
+
+**`trim_ms = -90`.** Bracketed against a generated click track: clearly early at −135,
+clearly late at −50, midpoint **−92.5 ± 42 ms**, recorded as −90 on the 5 ms grid the
+tool steps in.
+
+**The old −85 survives as corroboration rather than being discarded.** It sits well
+inside the new bracket, and it was taken with a different instrument on different
+material. Three independent estimates now agree, which is what makes this a property of
+the rack rather than of whatever was playing:
+
+| Method | Result |
+|---|---|
+| This bracket, synthetic click track | −92.5 |
+| Earlier sweep against real music | −85 |
+| Arithmetic: rated 44 ms lag, roughly doubled | ≈ −88 |
+
+**A fifth instrument failed first.** The raw `onset` boolean — unbiased and the right
+idea — is true for exactly one analysis frame, and a 10.7 ms event sampled by a 16.7 ms
+render loop is missed constantly. The owner reported flashes arriving in unpredictable
+bursts of two to four, which is exactly what that looks like from the couch.
+
+**What finally worked was the field D-028 rejected.** That rejection confused the
+envelope's *peak* with its *leading edge*. The peak lags; the edge does not. A **curve**
+on the envelope reads the peak, a **step** reads the edge. Across 165 clicks, every
+threshold from 0.02 to 0.5 catches 165/165 with an identical **5.3 ms** lag — half a
+frame of quantisation, not an attack time. The threshold only chooses how long the flash
+stays up.
+
+**The technique is now `docs/calibrating-sync.md`** rather than folklore spread across a
+script, an instrument, a CLI flag and forty lines of config comment — none of which was
+findable by someone asking how to re-measure. The forty lines collapsed to a pointer,
+because two copies of the same instructions drift and this project has been bitten by
+exactly that.
 
 ---
 
