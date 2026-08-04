@@ -132,11 +132,20 @@ libprojectM supports.
 
 ---
 
-## M5 · Plex → `v0.6.0`
+## M5 · Plex playback target → `v0.6.0`
+
+**THE MILESTONE THAT MATTERS.** Confirmed as the primary use case on 2026-08-04:
+the owner is in **Plexamp on a Pixel**, picks an album, and casts it to the
+theater. Holocron is the thing he casts *to*. Everything before this is the
+engine; this is what turns it from a thing you launch into a thing you cast to.
+
+This page already described the cast-target model. The README and `CLAUDE.md` did
+not — both said Holocron "browses Plex", which nobody wanted and which would have
+meant building a worse Plexamp. Corrected in both.
 
 **Exit criteria**
 
-- [ ] Holocron appears as a cast target in the Plex mobile app and plays what is sent to it
+- [ ] Holocron appears as a cast target **in Plexamp on the phone** and plays what is sent to it
 - [ ] GDM discovery over UDP, plus the local HTTP server for playback and timeline subscription
 - [ ] Streams and decodes lossless without transcoding
 - [ ] Metadata and album art fetched and cached; cache path configurable and gitignored
@@ -155,12 +164,18 @@ the fallback ramp when a track has no art.
 
 **Exit criteria**
 
-- [ ] Artists, albums, playlists, now playing — navigable by keyboard or HID remote
+- [ ] Now playing, and control of the facet stack — **not a library browser**
 - [ ] Legible on a projector from a couch: this is the actual design constraint
 - [ ] Deliberately sparse; the phone remains the primary interaction path
 - [ ] An about panel surfacing `THIRD-PARTY-NOTICES.md`, since displaying copyright notices triggers the LGPL §6 credit duty
 
-**Assumes:** M5 can enumerate a library.
+**Library browsing was removed from this milestone on 2026-08-04.** It used to
+read "artists, albums, playlists, navigable by keyboard or HID remote". Plexamp
+is a better browser than this project would build, it is the one already in use,
+and it is where playback now starts. A second browser on the projector would be a
+worse copy of the tool sitting in the owner's hand.
+
+**Assumes:** M5 delivers a now-playing session to describe.
 
 ---
 
@@ -175,6 +190,40 @@ the fallback ramp when a track has no art.
 **Assumes:** nothing. Deliberately last and deliberately optional — it exists
 because LPCM will not auto-select a listening mode the way a compressed bitstream
 does. See [[Theater-and-Signal-Chain]].
+
+---
+
+## M8 · Android TV → `v0.9.0`
+
+**Possible, not committed.** Holocron on the **NVIDIA Shield Android TV Pro**, so
+the theater does not need the PC powered on.
+
+**Exit criteria**
+
+- [ ] Runs on the Shield as a Plex cast target, playing and drawing
+- [ ] Crystals from the vault render unchanged, or the format's ES differences are documented
+- [ ] Audio out at native rate without resampling by the OS
+
+**Why it is after M5 and not instead of it.** The Plex Companion work is pure
+networking — GDM on UDP 32410–32414, capability advertisement, an HTTP endpoint —
+and **ports to Android unchanged**. The platform layer does not port at all: NDK
+build, OpenGL **ES** rather than 4.5 core, and a different audio backend. Doing
+the protocol on Windows first de-risks the unknown half without simultaneously
+fighting a new platform, and the PC already drives the same Onkyo and the same
+projector, so the whole use case works end to end before any porting begins.
+
+**What ports and what does not.** The `AudioFrame` contract, the analysis stage,
+the crystal format, the vault, hot reload and all of M5 carry over. `WasapiSink`,
+the GL 4.5 core window and the CMake/vcpkg build do not.
+
+**The ES question is the real unknown.** Crystals are `#version 450 core` GLSL
+with no precision qualifiers. GLSL ES needs both changed. Whether that is a shim
+at load time or a vault-wide edit is undecided, and it is the one thing here that
+could reach back into the crystal format — which is why it is written down now
+rather than discovered later.
+
+**Assumes:** M5 is done, and M2's visual language is settled enough that a
+vault-wide GLSL change would not be rewriting crystals nobody had committed to.
 
 ---
 

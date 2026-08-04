@@ -67,6 +67,7 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-026](#d-026-the-licence-rule-sits-at-the-repository-boundary-not-in-the-loader) | The licence rule sits at the repository boundary, not in the loader | Accepted |
 | [D-027](#d-027---trim-ms-is-a-difference-not-a-latency-and-it-measures-zero) | `--trim-ms` is a difference, not a latency, and it measures zero | **Superseded by D-028** |
 | [D-028](#d-028---trim-ms-measures-85-and-the-instrument-is-the-hard-part) | `--trim-ms` measures −85, and the instrument is the hard part | Accepted |
+| [D-029](#d-029-the-primary-use-case-is-casting-from-plexamp-and-holocron-is-the-target) | The primary use case is casting from Plexamp, and Holocron is the target | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** — premise void, scope narrowed |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** — now live, has measurements |
@@ -1629,3 +1630,49 @@ is the absence of an unambiguous event.
 listening mode. Re-measure with `--calibrate` after changing any of them. `audio.lead_ms`
 must stay comfortably above `|trim_ms|`, or the request is clamped on some frames and not
 others and the placement jitters between two values.
+
+---
+
+## D-029: The primary use case is casting from Plexamp, and Holocron is the target
+
+**Status:** **Accepted**
+**Date:** 2026-08-04 (session 4)
+**Settles:** what Holocron is *for*, which had been described two different ways in two
+different places.
+
+**Context.** The README and `CLAUDE.md` both said Holocron "browses a Plex Media Server".
+This page's own [[Roadmap]] already said something else — M5's first exit criterion has
+always read "Holocron appears as a cast target in the Plex mobile app". Nobody had
+noticed the two disagreed, and the README's version implied building a library browser
+that nobody wanted.
+
+Asked directly, the owner was unambiguous: *"I am not seeking to make a music player."*
+He uses **Plexamp on a Pixel 10** and casts to the theater.
+
+**Decision.** **Holocron is a Plex playback target.** You are in Plexamp, you pick an
+album, you cast it, and the room fills with music and light. There is no Holocron
+interface to drive and no second library to browse.
+
+M5 is therefore **the milestone that matters** — everything before it is the engine, and
+it is what turns this from a thing you launch into a thing you cast to. M6 loses library
+browsing entirely: Plexamp is a better browser than this project would build, it is
+already in the owner's hand, and a copy of it on the projector would be strictly worse.
+
+**What this does NOT change: the architecture.** Holocron still decodes, still owns the
+audio device, still places the analysis tap at the playback point. Bit-perfect exclusive
+mode, `FrameHistory`, and D-028's trim all stand. Only the entry point moves.
+
+**A third reason for being the player, found while checking the alternative.** The
+obvious other design was a visualizer on the Shield watching Plex play. **The operating
+system does not permit it.** Android only lets one app capture another's audio if the
+playing app allows it — a one-line manifest opt-out entirely at Plex's discretion — and
+Android TV runs a single fullscreen app, so a separate visualizer has nowhere to draw.
+The platform pushes toward one app that does both, which is what this already was. That
+now sits in the README beside the two reasons already recorded.
+
+**The Shield becomes M8, deliberately after M5.** The Companion protocol is pure
+networking and ports to Android unchanged; the platform layer does not port at all.
+Doing the protocol on Windows first de-risks the unknown half without also fighting a new
+platform — and the PC already drives the same Onkyo and the same projector, so the entire
+use case can work end to end before any porting begins. Windows remains the target until
+that is explicitly revisited (D-022).
