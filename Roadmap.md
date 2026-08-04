@@ -143,10 +143,18 @@ This page already described the cast-target model. The README and `CLAUDE.md` di
 not — both said Holocron "browses Plex", which nobody wanted and which would have
 meant building a worse Plexamp. Corrected in both.
 
+**Started 2026-08-04**, and the riskiest half is answered. Discovery works: the
+GDM announcement and the Companion `/resources` and timeline endpoints are in
+(#102 / PR #103), verified on the rack with a real search answered from the LAN.
+**Nothing plays over Plex yet** — every other `/player/...` path is logged and
+acknowledged without acting, and the log is deliberate: the next deliverable gets
+written against a transcript of what Plexamp actually sends rather than against
+the prior art's account of it.
+
 **Exit criteria**
 
 - [ ] Holocron appears as a cast target **in Plexamp on the phone** and plays what is sent to it
-- [ ] GDM discovery over UDP, plus the local HTTP server for playback and timeline subscription
+- [x] GDM discovery over UDP, plus the local HTTP server for playback and timeline subscription — *discovery and the endpoint surface are done; the playback commands are answered but not acted on*
 - [ ] Streams and decodes lossless without transcoding
 - [ ] Metadata and album art fetched and cached; cache path configurable and gitignored
 - [ ] Palette extraction fills `TrackContext` — five swatches, primary and accent

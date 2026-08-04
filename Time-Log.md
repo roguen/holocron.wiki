@@ -1004,6 +1004,53 @@ the same kind of ask.
 
 ---
 
+## 2026-08-04 — Session 5
+
+**Agent-active time was not instrumented and none is claimed.** Turn boundaries
+were not stamped, so there is no defensible wall-clock figure for this session
+and none is offered. The counts below are exact; the duration is simply not
+measured.
+
+| | |
+|---|---|
+| **Your time** | **15 min** — 1 check-in × 15 |
+| **Background compute** | **zero.** No subagents were used. |
+| **Output** | no tag · **1 PR merged (#103), none open** · 1 issue opened and closed within the session (#102) · 173 → **200 tests** |
+
+### What the session did
+
+**M5 started, and the riskiest part of it is answered.** Holocron now announces
+itself over Plex's GDM multicast and appears as a device, with the Companion
+`/resources` and timeline endpoints served. Nothing plays over Plex yet — that
+was the scope on purpose. The Companion protocol is community-documented rather
+than official, so "can the phone see this machine at all" had to be settled
+before any transport work was built on the assumption that it could.
+
+Verified on the rack rather than only in CI: a real GDM search answered from the
+LAN, `/resources` served with a matching identity, and nine searches answered in
+three seconds with no phone involved — so something on the network is genuinely
+asking.
+
+### Batching went the way the rule intends
+
+**One check-in, at the very start.** The only decision that was the owner's — the
+HTTP server dependency, which `CLAUDE.md`'s dependency rule requires asking about
+— was raised before any code was written, and nothing after it needed him. That
+is 15 minutes against session 4's 165.
+
+The handoff document is what made that possible: it named the one outstanding
+decision explicitly, so it could be asked immediately rather than discovered half
+way through the work.
+
+### Nothing was merged to `main`
+
+`development` is ahead by one commit. A release is a deliberate act paired with a
+version bump and a tag, and the version rule puts the bump in the same change
+that creates the tag — so that is the owner's call rather than something to fold
+into a feature merge.
+
+---
+
 ## Notes on the accounting
 
 **~70 minutes were a hard block**, not work — a session limit that reset at 11:40.

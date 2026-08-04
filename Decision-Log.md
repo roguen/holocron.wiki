@@ -1715,3 +1715,42 @@ Doing the protocol on Windows first de-risks the unknown half without also fight
 platform — and the PC already drives the same Onkyo and the same projector, so the entire
 use case can work end to end before any porting begins. Windows remains the target until
 that is explicitly revisited (D-022).
+
+---
+
+## D-030: cpp-httplib serves the Companion endpoints, rather than a hand-rolled server
+
+**Status:** **Accepted**
+**Date:** 2026-08-04 (session 5)
+**Settles:** the one M5 dependency question, asked under `CLAUDE.md`'s rule that a new
+dependency needs the owner's approval.
+
+**Context.** M5 needs an HTTP server for the Plex Companion `/player/...` endpoints.
+The endpoints themselves are simple — GETs with query parameters, returning small XML
+documents — so hand-rolling one was a real option and was put to the owner alongside
+cpp-httplib.
+
+**Decision.** **cpp-httplib**, MIT and header-only, already in vcpkg and pinned by the
+same `builtin-baseline` as everything else. `default-features` is off: the port's
+optional features are OpenSSL, zlib and brotli, and Companion is plain HTTP on the LAN,
+so none applies. Pulling OpenSSL in for a server that will never terminate TLS would add
+a large dependency and its licence-exception handling for nothing.
+
+**Why not hand-roll it.** The endpoints are simple; **HTTP request parsing is not**.
+Partial reads, header folding and chunked bodies are the classic quiet failures, and
+this is a protocol with **no specification to check an answer against** — so a parsing
+bug would present as "the device does not appear in Plexamp", which is indistinguishable
+from a protocol mistake. Buying that off for a header-only MIT dependency is cheap.
+
+**Contained the same way every other third-party library here is.** httplib appears in
+exactly one translation unit in `src/plex/` and in no header — the pimpl in
+`CompanionServer` exists for that and not for compile times, because `httplib.h` drags
+`<windows.h>` in on the target. Same rule FFmpeg, SDL, GL and the socket layer are
+already held to.
+
+**One behaviour worth recording, because it cost time.** httplib's `stop()` is a no-op
+while its internal running flag is still false, so a `start()` that returns before the
+listen thread has got that far, followed promptly by a `stop()`, leaves the listener
+running and the `join()` waiting forever. `CompanionServer::start()` waits for readiness
+before returning. Found by a test **hanging rather than failing**, which is the failure
+mode to expect from this class of bug.
