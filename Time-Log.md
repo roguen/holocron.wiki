@@ -940,6 +940,70 @@ answered, and counts.
 
 ---
 
+## 2026-08-02 / 08-03 — Session 4
+
+**Agent-active time was not instrumented this session, and none is claimed.**
+Turn boundaries were not stamped, so the only defensible wall-clock figure is the
+span between merges to `main`, which is reported below as a *span* rather than as
+work — it contains long stretches where nothing was running.
+
+### Span, measured from `main`
+
+`2026-08-02 21:45` (first merge, #76) → `2026-08-03 19:05` (v0.1.14, #92)
+· **21 h 20 m elapsed**
+
+That number is a bound, not an effort figure. It brackets the work; it does not
+measure it, and it must not be read as 21 hours of anything.
+
+| | |
+|---|---|
+| **Your time** | **165 min** — 11 check-ins × 15 |
+| **Background compute** | **zero.** No subagents were used at any point. |
+| **Output** | 2 tags (`v0.1.13`, `v0.1.14`) · **12 PRs merged, none open** · 6 issues closed, 2 opened and closed within the session · 137 → **173 tests** |
+
+### What the session actually did
+
+**M2's authoring loop, end to end.** Hot reload (#74), then the vault (#77), then
+`gatekeeper.toml` loading and `--calibrate`. The plumbing of M2 is now complete
+and only the visual language remains, which is the owner's call.
+
+**The number only the owner could measure got measured.** `--trim-ms` is zero,
+bracketed against ±40 on the rack. It had been outstanding since M1 and is the
+one item every prior handoff listed as blocked on him.
+
+### Two interactions scored zero
+
+"Summarize what we're talking about related to licenses" was a status query
+rather than a reaction to something raised — the same rule that zeroed two
+interactions in session 1 and one in session 3. "I am ready to run the test"
+arrived unprompted mid-turn and is an unblock, not a reaction.
+
+Both understate the real figure, and the caveat recorded at the bottom of this
+page still stands: if unprompted messages should count, this convention needs
+adjusting rather than reinterpreting per session.
+
+### The owner's own bench time is NOT in the 165 minutes
+
+He ran the calibration three times against a real track — a baseline and two
+bracket runs — and judged each by ear. That is real time at the rack and it is
+**unmeasured**, because the convention counts interruptions and has no provision
+for the owner doing hands-on work the agent cannot do. It is the first session
+where that gap has mattered, and it will matter again for every remaining
+owner-only item: judging `pulse`, and deciding M2's visual language.
+
+Worth deciding whether bench time should be logged separately rather than folded
+into a 15-minute check-in that does not describe it.
+
+### A note on batching, which did not go well this session
+
+Eleven check-ins is high. Several were unavoidable — the live measurement is
+inherently a back-and-forth, and the licence scope was a decision only he could
+make. But at least two could have been bundled: the "which of these three next"
+question and the "shall I merge to main" question arrived one turn apart and were
+the same kind of ask.
+
+---
+
 ## Notes on the accounting
 
 **~70 minutes were a hard block**, not work — a session limit that reset at 11:40.

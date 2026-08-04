@@ -114,7 +114,9 @@ Mapping to the roadmap:
 | `v0.1.9` | `WasapiSink` — the bit-perfect path, **verified on the hardware**. Tag deliberately held one release until exclusive mode had actually run. |
 | `v0.1.10` | The analysis tap moved to the playback point (#53). **M1's spine is complete: what it draws is what you are hearing.** |
 | `v0.1.11` | Tempo stops locking onto an octave (#46); CI gains BOM/mojibake and version-drift checks (#33, #38). |
-| `v0.1.12` | Backlog cleared (#7, #5, #18, #30, #4, README) and **M2 begins: a crystal on screen, bound to the contract by name.** **Current.** |
+| `v0.1.12` | Backlog cleared (#7, #5, #18, #30, #4, README) and **M2 begins: a crystal on screen, bound to the contract by name.** |
+| `v0.1.13` | Hot reload (#74) and the vault (#77) — M2's authoring loop. A build script, provenance keys on the manifest (#10), `CONTRIBUTING.md` (#14), and a `.gitattributes` rule that named a directory which does not exist so matched nothing (#80). Plus a contention test that asserted the opposite of what another test already pinned (#81). |
+| `v0.1.14` | **`--trim-ms` measured on the rack and found to be zero**, bracketed against ±40. `gatekeeper.toml` is read at last. `--calibrate` moves the trim with the arrow keys while the track plays. The licence rule moved off the render path onto the repository boundary. **Current.** |
 | `v0.2.0` | M1, spine and audio |
 | `v0.3.0` | M2, crystals |
 | `v0.4.0` | M3, compositor |

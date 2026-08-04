@@ -1477,3 +1477,89 @@ with every file that carries a header.
 
 **Not legal advice.** This records the owner's determination about his own work. It is a
 project decision, not an opinion about anyone's agreements.
+
+---
+
+## D-026: The licence rule sits at the repository boundary, not in the loader
+
+**Status:** **Accepted**
+**Date:** 2026-08-03 (session 4)
+**Supersedes:** the load-time enforcement shipped in `v0.1.13` under
+[#10](https://github.com/roguen/holocron/issues/10). Same goal, wrong place.
+
+**Context.** `v0.1.13` reserved `author`, `license` and `source_url` on the crystal
+manifest and made the LOADER refuse a crystal declaring a NonCommercial or NoDerivatives
+licence, or one naming a source without an author. The reasoning was that a licence you
+collect and never check is the shape this project has deleted three metrics over. That
+reasoning was sound and it was applied to the wrong object.
+
+**What was wrong with it.** Copyright obligations attach to **distribution**, not to use.
+A crystal sitting on the owner's own disk, drawn on his own machine, raises no licence
+question whatever its manifest says. Refusing to draw it policed something nobody has a
+claim over -- and it broke precisely the authoring loop hot reload had just been built to
+make fast: adapt a shader, save it, watch the player decline to render.
+
+The owner raised it directly -- *"license items are getting in the way ... I just want to
+build this for myself"* -- and was right. The framing that resolved it: the public GitHub
+repository, not his use of the software, is the only act of distribution in the picture.
+
+**Decision.** The loader has **no opinion**. It reads the three keys, stores them, and
+cannot fail over any of them; an empty value is taken as absent rather than rejected.
+`publishable()` answers the publishing question instead, and the **test suite** applies it
+to `crystals/` and to nothing else. A crystal adapted from anywhere may be kept in a vault
+of the owner's own and drawn freely -- `--vault` points anywhere.
+
+**Consequences.** The enforcement surface is now a single test, which says so in its own
+comment: delete it and nothing anywhere checks. `CONTRIBUTING.md` was rewritten to state
+that the project is **not accepting code contributions**, removing the one irreversible
+act available here -- a merged outside contribution cannot be withdrawn by unilateral
+decision and permanently ends the ability to relicense.
+
+**A known gap, left open deliberately.** The refusal list catches `-NC-` and `-ND-` SPDX
+segments. It does **not** catch `CC-BY-SA-3.0`, which is also GPL-incompatible;
+`CC-BY-SA-4.0` is fine because Creative Commons declared it one-way compatible with GPLv3
+in 2015. Recorded rather than closed, because the rule now governs only what one person
+commits to one vault.
+
+---
+
+## D-027: `--trim-ms` is a difference, not a latency, and it measures zero
+
+**Status:** **Accepted**
+**Date:** 2026-08-03 (session 4)
+**Closes:** the last M1-era item that only the owner could do.
+
+**Context.** §1 and D-004 put the analysis tap at "the playback point minus output device
+latency", with the residue trimmed by hand. Every document described that residue as
+latency *downstream of the device clock* -- the DAC, the HDMI link, the receiver's
+processing -- defaulting to zero, meaning "no trim applied" rather than "no latency
+exists". Every handoff since M1 listed it as blocked on the owner.
+
+**What the measurement exposed.** The description was incomplete in the direction that
+makes a zero look like a non-answer. The judgement is made by **watching a screen**, and
+the display's own input lag pushes the opposite way:
+
+```
+trim = audio latency after the device clock  -  display latency
+```
+
+**Decision.** `trim_ms = 0.0` on this rack, recorded as a **measurement**. Bracketed
+rather than guessed: both `+40` and `-40` were judged worse, which is the step separating
+a measurement from the first value anybody tried. It means **"under roughly 20 ms"**, not
+"exactly nothing" -- judging a full-field flash against a kick drum by eye does not
+resolve finer than that, and a number that cannot state its own resolution invites more
+confidence than it earned.
+
+**Consequences.** Zero does **not** mean the Onkyo adds nothing; it means the two
+latencies roughly cancel. The value belongs to a **whole rack** rather than to a box in
+it, so changing the display -- or taking the receiver out of a direct mode into one doing
+real processing -- invalidates it.
+
+**Why it went unmeasured for a milestone, and what changed.** Measuring meant restarting
+the player for every candidate, which loses your place in the track and turns a comparison
+into a chore. `--calibrate` now moves the trim with the arrow keys while the track plays
+and prints the lines to paste into `gatekeeper.toml`. The lesson generalises: **a
+measurement nobody can take easily is a measurement that does not get taken.**
+
+Also measured in the same run, on real music rather than a synthetic probe: placing the
+tap by position rather than newest-wins corrects **51.1 ms**.
