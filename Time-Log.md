@@ -1013,34 +1013,57 @@ measured.
 
 | | |
 |---|---|
-| **Your time** | **15 min** — 1 check-in × 15 |
+| **Your time** | **~135 min** — approximately 9 check-ins × 15 |
 | **Background compute** | **zero.** No subagents were used. |
-| **Output** | no tag · **1 PR merged (#103), none open** · 1 issue opened and closed within the session (#102) · 173 → **200 tests** |
+| **Output** | no tag · **2 PRs merged (#103, #105), none open** · 2 issues opened, 1 closed (#102 open until `main`, #104 closed) · 173 → **215 tests** |
 
 ### What the session did
 
-**M5 started, and the riskiest part of it is answered.** Holocron now announces
-itself over Plex's GDM multicast and appears as a device, with the Companion
-`/resources` and timeline endpoints served. Nothing plays over Plex yet — that
-was the scope on purpose. The Companion protocol is community-documented rather
-than official, so "can the phone see this machine at all" had to be settled
-before any transport work was built on the assumption that it could.
+**M5's headline result: Holocron is offered as a cast target in Plexamp.**
+Confirmed on the phone, and it took the whole session to get there because the
+mechanism is not what the prior art implies.
 
-Verified on the rack rather than only in CI: a real GDM search answered from the
-LAN, `/resources` served with a matching identity, and nine searches answered in
-three seconds with no phone involved — so something on the network is genuinely
-asking.
+GDM discovery landed first and cleanly — announcement, `/resources`, timeline
+endpoints, verified against a real search from the LAN. Then the device did not
+appear in Plexamp, and did not appear in Plex Web either, which is what cracked
+it: **a browser app cannot do multicast at all**, so its device list is scoped to
+the Plex account rather than to the local network. Four things are needed, not
+one; see [[Decision-Log]] D-031.
 
-### Batching went the way the rule intends
+Nothing plays over Plex yet. The session ended holding the exact `playMedia`
+request Plexamp sends, captured from the request log, which is what the next
+deliverable gets written against.
 
-**One check-in, at the very start.** The only decision that was the owner's — the
-HTTP server dependency, which `CLAUDE.md`'s dependency rule requires asking about
-— was raised before any code was written, and nothing after it needed him. That
-is 15 minutes against session 4's 165.
+### Batching did NOT go the way the rule intends, and an earlier version of this
+### entry claimed otherwise
 
-The handoff document is what made that possible: it named the one outstanding
-decision explicitly, so it could be asked immediately rather than discovered half
-way through the work.
+This block first read "one check-in, at the very start", written after the first
+merge. That was true at the time and wrong by the end: roughly **nine** rounds
+followed, most of them the agent asking the owner to try something on the phone
+and report back.
+
+**The honest reading is that most of them were unavoidable and one was not.**
+Every question the protocol raised could only be answered by a real Plexamp on a
+real phone — there is no specification, no conformance suite, and no way to
+simulate the client. That is a genuinely interactive measurement, like the trim
+in session 4.
+
+The avoidable one: `navigation` was removed from the announced capabilities on
+design grounds, and putting it back cost a full round trip that proved nothing.
+**Match the reference implementation first and trim later with evidence** — with
+no specification, a deviation that looks harmless is indistinguishable from a
+protocol mistake.
+
+Two rounds were also spent on a failure that was not a failure at all: a command
+copied with a stray trailing backslash was silently ignored, printed usage, and
+presented as "Holocron does not appear in Plexamp". Fixed as #104.
+
+### The owner's own bench time is NOT in the ~135 minutes
+
+He ran the player and watched a phone perhaps a dozen times, and pasted several
+hundred lines of console output back. Same gap noted in session 4: the
+convention counts interruptions and has no provision for hands-on work only he
+can do. It is now the second session where that has been the larger share.
 
 ### Nothing was merged to `main`
 

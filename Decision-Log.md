@@ -1754,3 +1754,53 @@ listen thread has got that far, followed promptly by a `stop()`, leaves the list
 running and the `join()` waiting forever. `CompanionServer::start()` waits for readiness
 before returning. Found by a test **hanging rather than failing**, which is the failure
 mode to expect from this class of bug.
+
+---
+
+## D-031: A Plex cast target needs an account, not just a LAN announcement
+
+**Status:** **Accepted**
+**Date:** 2026-08-04 (session 5)
+**Settles:** how Holocron actually becomes castable, after GDM discovery worked perfectly
+and produced nothing.
+
+**Context.** GDM discovery landed and was verified end to end: the media server listed
+Holocron at `/clients` with the correct address, port, identifier and capabilities. It
+appeared in neither Plexamp nor Plex Web.
+
+**Plex Web is what cracked it.** It is a browser app and **cannot do multicast at all**,
+so its device list cannot be coming from the local network. It is scoped to the Plex
+*account*. Any player that only announces on the LAN is invisible to it — and to Plexamp.
+
+**Decision. Four things are required, and GDM is only the first:**
+
+| | | Without it |
+|---|---|---|
+| GDM announcement | puts the player in the media server's `/clients` list | — |
+| An account token | `holocron --link` | no account presence at all |
+| A device with `provides=player` | created by *any* authenticated request carrying the full `X-Plex-*` header set | not a player as far as Plex is concerned |
+| A published connection URI | `PUT /devices/{id}.xml?Connection[][uri]=…` | the device exists, `/api/v2/resources` omits it, and **nothing offers it** |
+
+**The fourth step is the one that hides.** The third *succeeds silently* — the device
+appears in `/devices.xml` looking entirely correct, and is simply absent from the list
+controllers actually read, because that endpoint only returns devices something can
+reach. There is no error anywhere.
+
+**Authentication is the PIN link flow, never a password.** Holocron asks plex.tv for a
+code; the sign-in happens on Plex's own page in the owner's browser; what returns is a
+token scoped to this device and revocable on its own from the account page. It is also
+the flow designed for a device with no keyboard, which is what the Shield becomes at M8 —
+so the awkward part is paid for once rather than rewritten there. The token lives in
+`gatekeeper.toml`, which is why that file is gitignored and CI fails if it is ever
+tracked.
+
+**Registration is not fatal on failure.** A player that refuses to start because plex.tv
+is unreachable is worse than one that plays the file you asked for and reports that the
+casting half is unavailable.
+
+**The general lesson, and it cost a round trip to learn twice.** `navigation` was dropped
+from the announced capabilities on the reasoning that Holocron has no menu and D-029 says
+it will not grow one. Sound reasoning; wrong call. With no specification to check an
+answer against, **a deviation that looks harmless is indistinguishable from a protocol
+mistake**, and the only feedback available is whether a device shows up on a phone. Match
+the reference implementation first, trim later with evidence.
