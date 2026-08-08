@@ -1013,9 +1013,9 @@ measured.
 
 | | |
 |---|---|
-| **Your time** | **~135 min** — approximately 9 check-ins × 15 |
+| **Your time** | **~195 min** — approximately 13 check-ins × 15 |
 | **Background compute** | **zero.** No subagents were used. |
-| **Output** | no tag · **2 PRs merged (#103, #105), none open** · 2 issues opened, 1 closed (#102 open until `main`, #104 closed) · 173 → **215 tests** |
+| **Output** | **`v0.1.16`** · **6 PRs merged (#103, #105, #106, #107, #109, and the merge-down #111)** · 3 issues opened, 2 closed on the merge to `main` · 173 → **241 tests** |
 
 ### What the session did
 
@@ -1065,12 +1065,27 @@ hundred lines of console output back. Same gap noted in session 4: the
 convention counts interruptions and has no provision for hands-on work only he
 can do. It is now the second session where that has been the larger share.
 
-### Nothing was merged to `main`
+### The session kept going, and this block was rewritten twice
 
-`development` is ahead by one commit. A release is a deliberate act paired with a
-version bump and a tag, and the version rule puts the bump in the same change
-that creates the tag — so that is the owner's call rather than something to fold
-into a feature merge.
+It first said "one check-in" and "nothing was merged to `main`". Both were true
+when written and neither survived the session. Corrected in place rather than
+appended to, because a time log that has to be read chronologically to find the
+true number is not a record.
+
+The session ran long enough to cover discovery, the account link, the play
+command, the playback-session restructure, timeline reporting, `v0.1.16`, and the
+merge to `main`. Treating it as one entry is the honest framing — there was no
+natural break.
+
+### Two skills were added, and the reason is this page
+
+`land` and `handoff`, under `.claude/skills/`. Both encode rituals that were
+being performed from memory every time, and both cover steps that **fail
+silently** when skipped — `--cleanup=verbatim`, resetting `development` after a
+squash-merge, reading a tag annotation back, checking for mojibake by byte count.
+
+`handoff`'s first instruction is to verify state with commands rather than recall
+it. That is a direct consequence of this entry needing correction twice.
 
 ---
 

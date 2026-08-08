@@ -8,42 +8,40 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Current position
 
-**Pre-M1, and no longer blocked.** The `AudioFrame` contract was signed off on
-2026-08-01 ([#2](https://github.com/roguen/holocron/issues/2) closed) — all nine §9
-items are settled, including the two that were genuinely unresolved rather than
-merely reversible.
+**`v0.1.16`. Holocron is a Plex cast target and it plays what it is sent.**
 
-**M1 is underway.** Landed through `v0.1.5`: a CMake + Ninja + MSVC build with vcpkg
-manifest mode; a Catch2 suite of **39 cases and 52k assertions** green on Windows and
-Linux; the `AudioSink` interface implementing the #1 decision with `NullSink` behind it;
-`constexpr` band edges, which #15 decided but never landed; and **the spectral analysis
-stage** (D-024 / #9), verified against synthetic signals rather than golden files nobody
-has checked.
+Confirmed on the phone 2026-08-04: it appears in Plexamp's device list, a play
+command resolves against the media server, and a `PlaybackSession` starts from
+the resulting URL. **241 tests**, green on Windows and Linux.
 
-At `v0.1.6` the **analysis stage is complete**: adaptive-threshold onset detection with
-monotonic counters, autocorrelation tempo bounded to a musically plausible range, a
-phase-locked `beat_phase` that free-runs when confidence is lost, and BS.1770-4 loudness
-via libebur128. **Every `AudioFrame` field is populated and tested** — 55 cases, 65.7k
-assertions.
+**What is deliberately NOT claimed: audible output from a real cast.** The cast
+path has only been exercised with `--no-audio`; the file path is verified
+bit-perfect, WASAPI exclusive, zero mid-track underruns. Closing that gap needs
+the owner and a phone, and it tests three things at once — audio, a scrubber that
+moves, and whether a queue advances.
 
-Still missing, and it is the whole audio path: no `main()`, no decoder, no real sink, no
-triple buffer, no debug facet. Nothing plays audio and nothing draws.
+**M1 and M2's plumbing are complete underneath it.** The contract is signed off
+and every field populated; decode, analysis, the lock-free ring, the device, the
+tap placed against the device clock, the window, crystals, hot reload and the
+vault all exist and are tested. What M2 still owes is the **visual language**,
+which is judgement and the owner's call — `crystals/pulse` is deliberately honest
+rather than pretty, and it is contaminated as a judging surface by #94.
 
-Against M1's exit criteria, what is genuinely done is *"`AudioFrame` is fully populated;
-no field is a stub"*. The headless-fixture criterion is close — the analysis is already
-deterministic and chunk-invariant — but needs a decoder and a dump path before it can be
-diffed against a golden file.
-
-**M1 is unblocked.** All four blockers are resolved:
+**M5 is where the work is**, out of order on purpose (D-029). What remains:
 
 | | |
 |---|---|
-| [#1](https://github.com/roguen/holocron/issues/1) | **Decided: `AudioSink` is a pull/callback interface.** The blocking-write sketch is discarded — it cannot implement WASAPI exclusive mode, and wrapping it would have broken the constant-latency premise the analysis tap depends on. Also: latency is reported as a correlated (frame-position, timestamp) pair rather than a scalar, and `open()` returns an error enum rather than `bool`, because four distinct failure conditions are observable on this hardware. See O-001. |
+| Queue advance | the timeline now reports end-of-track, so a controller *can* send the next one — untested |
+| Transport controls | pause, seek, skip. Logged and acknowledged, not acted on |
+| Metadata, album art, palette | into `TrackContext`, and the part that finally feeds the visuals with something other than audio |
 
-| | |
-|---|---|
-| [#12](https://github.com/roguen/holocron/issues/12) | **Decided: OpenGL 4.5 core.** The macOS 4.1 cap left with the dev host; the rack GPU measured 4.6 core with DSA, compute, SSBO, `clip_control` and `KHR_debug` all present. |
-| [#13](https://github.com/roguen/holocron/issues/13) | **Decided: MSVC + CMake + Ninja + vcpkg manifest mode** (D-023). The CMake target *layout* is still open, and `.gitignore` still needs reconciling to one strategy. |
+**Open and deferred:** #94 (`beat_phase` phase varies >100 ms between tracks,
+tagged `contract`), #108 (a start offset is reached by decoding and discarding
+because `Decoder` has no seek), #11 (projectM, M4).
+
+**The hard-won finding of M5 so far**, recorded as D-031: appearing in a cast
+list takes four things and GDM is only the first. Plex Web cannot do multicast at
+all, so a controller's device list is scoped to the *account*, not the LAN.
 
 ---
 
@@ -63,14 +61,14 @@ testable in CI, gives `tests/fixtures/` a purpose, and lets the numbers be trust
 
 **Exit criteria**
 
-- [ ] `--file path.flac` plays a local file end to end, bit-perfect at its native rate where the endpoint accepts it — see the §2 platform qualifier and [#32](https://github.com/roguen/holocron/issues/32)
-- [ ] The `--file` path is permanent, not scaffolding — it is how every future crystal gets cut
-- [ ] `AudioFrame` is fully populated; no field is a stub
+- [x] `--file path.flac` plays a local file end to end, bit-perfect at its native rate where the endpoint accepts it — see the §2 platform qualifier and [#32](https://github.com/roguen/holocron/issues/32)
+- [x] The `--file` path is permanent, not scaffolding — it is how every future crystal gets cut
+- [x] `AudioFrame` is fully populated; no field is a stub
 - [ ] Analysis runs headless against a fixture and produces output diffable against a golden file
-- [ ] Measured output latency, and a working manual trim in `gatekeeper.toml`
-- [ ] The debug facet draws every field: FFT bars, waveform, onset flashes, numeric readout
+- [x] Measured output latency, and a working manual trim in `gatekeeper.toml` -- *-90 ms, bracketed on the rack (D-028)*
+- [x] The debug facet draws every field: FFT bars, waveform, onset flashes, numeric readout
 - [ ] Zero allocation and zero locks in the audio callback, demonstrated not assumed
-- [ ] At least two `AudioSink` implementations exist, to prove the interface is not WASAPI-shaped
+- [x] At least two `AudioSink` implementations exist, to prove the interface is not WASAPI-shaped
 
 **Assumes:** nothing. This is the foundation.
 
@@ -153,9 +151,9 @@ the prior art's account of it.
 
 **Exit criteria**
 
-- [ ] Holocron appears as a cast target **in Plexamp on the phone** and plays what is sent to it
+- [x] Holocron appears as a cast target **in Plexamp on the phone** and plays what is sent to it -- *confirmed in the device list and a cast starts playback; audible output from a cast is still unheard*
 - [x] GDM discovery over UDP, plus the local HTTP server for playback and timeline subscription — *discovery and the endpoint surface are done; the playback commands are answered but not acted on*
-- [ ] Streams and decodes lossless without transcoding
+- [x] Streams and decodes lossless without transcoding -- *FFmpeg opens the Plex URL directly over HTTPS; verified end to end on a 364-second track*
 - [ ] Metadata and album art fetched and cached; cache path configurable and gitignored
 - [ ] Palette extraction fills `TrackContext` — five swatches, primary and accent
 - [ ] Filenames derived from track metadata are sanitized for Windows before they ever hit disk
