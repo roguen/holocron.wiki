@@ -1089,6 +1089,69 @@ it. That is a direct consequence of this entry needing correction twice.
 
 ---
 
+## 2026-08-08 — Session 6
+
+**No wall clock is claimed.** Turn boundaries were not stamped, so there is no
+defensible duration and none is offered. The counts below are exact.
+
+| | |
+|---|---|
+| **Your time** | **30 min** — 2 check-ins × 15 |
+| **Your bench time** | **one cast, measured by the track**: a full play of "Stinkfist" (5:11) plus the skip and pause trial around it. Counted separately because the convention has no slot for it. |
+| **Background compute** | **zero.** No subagents were used. |
+| **Output** | **1 PR merged (PR #117)** · 3 issues opened, none yet closed — they close on the merge to `main`, not to `development` · 249 → **285 tests** · no tag; `main` is still at `v0.1.16` |
+
+### The session picked up a handoff and closed the gap it named
+
+The handoff's first instruction was to get one real cast logged before writing
+any code, because auto-advance had never been observed working and the previous
+run's silence could not distinguish "the branch never ran" from "it ran and did
+nothing". That instruction was followed and it was the right one — the log
+answered three questions at once and produced two bugs that were not on anyone's
+list.
+
+**Batching worked.** Two check-ins for a session that fixed three bugs and landed
+a subsystem. The first bundled the cast request with the token-revocation note;
+the whole of the palette and the image decoder were built while waiting for the
+reply, because neither depended on the answer.
+
+### What the log gave up, and why it took a session last time
+
+`end of track` never printed, which established that the advance branch was not
+reached and **nothing more**. The branch was gated on `timeline.state`, a value
+printed nowhere — so a shut gate and an unnoticed track end produce byte-for-byte
+identical logs.
+
+That is the generalisation of session 5's instrumentation lesson, and it is worth
+stating in its stronger form: **a value a branch depends on and no log prints is a
+branch that cannot be diagnosed.** Session 5 learned that a log line removed for
+readability is an instrument removed. This one learned that an instrument that was
+never installed is the same defect, and harder to notice because nothing was taken
+away.
+
+Both of the owner's incidental remarks were real bugs. "I had to start on the
+first song or it would not render progress" was one cause with two symptoms, and
+it is the third time in this project that **a reported symptom has been the
+diagnosis**.
+
+### What was NOT done, and this matters more than the list above
+
+**Auto-advance is still unverified.** It is fixed as far as static reasoning goes
+and it has never been seen to work. The same is true of the queue-start fix and
+of the palette reaching a real sleeve. Nothing here is confirmed against the
+phone, and the session deliberately ended asking for that run rather than
+claiming the milestone.
+
+`seekTo` is untouched and is now the only thing M5 owes.
+
+### A note against the temptation to have merged this to `main`
+
+M5 looks finished on paper — every exit criterion but seeking is implemented. It
+was deliberately left on `development` unreleased, because three of the four
+things landed this session have never been observed working and a tag is a claim.
+
+---
+
 ## Notes on the accounting
 
 **~70 minutes were a hard block**, not work — a session limit that reset at 11:40.

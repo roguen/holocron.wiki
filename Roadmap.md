@@ -31,13 +31,18 @@ rather than pretty, and it is contaminated as a judging surface by #94.
 
 | | |
 |---|---|
-| Queue advance | the timeline now reports end-of-track, so a controller *can* send the next one — untested |
-| Transport controls | pause, seek, skip. Logged and acknowledged, not acted on |
-| Metadata, album art, palette | into `TrackContext`, and the part that finally feeds the visuals with something other than audio |
+| `seekTo` | the only transport command not acted on. Deliberately not advertised, because `Decoder` cannot seek (#108) and a dead scrub bar is worse than no scrub bar |
+| An artwork cache | art is fetched and decoded per track with no cache at all, so every track re-fetches its sleeve |
+| Re-verification | queue advance, the queue-start fix and the palette against a real sleeve are all **implemented and unobserved** as of 2026-08-08 |
+
+**Casting an album works and is audible.** Confirmed on the rack 2026-08-08:
+bit-perfect through the Onkyo, a live scrubber in Plexamp, pause and both skip
+directions driven from the phone.
 
 **Open and deferred:** #94 (`beat_phase` phase varies >100 ms between tracks,
 tagged `contract`), #108 (a start offset is reached by decoding and discarding
-because `Decoder` has no seek), #11 (projectM, M4).
+because `Decoder` has no seek), #116 (PNG art needs zlib, which the FFmpeg feature
+list excludes), #11 (projectM, M4).
 
 **The hard-won finding of M5 so far**, recorded as D-031: appearing in a cast
 list takes four things and GDM is only the first. Plex Web cannot do multicast at
@@ -151,12 +156,27 @@ the prior art's account of it.
 
 **Exit criteria**
 
-- [x] Holocron appears as a cast target **in Plexamp on the phone** and plays what is sent to it -- *confirmed in the device list and a cast starts playback; audible output from a cast is still unheard*
-- [x] GDM discovery over UDP, plus the local HTTP server for playback and timeline subscription — *discovery and the endpoint surface are done; the playback commands are answered but not acted on*
+- [x] Holocron appears as a cast target **in Plexamp on the phone** and plays what is sent to it -- *confirmed, and as of 2026-08-08 **audible on the rack from a real cast**, bit-perfect, with pause and both skip directions working from the phone*
+- [x] GDM discovery over UDP, plus the local HTTP server for playback and timeline subscription — *discovery and the endpoint surface are done; every playback command is now acted on except `seekTo`*
 - [x] Streams and decodes lossless without transcoding -- *FFmpeg opens the Plex URL directly over HTTPS; verified end to end on a 364-second track*
-- [ ] Metadata and album art fetched and cached; cache path configurable and gitignored
-- [ ] Palette extraction fills `TrackContext` — five swatches, primary and accent
-- [ ] Filenames derived from track metadata are sanitized for Windows before they ever hit disk
+- [ ] Metadata and album art fetched and cached; cache path configurable and gitignored — *fetched and decoded 2026-08-08; **NOT cached**, so every track re-fetches its sleeve. Metadata is title/artist/album only — genre and year are not on a Plex `Track` element and would cost a second request per track*
+- [x] Palette extraction fills `TrackContext` — five swatches, primary and accent — *D-032. Linear RGB, weighted so "dominant" is not "most common", accent chosen for contrast rather than by rank. **Not yet seen against a real sleeve on the rack.***
+- [ ] Filenames derived from track metadata are sanitized for Windows before they ever hit disk — *nothing derived from metadata touches disk yet; blocked behind the cache above*
+
+**Only `seekTo` is left of the transport surface**, and it is deliberately not
+advertised in `controllable`: `Decoder` has no seek (#108), and a scrub bar that
+does nothing is worse than one that is absent. Confirmed on the rack 2026-08-08 —
+scrubbing in Plexamp sends `seekTo` and the player ignores it.
+
+**Two bugs from the first full end-to-end cast, both fixed and neither yet
+re-verified** (#114, #115). An album played one track and the executable quit,
+because the render loop still carried the *one-file player's* exit condition — and
+the auto-advance was gated on a transport state that nothing printed, so a shut
+gate and an unnoticed track end produced identical logs. Separately, casting from
+the middle of an album played track one, because the `playMedia` naming the tapped
+track arrives *before* the `createPlayQueue` and no `skipTo` follows. That second
+one is why no progress bar drew unless you started on track one: the controller was
+following a track the player was not playing.
 
 **Assumes:** `TrackContext` is stable, and the palette contract holds — including
 the fallback ramp when a track has no art.

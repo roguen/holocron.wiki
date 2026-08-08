@@ -1804,3 +1804,83 @@ it will not grow one. Sound reasoning; wrong call. With no specification to chec
 answer against, **a deviation that looks harmless is indistinguishable from a protocol
 mistake**, and the only feedback available is whether a device shows up on a phone. Match
 the reference implementation first, trim later with evidence.
+
+---
+
+## D-032: The record's colours are part of the contract, and the pipeline for them takes no new dependency
+
+**Status:** **Accepted**
+**Date:** 2026-08-08 (session 6)
+**Settles:** how album art reaches a crystal, and what a crystal is guaranteed about it.
+
+**Context.** `TrackContext` has promised a palette since it was written and nothing ever
+computed one — the header was not compiled by any target, which is why `glm` was absent
+from `CMakeLists.txt` until this session. M5's last exit criterion was to make it real.
+
+**Decision 1: the palette is part of the contract, supplied to every crystal without a
+manifest entry.**
+
+Colouring a crystal from the record being played is the cheapest way to make a small vault
+feel much larger, and **it only works if every crystal draws from the same swatches**. A
+crystal that sampled the art itself would get a different answer per crystal, which is
+exactly the outcome a shared palette exists to prevent. Manifest-bound was rejected for
+the same reason: anything optional in a manifest is something a crystal can quietly
+disagree about. It is also not expressible there — `frame_binding.hpp` maps names to
+`AudioFrame` fields and none of these is one.
+
+**Decision 2: no `swscale`, and the colour conversion is written out.** Confirmed with the
+owner.
+
+`vcpkg.json` takes FFmpeg with an explicit feature list and states that `swscale` is
+dropped because an audio decoder does not use it. Converting one thumbnail per track is
+about twenty lines of arithmetic. Taking the dependency would reverse a documented
+decision and invalidate the vcpkg cache, which costs roughly twenty-five minutes of
+Windows CI on the change that does it.
+
+BT.601 because that is what JPEG specifies, with full-range and limited-range handled
+separately — confusing those two crushes blacks or washes the image out, and either way
+the palette built from it is confidently wrong with no error anywhere.
+
+**Decision 3: PNG is refused rather than supported, and deferred rather than fixed.** See
+issue 116.
+
+PNG needs zlib, which the same `default-features: false` line excludes. Holocron fetches
+art through Plex's photo transcoder, which returns JPEG, so nothing is blocked today. The
+PNG code path is kept because it costs nothing and starts working the day zlib arrives,
+and a PNG is **refused cleanly rather than misdecoded** — which is the property that
+matters, since a sleeve of noise would feed the palette confident wrong colours and
+report nothing. Adding zlib is the answer when art starts coming from local files, where
+embedded PNG is common.
+
+**Decision 4: "dominant" is not "most common".**
+
+The most common colour on a sleeve is usually the border, the background or the black bar
+at the top, so ranking by raw population returns five greys for a record that is plainly
+red. Population is weighted towards saturated, mid-luminance colour — with a **floor
+rather than a cut-off**, so a genuinely monochrome sleeve still yields a usable palette
+instead of nothing.
+
+The accent is likewise **not the second most dominant colour**. On a sleeve whose two
+largest areas are a mid blue and a slightly darker mid blue, swatch 1 gives a crystal
+nothing to draw with. The accent is the most contrasting colour the record actually
+contains, above a population floor so a single pixel of JPEG ringing cannot win it.
+
+**Decision 5: two colour spaces, used deliberately, in opposite directions.**
+
+Bucketing and distance are computed in **sRGB**, because its non-linearity is roughly
+perceptual, so equal steps there are closer to equal steps to an eye; quantizing in linear
+would put most buckets in highlights nobody can tell apart. The **result is linear**,
+because linear is what a shader may multiply and add in, and the art texture is
+`SRGB8_ALPHA8` so the sampler agrees with it.
+
+**And because `GL_FRAMEBUFFER_SRGB` is off, a crystal must convert back for display.**
+`pulse` carries a `to_display()` with the reasoning written out, since this is the first
+thing `docs/cutting-crystals.md` will have to explain. Every mistake in this decision is
+of the same character: no error, no warning, just colours that never quite match the
+sleeve.
+
+**What a crystal is guaranteed.** Five swatches, a primary and an accent, always
+populated and never zero — with no art they are a deliberate neutral ramp rather than
+black, so a crystal never special-cases the missing case and never renders invisible.
+`u_has_art` must be tested before sampling the texture: art arrives asynchronously and is
+absent for the first frames of every track.
