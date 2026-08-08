@@ -95,8 +95,16 @@ Merging straight to `main` would skip the only check that can see them.
 | Bump | When |
 |---|---|
 | **patch** — `0.2.1` | Fixes within a milestone. |
-| **minor** — `0.3.0` | One per completed milestone. |
+| **minor** — `0.3.0` | One per completed milestone. **The number counts milestones FINISHED, not the milestone's own number.** |
 | **major** — `1.0.0` | Reserved for the first build that plays music and renders end to end. Not tied to finishing any particular milestone. |
+
+**The mapping below was written assuming the milestones would be completed in
+order, and they were not.** M5 was taken first on purpose (D-029), so the
+`v0.6.0 = M5` row would have published a version implying M2, M3 and M4 were done.
+The rule the owner settled on 2026-08-08 is that the minor number is a *count*: the
+first milestone finished is `v0.2.0` whichever one it is, the second `v0.3.0`, and
+so on. The rows below are kept as the original intent and are no longer a
+prediction.
 
 Mapping to the roadmap:
 
@@ -116,7 +124,16 @@ Mapping to the roadmap:
 | `v0.1.11` | Tempo stops locking onto an octave (#46); CI gains BOM/mojibake and version-drift checks (#33, #38). |
 | `v0.1.12` | Backlog cleared (#7, #5, #18, #30, #4, README) and **M2 begins: a crystal on screen, bound to the contract by name.** |
 | `v0.1.13` | Hot reload (#74) and the vault (#77) — M2's authoring loop. A build script, provenance keys on the manifest (#10), `CONTRIBUTING.md` (#14), and a `.gitattributes` rule that named a directory which does not exist so matched nothing (#80). Plus a contention test that asserted the opposite of what another test already pinned (#81). |
-| `v0.1.14` | **`--trim-ms` measured on the rack and found to be zero**, bracketed against ±40. `gatekeeper.toml` is read at last. `--calibrate` moves the trim with the arrow keys while the track plays. The licence rule moved off the render path onto the repository boundary. **Current.** |
+| `v0.1.14` | **`--trim-ms` measured on the rack and found to be zero**, bracketed against ±40. `gatekeeper.toml` is read at last. `--calibrate` moves the trim with the arrow keys while the track plays. The licence rule moved off the render path onto the repository boundary. |
+| `v0.1.15` | Backlog and chores. |
+| `v0.1.16` | **Holocron is offered as a Plex cast target** — GDM discovery, the plex.tv PIN link flow, device registration and a published connection URI. Four things are needed to appear in a cast list and GDM is only the first (D-031). |
+| **`v0.2.0`** | **M5 DONE — the milestone the project exists for.** Cast an album from Plexamp and it plays: bit-perfect, auto-advancing through the queue, with pause, skip both ways, `skipTo`, seeking by dragging the scrubber, a live progress bar, and the visuals coloured from the album art (D-032). The `--trim-ms` figure was re-measured at **−90**, superseding the zero at `v0.1.14`. **Current.** |
+
+The original intent, kept for the record and no longer a prediction — see the note
+above:
+
+| Tag | Was to mean |
+|---|---|
 | `v0.2.0` | M1, spine and audio |
 | `v0.3.0` | M2, crystals |
 | `v0.4.0` | M3, compositor |

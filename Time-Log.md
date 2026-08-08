@@ -1096,10 +1096,10 @@ defensible duration and none is offered. The counts below are exact.
 
 | | |
 |---|---|
-| **Your time** | **30 min** — 2 check-ins × 15 |
-| **Your bench time** | **one cast, measured by the track**: a full play of "Stinkfist" (5:11) plus the skip and pause trial around it. Counted separately because the convention has no slot for it. |
+| **Your time** | **60 min** — 4 check-ins × 15 |
+| **Your bench time** | **three casts, measured by the tracks**: a full play of "Stinkfist" (5:11), a second album run with skips and `skipTo`, and a scrubbing session across "H." and "Eulogy". Counted separately because the convention has no slot for it, and it was the larger share of his involvement. |
 | **Background compute** | **zero.** No subagents were used. |
-| **Output** | **1 PR merged (PR #117)** · 3 issues opened, none yet closed — they close on the merge to `main`, not to `development` · 249 → **285 tests** · no tag; `main` is still at `v0.1.16` |
+| **Output** | **3 PRs merged (PR #117, PR #119, PR #123)** · **`v0.2.0` tagged — M5 done** · 6 issues opened, 3 closed on the merge to `main` · 249 → **293 tests** |
 
 ### The session picked up a handoff and closed the gap it named
 
@@ -1134,21 +1134,56 @@ first song or it would not render progress" was one cause with two symptoms, and
 it is the third time in this project that **a reported symptom has been the
 diagnosis**.
 
-### What was NOT done, and this matters more than the list above
+### Everything was verified before it was claimed, and the order mattered
 
-**Auto-advance is still unverified.** It is fixed as far as static reasoning goes
-and it has never been seen to work. The same is true of the queue-start fix and
-of the palette reaching a real sleeve. Nothing here is confirmed against the
-phone, and the session deliberately ended asking for that run rather than
-claiming the milestone.
+The session ran three cast-and-report cycles rather than one, and each was cheap
+because each answered a specific question that had been written down first:
 
-`seekTo` is untouched and is now the only thing M5 owes.
+1. **Does the end of a track get noticed?** Answered no, with the reason.
+2. **Do advance, `skipTo` and the palette work?** Answered yes on all three.
+3. **Does seeking work, including while paused and backwards near a track end?**
+   Answered yes on all three.
 
-### A note against the temptation to have merged this to `main`
+**Nothing was released until the third came back.** `v0.2.0` was held on
+`development` through two of those cycles specifically because a tag is a claim, and
+at that point three of the four things landed had never been observed working.
 
-M5 looks finished on paper — every exit criterion but seeking is implemented. It
-was deliberately left on `development` unreleased, because three of the four
-things landed this session have never been observed working and a tag is a claim.
+### `seekTo` landed the same session it was identified as the last gap
+
+`Decoder` had no seek at all (#108), so a start offset was reached by decoding and
+discarding — correct for every source and genuinely slow on a remote track, since
+the prefix really is downloaded. Now it seeks when the source allows and winds
+forward when it does not, which is the honest split.
+
+The session-level seek is a **restart at an offset** rather than a message to the
+decode thread. Seeking has to invalidate the decoder position, the PCM ring, the
+analysis history the tap selects from, and the base the device clock is measured
+against; `start()` already does all four and is the path every cast exercises. A
+second in-place seek would have shared none of that testing to save one device
+reopen — the same reopen that already happens between tracks.
+
+### Two bugs found by reading the owner's log rather than by testing
+
+Neither was reported as a symptom; both were visible in the transcript of a
+successful run.
+
+**Shuffle is ignored** (#120). `create_play_queue` hardcodes `shuffle=0`, so a
+`createPlayQueue` carrying `shuffle=1` still asks the server for an ordered queue.
+The server is what shuffles, so the album played in order with shuffle on.
+
+**A queue is never re-read** (#121). This is the one that matters, and it came from
+the owner naming his real usage: albums *and* one-off songs queued up next. Adding a
+track with "play next" changes the queue server-side and bumps `playQueueVersion` —
+which the player already parses and reports and never compares against anything. So
+the added track is invisible. Deliberately **not** fixed by guessing: it needs a
+captured log of a real "play next" first, which is the discipline that settled the
+timeline attributes and #114.
+
+### What is still not done
+
+No artwork cache, so the same sleeve is re-fetched fifteen times an album (#118).
+Genre and year are empty — not on a Plex `Track` element, and a second request per
+track was judged not worth it. PNG art cannot decode (#116).
 
 ---
 

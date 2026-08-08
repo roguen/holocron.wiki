@@ -8,17 +8,25 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Current position
 
-**`v0.1.16`. Holocron is a Plex cast target and it plays what it is sent.**
+**`v0.2.0`. M5 is done: cast an album from Plexamp and it plays.**
 
-Confirmed on the phone 2026-08-04: it appears in Plexamp's device list, a play
-command resolves against the media server, and a `PlaybackSession` starts from
-the resulting URL. **241 tests**, green on Windows and Linux.
+Confirmed on the rack 2026-08-08, all of it audible and all of it driven from the
+phone: bit-perfect through the Onkyo, auto-advance through the queue, pause and
+resume, skip forward and back, `skipTo` a chosen track, seeking by dragging the
+scrubber, seeking while paused, a live progress bar, and the visuals taking their
+colours from the album art. **293 tests**, green on Windows and Linux.
 
-**What is deliberately NOT claimed: audible output from a real cast.** The cast
-path has only been exercised with `--no-audio`; the file path is verified
-bit-perfect, WASAPI exclusive, zero mid-track underruns. Closing that gap needs
-the owner and a phone, and it tests three things at once — audio, a scrubber that
-moves, and whether a queue advances.
+**The minor version counts milestones FINISHED, not milestone numbers.** `v0.2.0`
+is the first completed milestone and it is M5, taken out of order on purpose
+(D-029). The `M5 → v0.6.0` mapping further down this page was written assuming
+in-order completion and is no longer a prediction — see [[Working-Agreement]] §4.
+
+**What M5 still owes is real but not functional:** no artwork cache, so the same
+sleeve is re-fetched for every track (#118); shuffle is not forwarded to the
+server, so shuffling in Plexamp still plays an album in order (#120); and a queue
+is never re-read, so a track added with "play next" is never picked up (#121).
+That last one is the gap that matters most — the owner's stated use is albums *and*
+one-off songs queued up next, and only the first works today.
 
 **M1 and M2's plumbing are complete underneath it.** The contract is signed off
 and every field populated; decode, analysis, the lock-free ring, the device, the
@@ -27,22 +35,17 @@ vault all exist and are tested. What M2 still owes is the **visual language**,
 which is judgement and the owner's call — `crystals/pulse` is deliberately honest
 rather than pretty, and it is contaminated as a judging surface by #94.
 
-**M5 is where the work is**, out of order on purpose (D-029). What remains:
+**M2 is where the work goes next**, and what remains in it is judgement rather
+than plumbing: the **visual language**. `crystals/pulse` is deliberately honest
+rather than pretty and nothing should inherit from the debug facet, which is an
+instrument panel. The palette landing in M5 changes the terms of that decision —
+a crystal now has the record's own colours to work with, which is the thing that
+makes a small vault feel larger.
 
-| | |
-|---|---|
-| `seekTo` | the only transport command not acted on. Deliberately not advertised, because `Decoder` cannot seek (#108) and a dead scrub bar is worse than no scrub bar |
-| An artwork cache | art is fetched and decoded per track with no cache at all, so every track re-fetches its sleeve |
-| Re-verification | queue advance, the queue-start fix and the palette against a real sleeve are all **implemented and unobserved** as of 2026-08-08 |
-
-**Casting an album works and is audible.** Confirmed on the rack 2026-08-08:
-bit-perfect through the Onkyo, a live scrubber in Plexamp, pause and both skip
-directions driven from the phone.
-
-**Open and deferred:** #94 (`beat_phase` phase varies >100 ms between tracks,
-tagged `contract`), #108 (a start offset is reached by decoding and discarding
-because `Decoder` has no seek), #116 (PNG art needs zlib, which the FFmpeg feature
-list excludes), #11 (projectM, M4).
+**Open and deferred:** #94 (`beat_phase` alignment varies >100 ms between tracks,
+tagged `contract`, and it contaminates judging `pulse`), #116 (PNG art needs zlib,
+which the FFmpeg feature list excludes), #118 (no artwork cache), #120 (shuffle
+ignored), #121 (a queue is never re-read), #122 (lyrics, M6), #11 (projectM, M4).
 
 **The hard-won finding of M5 so far**, recorded as D-031: appearing in a cast
 list takes four things and GDM is only the first. Plex Web cannot do multicast at

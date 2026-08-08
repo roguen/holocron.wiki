@@ -1884,3 +1884,45 @@ populated and never zero — with no art they are a deliberate neutral ramp rath
 black, so a crystal never special-cases the missing case and never renders invisible.
 `u_has_art` must be tested before sampling the texture: art arrives asynchronously and is
 absent for the first frames of every track.
+
+---
+
+## D-033: The minor version counts milestones finished, not milestone numbers
+
+**Status:** **Accepted**
+**Date:** 2026-08-08 (session 6)
+**Settles:** what version M5 releases as, given it was completed first.
+
+**Context.** The versioning rule said "minor per completed milestone" and the mapping
+spelled that out as `M1 → v0.2.0, M2 → v0.3.0, … M5 → v0.6.0`. That mapping silently
+assumed the milestones would be finished in order.
+
+They were not. D-029 made M5 the milestone that matters and it was taken out of order
+deliberately, so M5 finished while M2's visual language, M3 and M4 are all still open.
+
+**The two readings, and why neither is obviously right.**
+
+Following the mapping literally publishes **`v0.6.0`** — correct about *which*
+milestone is done and wrong about how much, because a reader seeing `0.6.0` reasonably
+concludes five milestones are behind it.
+
+Treating it as a count publishes **`v0.2.0`** — correct about how much is done and
+disconnected from the milestone's own number, so `v0.2.0` meaning M5 needs explaining
+wherever it appears.
+
+**Decision: the count. `v0.2.0` is M5.** The owner's call. A version number is read far
+more often than the mapping that produced it, and the failure mode of overstating is
+worse than the failure mode of needing a footnote: "five milestones done" is a claim
+about the software, while "the second minor release happens to be M5" is a fact about
+this project's ordering that the Roadmap already explains at length.
+
+**What was rejected.** `v0.1.17`, a patch, on the grounds that two M5 exit criteria are
+still unticked (the on-disk artwork cache and metadata-derived filename sanitising).
+Rejected because neither is functional — casting an album works end to end and is
+audible — and because a milestone that is behaviourally complete but tagged as a patch
+understates just as badly as `v0.6.0` overstates.
+
+**Consequence for the documents.** The rule is rewritten in `CLAUDE.md` and
+[[Working-Agreement]] rather than merely applied, and the old mapping is kept as
+"was to mean" instead of deleted. A rule that was followed once by exception is a rule
+the next person re-derives; a rule that was rewritten is one they read.
