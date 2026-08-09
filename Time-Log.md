@@ -1096,10 +1096,10 @@ defensible duration and none is offered. The counts below are exact.
 
 | | |
 |---|---|
-| **Your time** | **60 min** — 4 check-ins × 15 |
-| **Your bench time** | **three casts, measured by the tracks**: a full play of "Stinkfist" (5:11), a second album run with skips and `skipTo`, and a scrubbing session across "H." and "Eulogy". Counted separately because the convention has no slot for it, and it was the larger share of his involvement. |
+| **Your time** | **105 min** — 7 check-ins × 15 |
+| **Your bench time** | **six casts, measured by the tracks.** A full play of "Stinkfist" (5:11); an album run with skips and `skipTo`; a scrubbing session across "H." and "Eulogy"; a mixed run over Bob Seger, Skrillex and Breaking Benjamin including a volume drag; a "play next" trial; and a shuffle trial. Counted separately because the convention has no slot for it, and it was **the larger share of his involvement and the thing every fix depended on**. |
 | **Background compute** | **zero.** No subagents were used. |
-| **Output** | **3 PRs merged (PR #117, PR #119, PR #123)** · **`v0.2.0` tagged — M5 done** · 6 issues opened, 3 closed on the merge to `main` · 249 → **293 tests** |
+| **Output** | **4 PRs merged (PR #117, PR #119, PR #123, PR #125)** · **`v0.2.0` tagged — M5 done** · 8 issues opened, 3 closed on the merge to `main` · 249 → **304 tests** |
 
 ### The session picked up a handoff and closed the gap it named
 
@@ -1179,11 +1179,57 @@ the added track is invisible. Deliberately **not** fixed by guessing: it needs a
 captured log of a real "play next" first, which is the discipline that settled the
 timeline attributes and #114.
 
+### After the tag: the queue work, and what the logs kept giving up
+
+`v0.2.0` was not the end of the session. Three more fixes followed, and **all
+three were found by reading the owner's logs rather than from anything he
+reported**:
+
+- **`refreshPlayQueue` is the "play next" mechanism** (#121). The previous entry
+  says this was deliberately left unfixed pending a real capture, because two
+  mechanisms were plausible and neither was checkable from the protocol's shape.
+  The capture arrived and settled it in one line: the controller *tells* the
+  player its queue changed. One of the two guesses was wrong. Not writing code
+  against a guess was the right call and it cost the owner two minutes.
+- **Shuffle was hardcoded off** (#120). The server orders the queue, so
+  `shuffle=0` produced an ordered album no matter what the phone asked for.
+- **Skipping while paused resumed playback.** Visible as `pause`, `skipNext`,
+  `pause` again — Plexamp correcting a player that had started playing.
+
+**A slider drag is one log line plus a count now.** One volume drag produced 44
+consecutive `setParameters` lines in a log of about fifty. Collapsed rather than
+dropped, which is the distinction this project already learned the hard way.
+
+### One finding that is not a defect, and saying so is the point
+
+The owner reported shuffle as "kind of funky — the shuffle button going straight
+into a track rather than toggling". That is **Plexamp**, and it is worth writing
+down because it will be re-encountered and re-investigated otherwise: shuffle in
+the Plex protocol is a **queue-construction parameter, not a player-side toggle**.
+Pressing it builds an entirely new queue and starts it at position 0. Every
+shuffle press in the log is a fresh `createPlayQueue` with a new id and no `key`
+naming the current track.
+
+Continuing the current track and shuffling around it was considered and rejected:
+it would mean playing something the controller is not displaying, which is the
+exact divergence that made Plexamp take control back in earlier sessions.
+
 ### What is still not done
 
 No artwork cache, so the same sleeve is re-fetched fifteen times an album (#118).
 Genre and year are empty — not on a Plex `Track` element, and a second request per
-track was judged not worth it. PNG art cannot decode (#116).
+track was judged not worth it. PNG art cannot decode (#116). Phone volume does not
+reach the receiver (#126) — logged under M7 and **explicitly deprioritised by the
+owner**, which is recorded so it is not re-argued.
+
+Two feature requests arrived and were filed rather than built: lyrics over the
+visualization (#122, M6, needs text rendering the project does not have) and a
+**stick figure fight choreographed to the music** (#127, M2). The second is filed
+under M2 rather than M3 because it does *not* need animation state: figures as
+signed distance fields, and choreography as a hash of the bar number, is
+deterministic and stateless and therefore expressible as a crystal. Its real
+blocker is #94 — a pulse is forgiving of 100 ms of beat drift and a sword clash is
+not.
 
 ---
 
