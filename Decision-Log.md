@@ -2024,3 +2024,158 @@ A mis-encoded tag produces mojibake with no error, no crash and no wrong-looking
 structure. `decoder.cpp` therefore validates UTF-8 and **drops** a tag it cannot
 vouch for rather than guessing at its encoding, and `is_valid_utf8` is exported
 purely so that can be tested (issue 133).
+
+---
+
+## D-036: A layer belongs to the compositor, not to the facet that draws into it
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 8)
+**Settles:** who owns the off-screen surface introduced by M3, and the four format
+questions issue 139 carried with it.
+
+**Context.** Until M3, every facet drew straight to the window. That is fine for one
+visualization and it makes the whole of M3 impossible — you cannot blend, crossfade or
+stack two things that both draw to the screen. Issue 139 proposed giving each facet a
+`RenderTarget` of its own and adding a compositing pass over them.
+
+**Decision: the layers belong to the `Compositor`. A facet draws into whatever
+framebuffer is bound and knows nothing about any of this.**
+
+The deciding argument is hot reload. `CrystalWatch` builds a **second** `CrystalFacet`
+on every save and swaps it in only if it compiled. If the surface were the facet's,
+every save would allocate a fresh full-resolution float target, throw the old one away,
+and show a black frame in the middle of the motion the author is trying to judge — and
+`CrystalFacet` would have to grow an API to hand a framebuffer over, which is an API
+that exists only to undo a bad ownership decision.
+
+**The check on the call:** `CrystalFacet` and `DebugFacet` were **unchanged** by the
+move to layers. If the ownership had been the other way round, both would have grown
+FBO lifetime code and neither would have been simpler for it.
+
+**What was rejected.** Facet-owned targets, as issue 139 sketched them. The tidiness of
+"a facet owns what it draws into" is real but it is tidiness at the level of the type,
+paid for at the level of the render loop.
+
+**The four format questions, and where they landed.**
+
+**Colour format: `GL_RGBA16F`, not `GL_RGBA8`** — as recommended. Crystals work in
+linear light and add freely; `duel` accumulates a body, a halo, a trail, an impact flash
+and a ring, and exceeds 1.0 before its vignette pulls it back. Eight bits clamp at every
+intermediate stage, which would make a crystal's appearance depend on what else happened
+to be on screen. That is the one thing a compositor must not do.
+
+**Resolution: full per layer** — as recommended.
+
+**Layer count: ONE allocated, and this is the departure.** The recommendation was two
+plus the overlay. The stack takes a count and the pass takes per-layer state, so a
+second layer is one integer and one more draw — but allocating one that nothing writes
+into costs 66 MB of video memory at 4K for a surface no pixel is ever read from. Issue
+140, the crossfade between crystals, is the first thing that needs it and is what will
+prove the two-layer path actually runs. A path that has never run is a path that does
+not work.
+
+**The overlay stays outside the stack** — as recommended. `OverlayFacet` composites with
+alpha in pixels onto whatever drew, and it is the only M6 surface that exists. Folding
+it in is a small change and one that can be judged against something once the stack has
+a second real user.
+
+**What it costs, measured rather than assumed: 0.06 ms per frame at 3840x2160** on the
+RX 6800. Three repetitions, timed as the slope between 500 and 4000 frames so process
+startup cancels out. `pulse` went 0.238 to 0.300 ms and `duel` 1.299 to 1.356 ms; the
+two agreeing on the increment is what says it is a fixed extra pass rather than
+something proportional to the crystal.
+
+That is far below what the arithmetic predicts. The extra traffic is roughly 132 MB per
+frame, which at 0.06 ms would be 2.2 TB/s against the card's 512 GB/s of VRAM
+bandwidth — so it cannot be coming from VRAM. The RX 6800's **128 MB Infinity Cache**
+holds a 66 MB layer, and nothing else fits the number. **The figure does not travel to
+another GPU**, and specifically not to the Shield at M8.
+
+**Consequence for D-028: `--trim-ms` does NOT need re-measuring.** Issue 139 flagged the
+compositor as a risk to a calibration this project fought for through three wrong
+answers. It is not one. The pass is an extra draw call inside the same frame before the
+same swap, so it adds no buffering stage — only 0.06 ms of GPU time, against a trim of
+−90 ms recorded on a 5 ms grid. Three orders of magnitude below the resolution of the
+instrument.
+
+**One flag came out of it.** `--no-compositor` draws straight to the window. That
+fallback is taken automatically when a float framebuffer cannot be allocated, so it
+exists whether or not anything can reach it, and a path nothing can reach on purpose is
+a path nobody finds out is broken. It is also the only way to measure the figure above.
+The alternative considered — a throwaway build of the old code to measure against —
+produces the same number once and leaves the fallback untestable forever.
+
+**Revisit if:** something needs a layer at a fraction of the screen (the resolution
+question reopens), or the archive format lands and needs genuinely variable depth.
+
+---
+
+## D-037: Switching crystal crossfades, and the choices inside that are all judgement
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 8)
+**Settles:** what happens on screen when the crystal changes, and it is the second
+user D-036 said the layer stack needed.
+
+**Context.** [D-036](#d-036-a-layer-belongs-to-the-compositor-not-to-the-facet-that-draws-into-it)
+allocated one layer and left the two-layer path written but never run. Switching
+crystal was a hard cut. It is the obvious case that needs two layers and it is an M3
+exit criterion in its own right.
+
+**Decision: the outgoing crystal keeps drawing, into layer 1, at falling opacity over
+the incoming one, for 0.4 seconds.**
+
+**Bottom first, and the order is not arbitrary.** The new crystal is underneath and
+the old one fades *off* it. The other way round has the new crystal fading *in* over a
+static old one, which reads as a dissolve into the picture rather than out of it.
+
+**A reload does not fade.** A reload replaces a crystal with a recompiled version of
+itself; a transition there would make every save look like a glitch. `build_crystal`
+therefore hands the outgoing facet back only when asked, and the reload path does not
+ask.
+
+**The second layer is allocated on the first switch and never given back.** Up front
+it is 66 MB nothing writes into. Freed at the end of each fade, it is a 66 MB
+allocation landing on the exact frame the next transition begins — the worst
+available moment for one.
+
+**A second switch mid-fade replaces the outgoing facet rather than stacking a third.**
+The one it displaces was already at low opacity. Measured: two switches 180 ms apart
+produce one fade of 402 ms and no accumulation.
+
+**What was rejected.**
+
+**Smoothstep on the fade.** It passes through the muddy half-and-half middle faster,
+which is a real argument. Left alone because the difference over 0.4 s is small and
+how a transition should *feel* is a judgement to make on the projector rather than
+from a still. Worth revisiting with the owner watching.
+
+**A longer or shorter duration.** 0.4 s is long enough to read as a transition and
+short enough that pressing the arrow key twice does something sensible. It is a guess
+that has not been seen on the rack.
+
+**One bug this found, and it is a sequencing bug worth naming.** The switch has to
+happen **before** the frame binds a layer, because a switch is what *starts* a fade
+and therefore what decides how many layers the frame needs. With it after, the first
+frame of every transition composited a single layer while the fade was at full — a
+flash of the new picture, then the old one coming back.
+
+**A method note that generalises: a transition cannot be checked with a screenshot.**
+0.4 s is about 24 frames, `--frames N --shot` writes the last one, and the offset
+between launching the player and posting a switch to the control page is not
+controllable to that precision. Runs a third of a second apart looked identical
+enough that "it works" and "it snaps instantly" were indistinguishable. Two things
+settled it, and neither would have alone: the duration was **temporarily raised to
+3 s**, where timing slop stops mattering and the blend is unmistakable, and the
+**measured length is now printed** on completion. The picture proves the mechanism;
+the number proves the duration.
+
+**A tooling trap found the same way.** `Copy-Item` carries the *source* file's
+timestamp, so restoring a parked copy moves mtime backwards and Ninja does not
+rebuild. The 3-second experiment appeared to survive the restore, and the only tell
+was the printed duration reading 3002 ms from a source that said 0.40.
+
+**Revisit if:** the owner judges 0.4 s wrong on the projector, or a transition other
+than a crossfade is wanted — at which point the blend mode already on `LayerState` is
+where it goes.
