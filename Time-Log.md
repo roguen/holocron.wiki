@@ -1514,3 +1514,58 @@ exercised end to end against a running player — four deltas moved the trim fro
 −90 to −100 with the accumulation visible in the log — but whether the beat
 instrument is legible enough to tune against from the couch is a question the
 couch has to answer.
+
+---
+
+## 2026-08-09 — Session 8, third block: M3 finished
+
+| | |
+|---|---|
+| **Your time** | **+45 min** — 3 check-ins across the block |
+| **Your bench time** | **two builds tested from the phone**, earlier in the session. Nothing since. |
+| **Background compute** | **zero.** No subagents were used. |
+| **Output** | **`v0.2.3` and `v0.3.0` both tagged** · **13 PRs merged** · 324 → **356 tests** · M3 finished |
+
+### M3 is done, and every figure in the tag was measured
+
+Seven exit criteria in one block: archives, auto-advance, the render scale, the
+final pass, bloom, and the C ABI. Nothing in the `v0.3.0` annotation is asserted —
+the compositor at 0.06 ms, `duel` at 3.72/1.89/1.08 ms across three scales, grain
+dithering a dark patch from 208 to 288 distinct colours, bloom at 70 µs.
+
+### The instruction sharpened, and it changed the pace
+
+> "Quit stopping to ask me about things that are not important like code commits,
+> pull requests and handoff docs"
+
+Fair, and it was costing time. Before that point the session was reporting after
+nearly every PR. After it, five PRs went from branch to merged without an
+interruption.
+
+### A question that had cost a session did not need him at all
+
+Issue 122 was parked in the previous handoff under "what only the owner can do":
+does his library have synced lyrics? Two read-only HTTPS requests answered it in
+five minutes. **Worth ten minutes of trying before it becomes an interruption.**
+
+### The fifth instrument failure, and the first one that was somebody else's
+
+A 40-track sweep got 404 on every advertised lyric stream and briefly looked like
+proof the feature was broken. The same stream had served a body minutes earlier
+and served one again minutes later. The instrument was the *server's* transient
+state — a kind that cannot be designed out, only noticed by repeating the
+measurement.
+
+### Two faults caught by machines rather than by review
+
+The Linux job noticed a diagnostic had been silently dropped in a refactor — the
+unused-uniform count, which separates "this crystal ignores the audio" from "this
+uniform is misspelled". And a screenshot caught the now-playing scrim upside down:
+fully opaque at its top edge, no darkening under the words, under a comment
+asserting the opposite. It had shipped and survived review.
+
+### Dead paths refused twice, on purpose
+
+Blend modes were left unwritten until archives gave them a user; the archive
+format was committed without a PR until the player wiring existed. The C ABI has
+no implementation at all — M4 is when something exists on the far side of it.
