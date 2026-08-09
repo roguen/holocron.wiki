@@ -1343,3 +1343,94 @@ understates the real figure. Worth adjusting if unprompted messages should count
 
 **The batching incentive is working.** Check-in 2 bundled three decisions into one
 interruption: 15 minutes instead of 45.
+
+---
+
+## 2026-08-09 — Session 8
+
+**No wall clock is claimed.** Turn boundaries were not stamped. The counts are
+exact.
+
+| | |
+|---|---|
+| **Your time** | **15 min** — 1 check-in, batching three asks into one interruption |
+| **Your bench time** | **not yet spent.** Two builds are staged for it; see below. |
+| **Background compute** | **zero.** No subagents were used. |
+| **Output** | **3 PRs opened (142, 143, 145), none merged** · 4 issues opened (140, 141, 144, and 139 closed by 142) · **324 tests, unchanged** |
+
+### M3 started, and its first two steps are written and measured
+
+**The compositor (issue 139).** The picture is drawn into a `GL_RGBA16F`
+off-screen layer and a compositing pass puts it on the window. Three of the four
+decisions the issue carried went the way it recommended; the fourth did not, and
+the reason is recorded in D-036.
+
+**The crossfade (issue 140).** Switching crystal now fades over 0.4 s instead of
+cutting. That is the layer stack's second user, and the thing that proves the
+two-layer path actually runs — a path that has never run is a path that does not
+work.
+
+### The compositor's cost was measured, and it settles a worry the issue raised
+
+**0.06 ms per frame at 3840×2160** on the RX 6800, from three repetitions timed as
+the slope between 500 and 4000 frames so process startup cancels out. `pulse` went
+0.238 → 0.300 ms; `duel` 1.299 → 1.356 ms. The two agreeing on the increment is
+what says it is a fixed extra pass rather than something proportional to the
+crystal.
+
+**So `--trim-ms` does not need re-measuring**, which both issue 139 and the session
+7 handoff said it would. The pass is an extra draw call inside the same frame
+before the same swap — no buffering stage, only 0.06 ms of GPU time, against a trim
+of −90 ms recorded on a 5 ms grid.
+
+### The measurement was impossible until a config bug was found
+
+Every run came back at exactly 16.7 ms per frame regardless of resolution — 4K and
+640×360 both landing on the refresh interval, which is the signature of a
+frame-rate measurement that is really measuring the monitor. `gatekeeper.toml`'s
+`vsync` and `gl_debug` were parsed, validated, and then never handed to the window.
+`CLAUDE.md` listed both as live. Issue 141, fixed inside PR 142.
+
+### A transition cannot be checked with a screenshot, and pretending otherwise cost time
+
+0.4 s is about 24 frames. `--frames N --shot` writes the last one, and the offset
+between launching the player and posting a switch to the control page is not
+controllable to that precision. Runs a third of a second apart looked identical
+enough that "it works" and "it snaps instantly" were indistinguishable.
+
+Two things settled it and neither would have alone: the duration was **temporarily
+raised to 3 s**, where the timing slop stops mattering and the blend is
+unmistakable, and the **measured length is now printed** — `crossfade done in
+400 ms`. The picture proves the mechanism; the number proves the duration.
+
+A tooling trap surfaced in the middle of that: `Copy-Item` carries the *source*
+file's timestamp, so restoring a parked copy moves mtime backwards and Ninja does
+not rebuild. The 3-second experiment appeared to survive the restore, and the only
+tell was the printed duration reading 3002 ms from a source that said 0.40.
+
+### What was deliberately NOT done
+
+**Issue 127, `duel`'s next iteration.** It builds directly on the `duel` rework the
+owner has not yet judged. Adding combos and bar structure on top of an unverified
+move vocabulary compounds work that may need undoing.
+
+**No new tests, and this is a real gap.** The compositor, the render target and the
+crossfade are all GPU code, and CI has no GL context — the Linux job runs without a
+GPU and the Windows job has no display. Everything here was verified by screenshot
+and by measurement on the rack machine, which is the project's stated position for
+renderer code, but it means three new files have no automated coverage at all. A
+headless GL job on Mesa's software renderer is the obvious answer and was not
+attempted.
+
+### What is blocked
+
+**Merging.** The three PRs are green and cannot be merged from here — the tooling
+refused `gh pr merge` on this session. They are stacked in order 142 → 143 → 145,
+so merging them in that order needs no conflict resolution.
+
+**Everything on the rack.** Two builds are staged for one sitting:
+`Development\holocron-verify` is `development` HEAD, for the two commits from
+session 7 that have never been confirmed; `Development\holocron-m3` is the three
+stacked PRs, for the compositor and the crossfade.
+
+**Issue 122, lyrics**, still blocked on whether the library has synced lyrics.
