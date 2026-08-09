@@ -2179,3 +2179,80 @@ was the printed duration reading 3002 ms from a source that said 0.40.
 **Revisit if:** the owner judges 0.4 s wrong on the projector, or a transition other
 than a crossfade is wanted — at which point the blend mode already on `LayerState` is
 where it goes.
+
+---
+
+## D-038: Lyrics are one line at a time, and the library question was answered by asking the server
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 8)
+**Settles:** issue 122, which had been blocked for a session on a question about the
+owner's library.
+
+**Context.** A scrolling lyric display is worthless if the source has no timing, so
+issue 122 was parked as "needs checking against the owner's own server". It was
+listed as something only he could do.
+
+**It was not.** The token in `gatekeeper.toml` and two read-only requests answered it
+in five minutes. **A question that blocks a workstream is worth ten minutes of trying
+to answer it yourself before it becomes an interruption** -- this one had cost a
+session of delay and 15 minutes of his time to ask.
+
+**What the server has.** Lyrics arrive as a `streamType="4"` stream on the track's
+`Part`, from LyricFind through Plex Pass rather than from sidecar files. `format`
+distinguishes them: `lrc` is timed, `txt` is not. A 40-track sample spread evenly
+across all 50,414 tracks in the Music section advertised **16 synced, 14 text-only,
+10 with nothing**.
+
+**Decision: one line at a time, centred, and nothing at all when the lyrics are
+unsynced.**
+
+**What was rejected.**
+
+**A scrolling column with the current line highlighted**, which is what the issue
+title proposed and what every lyric display does. On a projector seen from a couch
+the line being sung has to be findable in the time it takes to glance up, and a
+block of text makes that a search rather than a read. The words are the
+visualization's guest, not its subject.
+
+**Showing unsynced lyrics as a static block.** A third of the library only has
+those, so it would be the common case -- and a wall of motionless text over a moving
+picture is not what was asked for. The toggle says why instead.
+
+**Wrapping a long line.** It needs a layout engine this project does not have, and a
+two-line lyric moves every other element on screen. Scaled to fit instead.
+
+**Three findings about the protocol that are not guessable.**
+
+- **The lyric streams are not in the section listing.** A sweep over
+  `/library/sections/N/all` returns no `Stream` elements at all and reports that
+  every track has none. They appear only on `/library/metadata/{ratingKey}`.
+- **There are usually several `txt` streams and one `lrc`, and the `lrc` is rarely
+  first.** "Take the first `streamType=4`" gets an unsynced one about three times in
+  four.
+- **The body is served as `Content-Type: text/html`.** Nothing may switch on it.
+
+**One decision inside the parser worth keeping.** The stream's `format` is a HINT
+about a file this code did not write; a body with no parseable timestamps comes back
+unsynced whatever it claimed. And every fraction spelling is accepted -- tenths,
+hundredths and milliseconds -- because the fraction is not optional once the
+separator is there, so a spelling the reader refuses takes the whole timestamp with
+it and the file silently degrades to a static block with `[00:01.5]` printed in
+front of every line. **Being strict fails loudly in the one place it cannot afford
+to.** That was caught by a test failing, not by reading.
+
+**A measurement that had to be walked back, and the reason is worth recording.**
+The coverage figure above counts what the metadata ADVERTISES. It is not what the
+server hands over: the same stream returned 1953 bytes, then 404 for a stretch of
+several minutes, then 1953 bytes again -- same URL, same token, same shape (issue
+153). A 40-track sweep run during one of those stretches got 404 on all 30 streams
+it tried and briefly looked like proof that nothing worked.
+
+**That is the fifth time in this project a wrong answer came from the instrument
+rather than the quantity**, after the three `--trim-ms` failures in D-028 and the
+montage script in session 7. This time the instrument was the server's own transient
+state, which is a kind that cannot be designed out -- only noticed, by repeating the
+measurement later.
+
+**Revisit if:** the retry in issue 153 lands, at which point the practical coverage
+rises and the figure should be re-measured over a longer window rather than a burst.

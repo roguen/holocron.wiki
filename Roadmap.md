@@ -108,10 +108,10 @@ wrong numbers is worse than no crystal, because it encodes the error.
 
 **Exit criteria**
 
-- [ ] Facets render to their own FBO and composite in an ordered stack
-- [ ] Blend modes: normal, add, screen, multiply, overlay, difference, alpha
+- [x] Facets render to their own FBO and composite in an ordered stack — *`v0.2.3`. The layers belong to the `Compositor` rather than to the facets (D-036), which is why `CrystalFacet` and `DebugFacet` were unchanged by the move. Measured at 0.06 ms per frame at 4K, which is also what settles the worry that it would invalidate `--trim-ms`: it does not.*
+- [ ] Blend modes: normal, add, screen, multiply, overlay, difference, alpha — *normal and add exist and are exercised; the other five are written nowhere and are waiting for a stack that needs them*
 - [ ] Opacity and blend parameters bindable to `AudioFrame` fields from the manifest
-- [ ] Archives save and load a full stack; auto-advance on track change or timer, with crossfade
+- [ ] Archives save and load a full stack; auto-advance on track change or timer, with crossfade — *the **crossfade half is done** (`v0.2.3`): switching crystal fades over 0.4 s through a second layer, which is what proved the two-layer path actually runs. Archives themselves are untouched.*
 - [ ] Internal render resolution decoupled from output, with an upscale pass
 - [ ] Final pass: bloom, chromatic aberration, grain, vignette, projector safe-area mask
 - [ ] **The facet interface is expressible across a C ABI boundary** ([#11](https://github.com/roguen/holocron/issues/11)) — free now, expensive at M4
@@ -204,10 +204,20 @@ as WASAPI and WinHTTP, and it needs a platform layer at M8 for the same reason t
 do. `render_text` returns white with the coverage in alpha so the caller tints it,
 which is what lets the record's palette colour the words for free.
 
-**Lyrics (#122) are blocked on a question, not on code.** Plex may serve *synced*
-lyrics (timed lines, `streamType=4`) or only a text block, and a scrolling
-implementation is worthless if the source is unsynced. That needs checking against
-one album on the owner's own server before anything is designed.
+**Lyrics (#122) shipped in `v0.2.3`**, and the question that blocked them was
+answered by querying the server rather than by asking the owner. It has **both**:
+synced `lrc` from LyricFind through Plex Pass, and unsynced `txt`. A 40-track
+sample spread evenly across all 50,414 tracks in Music advertised 16 synced, 14
+text-only and 10 with nothing.
+
+**Advertised is not the same as fetchable**, which is the part worth carrying
+forward: the metadata lists lyric streams whose bodies return 404, sometimes for a
+stream that served a body minutes earlier. So two in five is the ceiling and not
+the rate, and a 404 is treated as "no lyrics" rather than as an error.
+
+One line at a time, centred, rather than a scrolling column with one line
+highlighted — on a projector from a couch the line being sung has to be findable
+in a glance, and a block of text makes that a search rather than a read.
 
 **Library browsing was removed from this milestone on 2026-08-04.** It used to
 read "artists, albums, playlists, navigable by keyboard or HID remote". Plexamp
