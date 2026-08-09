@@ -1434,3 +1434,83 @@ session 7 that have never been confirmed; `Development\holocron-m3` is the three
 stacked PRs, for the compositor and the crossfade.
 
 **Issue 122, lyrics**, still blocked on whether the library has synced lyrics.
+
+---
+
+## 2026-08-09 — Session 8, second half
+
+Continues the block above, after the owner tested both builds on the rack and
+cleared the backlog to land.
+
+| | |
+|---|---|
+| **Your time** | **+15 min** — 1 check-in (the test report and the next set of asks) |
+| **Your bench time** | **two builds tested from the phone**, casting a Skrillex album, exercising the control page, both skip directions, seeking and pause. |
+| **Background compute** | **zero.** No subagents were used. |
+| **Output** | **6 PRs merged (142, 145, 146, 147, 149) and one open (150)** · 3 more issues opened (144, 148, and 122 unblocked) · **324 → 339 tests** |
+
+### Everything the owner asked to verify was confirmed
+
+Both builds ran on the rack. The control page sticks on the first tap with the
+highlight matching, the now-playing toggle works both ways, `duel` was judged
+correct, the compositor is invisible as intended — *"Nothing looks different"* —
+and the crossfade was judged good.
+
+### The Plex lyrics question was answered without him
+
+Issue 122 had been blocked for a session on a question only his server could
+answer. It did not need him: the token in `gatekeeper.toml` and two read-only
+requests settled it in five minutes.
+
+**Roughly two tracks in five have SYNCED lyrics.** A 40-track sample spread evenly
+across all 50,414 tracks in the Music section: 16 `lrc`, 14 `txt` only, 10 with no
+lyric stream at all. That proportion is the design constraint, not a footnote —
+three tracks in five cannot feed a scrolling display, so the toggle has to say
+*why* it is showing nothing.
+
+**A question that blocks a workstream is worth ten minutes of trying to answer it
+yourself before it becomes an interruption.** This one had sat through a whole
+session as "only the owner can do this" and was not.
+
+### Six fighters, and every fault came from a rendered frame
+
+`duel` gained everything asked for: a shorter torso, longer arms, strikes that
+land on the other body, knockdowns with a fall and a get-up, and six fighters in
+three planes — one pair per band, the far pairs on the off-beat.
+
+Three faults were found by looking at contact sheets and by nothing else:
+
+- **A guard is not a block.** Every non-attacking fighter used the block pose,
+  which puts both fists against the head, so for most of every bar both figures
+  stood covering their faces. The rear guard hand in particular sat at
+  `shoulder+0.055`, which is exactly the jaw.
+- **A body laid flat from a pivot at the heels puts its head off the frame.** The
+  first knockdown looked like the figure had been deleted rather than knocked
+  over. It curls first now.
+- **Three pairs side by side do not fit.** The outer two ran off the edges, so
+  they were staged for depth instead — smaller, higher, cooler.
+
+**Nothing connected for two independent reasons, and finding one would not have
+fixed it.** Each move picked its own extension by eye against a gap chosen
+separately, so even a perfect punch finished short; *and* the impact test asked
+whether the two fighters' contact points were near each other, which answers yes
+whenever both happen to be reaching.
+
+### The cost was measured before it was optimised
+
+Six fighters came in at **6.02 ms per frame at 4K** against 1.36 for two — 4.4
+times the cost for three times the fighters, because every pixel was solving two
+distance fields it could not possibly be inside. Bounding the far pairs takes it
+to **3.28 ms** with the picture unchanged.
+
+### What is still not verified
+
+**The lyrics have never been seen over a real cast.** The parsing has 15 tests and
+both request paths were exercised by hand against the real server in exactly the
+form the code builds them, but the drawing needs the phone.
+
+**The tuning page has never been used for an actual measurement.** It was
+exercised end to end against a running player — four deltas moved the trim from
+−90 to −100 with the accumulation visible in the log — but whether the beat
+instrument is legible enough to tune against from the couch is a question the
+couch has to answer.
