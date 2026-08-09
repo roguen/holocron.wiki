@@ -1233,6 +1233,97 @@ not.
 
 ---
 
+## 2026-08-09 — Session 7
+
+**No wall clock is claimed.** Turn boundaries were not stamped. The counts are
+exact.
+
+| | |
+|---|---|
+| **Your time** | **90 min** — 6 check-ins × 15 |
+| **Your bench time** | **three casts**, plus a control-page session on the phone. Counted separately, and once again the larger share of his involvement. |
+| **Background compute** | **zero.** No subagents were used. |
+| **Output** | **`v0.2.2` tagged** · **6 PRs merged (#131, #132, #134, #135, #136, #137, #138)** · 5 issues opened, 3 closed on the merge to `main` · 304 → **324 tests** |
+
+### The session ran mostly autonomously, at the owner's instruction
+
+> "advance this project as much as you possibly can autonomously before you reach
+> back out to me… Follow your own recommendations where there are decision points.
+> We can come back and revise later if they don't end up working out."
+
+That changed the shape of the work rather than only its pace. Decisions that would
+previously have been a check-in were made and *recorded with their rejected
+alternative*, which is what makes them reversible later: D-034 and D-035 both exist
+because of this instruction.
+
+The instruction also included "if you run into a roadblock on one stream, start
+working on another", and that happened twice — the lyric work is blocked on knowing
+whether the library has synced lyrics, and M3 was deliberately not started while
+the owner still had two unverified commits to judge.
+
+### What landed
+
+**Issue 94, the beat grid.** The phase was nudged toward the nearest beat by
+*every* onset, and ordinary off-beat content dragged it, so the grid settled
+wherever the rhythmic figure put it. Replaced by correlating seconds of onset
+history against a pulse train. **Measured 0.0 ms median on a real track**, from a
+per-track error of up to 100 ms.
+
+**A control surface**, text rendering with no font dependency, an artwork cache,
+container tags, and `duel` — the stick-figure fight the owner asked for.
+
+### Two measurements agreeing is what justified a compensation
+
+The flux-lag compensation in the beat fix was **explicitly refused first**, on the
+grounds that one measurement cannot distinguish a property of the instrument from a
+property of the test signal. A synthetic click track said +25 ms. The real Skrillex
+track from the issue report said +32 ms. Two signals with nothing in common but the
+analysis that measured them, agreeing on direction and rough size — which is the
+standard D-028 held `--trim-ms` to, and the reason that number is trusted.
+
+That sequence is worth keeping: refuse, find a second independent measurement,
+then compensate.
+
+### The rendered frame caught what reading could not, five times
+
+A pattern strong enough to state as a rule: **for anything visual, the screenshot
+is the test.** All five compiled cleanly and were obvious on sight — both figures
+facing outward from an inverted mirror; limbs thicker than the gaps between them;
+every strike swinging downward past the opponent's knees; the head detaching from
+the body under recoil, because it had only ever been held on by a smooth-union
+overlap; and a hard-edged scrim cutting a seam across the fighters' legs.
+
+### And once the instrument was wrong, not the thing measured
+
+A frame in a contact sheet appeared entirely white and was attributed to the
+shader, with a NaN guard added for it. **It was the montage script**: PowerShell's
+`[int]` does banker's rounding, so `[int]($i/2)` sent one image to the wrong row
+and left a cell unwritten — transparent, which renders white. Measuring the frames
+gave a mean channel of 11–15 out of 255.
+
+This is the fourth time in this project that a wrong answer came from the
+instrument rather than the quantity, after the three `--trim-ms` failures in D-028.
+The guard was kept because coincident joints are reachable from any future move,
+but it fixed nothing observed and the commit says so.
+
+### The Linux job earned its place again
+
+`std::pow` without `<cmath>` — MSVC pulls it in transitively and GCC does not.
+Fixed by using `palette.hpp`'s own tested `linear_to_srgb`, which is the real
+piecewise curve and the exact inverse of what the palette applied on the way in.
+
+### What was NOT done
+
+**M3's compositor was deliberately not started.** Its first step reroutes crystals
+through a framebuffer, and handing the owner a build with the picture path in flux
+while he was judging whether `duel` looked right would have made both harder to
+assess. Stated as a judgement call he could overrule.
+
+**Two commits sit on `development` unverified** — the control-page race fix and the
+`duel` rework. No release was cut for them, because a tag is a claim.
+
+---
+
 ## Notes on the accounting
 
 **~70 minutes were a hard block**, not work — a session limit that reset at 11:40.

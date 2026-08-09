@@ -193,10 +193,21 @@ the fallback ramp when a track has no art.
 
 **Exit criteria**
 
-- [ ] Now playing, and control of the facet stack — **not a library browser**
-- [ ] Legible on a projector from a couch: this is the actual design constraint
-- [ ] Deliberately sparse; the phone remains the primary interaction path
+- [ ] Now playing, and control of the facet stack — **not a library browser** — *both exist as of `v0.2.2`, but **not in-app**: the now-playing card is drawn over the picture, while facet control is a phone-browser page on the Companion port (D-034). Annotated rather than ticked, because this criterion says "rendered in-app" and the control half is not.*
+- [ ] Legible on a projector from a couch: this is the actual design constraint — *the card is sized in absolute pixels for exactly this and has not been judged on the projector yet*
+- [x] Deliberately sparse; the phone remains the primary interaction path — *D-034 chose the phone deliberately over an on-screen menu, so this is now the design rather than a restraint*
 - [ ] An about panel surfacing `THIRD-PARTY-NOTICES.md`, since displaying copyright notices triggers the LGPL §6 credit duty
+
+**Text rendering is no longer a blocker for any of this** (D-035). It uses the
+platform rasterizer behind `_WIN32` rather than a font dependency — the same trade
+as WASAPI and WinHTTP, and it needs a platform layer at M8 for the same reason they
+do. `render_text` returns white with the coverage in alpha so the caller tints it,
+which is what lets the record's palette colour the words for free.
+
+**Lyrics (#122) are blocked on a question, not on code.** Plex may serve *synced*
+lyrics (timed lines, `streamType=4`) or only a text block, and a scrolling
+implementation is worthless if the source is unsynced. That needs checking against
+one album on the owner's own server before anything is designed.
 
 **Library browsing was removed from this milestone on 2026-08-04.** It used to
 read "artists, albums, playlists, navigable by keyboard or HID remote". Plexamp

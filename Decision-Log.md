@@ -1926,3 +1926,101 @@ understates just as badly as `v0.6.0` overstates.
 [[Working-Agreement]] rather than merely applied, and the old mapping is kept as
 "was to mean" instead of deleted. A rule that was followed once by exception is a rule
 the next person re-derives; a rule that was rewritten is one they read.
+
+---
+
+## D-034: The control surface is a web page on the Companion port, not an on-screen menu
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 7)
+**Settles:** how the visuals are controlled, given the owner is never at the keyboard.
+
+**Context.** Until this, the only way to change the visualization was the arrow keys.
+D-029 puts the owner on a couch with a phone; the keyboard is at the machine. A
+keyboard-only control is in practice no control at all, and issue 130 recorded the
+request as "we need a way to switch the visualization that is running or toggle the
+lyrics on/off".
+
+**Three options, and they are not equivalent.**
+
+| | |
+|---|---|
+| A page on the port already listening | works today, on the device already in his hand, no new dependency |
+| An on-screen UI driven by a remote | what M6 nominally describes; needs text rendering, a font dependency, an HID remote and a focus model |
+| Extending the Plex Companion surface | **rejected outright** — the protocol has no concept of "switch visualization", and inventing commands a real controller never sends is unverifiable |
+
+**Decision: the web page.** cpp-httplib is already serving the Companion endpoints
+on 32500, so `GET /control` costs no new dependency and it survives M8 — the page is
+served by the same C++ that ports to the Shield.
+
+**Three properties that are deliberate, not incidental.**
+
+**No JavaScript.** Every button is a plain form POST that redirects back with a 303.
+A reload therefore always shows what is actually running, and **a control surface
+that lies about the current state is worse than none**. POST-redirect-GET also stops
+a pull-to-refresh on a phone re-firing the last button.
+
+**Intent is owned by the server, not the render loop.** The first version had the
+render loop publish the whole control state every frame, which raced *visibly*: the
+POST queues the change and redirects, and the browser's follow-up GET normally
+arrives before the render loop has run, so the page rendered the previous state. For
+the crystal list that read as a menu that would not follow; for a toggle it was
+worse, because the button carries the state it wants to move **to**, so a stale page
+sent the wrong target and the overlay flipped on alternate taps. Owning intent in the
+server and setting it synchronously inside the POST handler removes the race
+entirely. The render loop pushes only descriptive fields, plus a correction when it
+changes the crystal itself or refuses an index.
+
+**It is NOT a library browser and has no transport controls.** D-029 and the M6 scope
+both say Plexamp is the browser, and its transport already works.
+
+**What this does not settle.** M6 still asks for an on-screen surface, and this is
+not it — the page is a second thing to open. It is the right first answer because it
+is useful immediately; option B remains open and now has its dependency solved by
+D-035.
+
+---
+
+## D-035: Text is rasterized by the platform, not by a font library
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 7)
+**Settles:** how Holocron draws text, which M6 needs and the project had none of.
+
+**Context.** `vcpkg.json` lists no font library and CLAUDE.md requires asking before
+adding a dependency. M6 needs a now-playing surface and issue 122 needs lyrics.
+
+**Decision: the platform rasterizer, behind `_WIN32` inside one translation unit.**
+Windows ships a text engine that knows about hinting, kerning and every installed
+font. This is the same arrangement and the same trade already made twice — WASAPI for
+exclusive-mode audio (D-022) and WinHTTP for TLS — and **the cost is identical and
+stated rather than hidden: it needs a platform layer at M8**, exactly as the audio
+backend does. M8 was never going to be a recompile.
+
+**What was rejected.**
+
+**FreeType or stb_truetype.** A real dependency for something the platform already
+does, and in FreeType's case a licence question to handle for glyph rendering.
+
+**A hand-authored bitmap font.** Considered seriously and rejected on two grounds.
+95 glyphs of hand-entered bit patterns is a large amount of data that **cannot be
+reviewed by reading it** — a single wrong bit is a slightly malformed letter that
+nothing detects. And the result would still be one fixed size with no kerning, on a
+projector, seen from a couch, where legibility is the entire M6 design constraint.
+
+**One design choice that pays for itself.** `render_text` returns **white with the
+coverage in alpha**, not coloured text, so the caller tints it. That is what lets the
+record's palette colour the words without re-rasterizing them — and it is why the
+now-playing card can follow the album art for free.
+
+**One string at a time, no glyph atlas.** The strings change a few times an hour, so
+rasterizing the whole string on demand is simpler than caching glyphs and cheaper
+than the complexity it would save. If lyrics ever need per-word timing this becomes
+the wrong shape and should be revisited **then**, rather than anticipated now.
+
+**A trap found immediately and worth recording.** Tag bytes are arbitrary — ID3v2.3
+defaults to Latin-1 — and this rasterizer calls `MultiByteToWideChar(CP_UTF8, …)`.
+A mis-encoded tag produces mojibake with no error, no crash and no wrong-looking data
+structure. `decoder.cpp` therefore validates UTF-8 and **drops** a tag it cannot
+vouch for rather than guessing at its encoding, and `is_valid_utf8` is exported
+purely so that can be tested (issue 133).
