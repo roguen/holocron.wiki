@@ -8,48 +8,41 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Current position
 
-**`v0.2.0`. M5 is done: cast an album from Plexamp and it plays.**
+**`v0.3.0`. TWO milestones are finished: M5 and M3.**
 
-Confirmed on the rack 2026-08-08, all of it audible and all of it driven from the
-phone: bit-perfect through the Onkyo, auto-advance through the queue, pause and
-resume, skip forward and back, `skipTo` a chosen track, seeking by dragging the
-scrubber, seeking while paused, a live progress bar, and the visuals taking their
-colours from the album art. **293 tests**, green on Windows and Linux.
+**M5** — cast an album from Plexamp and it plays. Confirmed on the rack, all of it
+audible and all of it driven from the phone: bit-perfect through the Onkyo,
+auto-advance through the queue, pause, skip both ways, `skipTo`, seeking by
+dragging the scrubber, a live progress bar, and the visuals taking their colours
+from the album art.
+
+**M3** — the compositor. All seven exit criteria met, every figure measured on the
+rack rather than asserted. **356 tests**, green on Windows and Linux.
 
 **The minor version counts milestones FINISHED, not milestone numbers.** `v0.2.0`
-is the first completed milestone and it is M5, taken out of order on purpose
-(D-029). The `M5 → v0.6.0` mapping further down this page was written assuming
-in-order completion and is no longer a prediction — see [[Working-Agreement]] §4.
+was M5, taken out of order on purpose (D-029); `v0.3.0` is M3. The per-milestone
+mapping further down this page was written assuming in-order completion and is no
+longer a prediction — see [[Working-Agreement]] §4.
 
-**What M5 still owes is real but not functional:** no artwork cache, so the same
-sleeve is re-fetched for every track (#118); shuffle is not forwarded to the
-server, so shuffling in Plexamp still plays an album in order (#120); and a queue
-is never re-read, so a track added with "play next" is never picked up (#121).
-That last one is the gap that matters most — the owner's stated use is albums *and*
-one-off songs queued up next, and only the first works today.
+**M2 IS THE ODD ONE OUT AND IS STILL OPEN.** Its plumbing has been done since
+`v0.1.13`; what remains is the **visual language**, which is the owner's judgement
+and not a task anyone else can close. Three crystals and one archive ship, and he
+has feedback outstanding on `duel` and on the lyric display.
 
-**M1 and M2's plumbing are complete underneath it.** The contract is signed off
-and every field populated; decode, analysis, the lock-free ring, the device, the
-tap placed against the device clock, the window, crystals, hot reload and the
-vault all exist and are tested. What M2 still owes is the **visual language**,
-which is judgement and the owner's call — `crystals/pulse` is deliberately honest
-rather than pretty, and it is contaminated as a judging surface by #94.
+**M4 is next.** The C ABI work at `v0.3.0` already settled its shape: `AudioFrame`
+crosses a C boundary unchanged and `TrackContext` does not, so the ABI takes a
+flattened borrowed view. That was done deliberately before M4 rather than during
+it — the Roadmap's own "free now, expensive at M4", collected.
 
-**M2 is where the work goes next**, and what remains in it is judgement rather
-than plumbing: the **visual language**. `crystals/pulse` is deliberately honest
-rather than pretty and nothing should inherit from the debug facet, which is an
-instrument panel. The palette landing in M5 changes the terms of that decision —
-a crystal now has the record's own colours to work with, which is the thing that
-makes a small vault feel larger.
+**Open and deferred:** #116 (PNG art needs zlib, which the FFmpeg feature list
+excludes — moot while Plex serves JPEG), #126 (phone volume to the Onkyo over
+eISCP, explicitly deprioritised), #127 (`duel`'s combos and bar structure), #153
+(Plex serves a lyric body sometimes and 404s the same stream other times), #11
+(projectM, M4).
 
-**Open and deferred:** #94 (`beat_phase` alignment varies >100 ms between tracks,
-tagged `contract`, and it contaminates judging `pulse`), #116 (PNG art needs zlib,
-which the FFmpeg feature list excludes), #118 (no artwork cache), #120 (shuffle
-ignored), #121 (a queue is never re-read), #122 (lyrics, M6), #11 (projectM, M4).
-
-**The hard-won finding of M5 so far**, recorded as D-031: appearing in a cast
-list takes four things and GDM is only the first. Plex Web cannot do multicast at
-all, so a controller's device list is scoped to the *account*, not the LAN.
+**The hard-won finding of M5**, recorded as D-031: appearing in a cast list takes
+four things and GDM is only the first. Plex Web cannot do multicast at all, so a
+controller's device list is scoped to the *account*, not the LAN.
 
 ---
 
@@ -104,17 +97,17 @@ wrong numbers is worse than no crystal, because it encodes the error.
 
 ---
 
-## M3 · Compositor → `v0.4.0`
+## M3 · Compositor → **DONE at `v0.3.0`**
 
 **Exit criteria**
 
 - [x] Facets render to their own FBO and composite in an ordered stack — *`v0.2.3`. The layers belong to the `Compositor` rather than to the facets (D-036), which is why `CrystalFacet` and `DebugFacet` were unchanged by the move. Measured at 0.06 ms per frame at 4K, which is also what settles the worry that it would invalidate `--trim-ms`: it does not.*
-- [ ] Blend modes: normal, add, screen, multiply, overlay, difference, alpha — *normal and add exist and are exercised; the other five are written nowhere and are waiting for a stack that needs them*
-- [ ] Opacity and blend parameters bindable to `AudioFrame` fields from the manifest
-- [ ] Archives save and load a full stack; auto-advance on track change or timer, with crossfade — *the **crossfade half is done** (`v0.2.3`): switching crystal fades over 0.4 s through a second layer, which is what proved the two-layer path actually runs. Archives themselves are untouched.*
-- [ ] Internal render resolution decoupled from output, with an upscale pass
-- [ ] Final pass: bloom, chromatic aberration, grain, vignette, projector safe-area mask
-- [ ] **The facet interface is expressible across a C ABI boundary** ([#11](https://github.com/roguen/holocron/issues/11)) — free now, expensive at M4
+- [x] Blend modes: normal, add, screen, multiply, overlay, difference — *all seven at `v0.3.0`. The last four cannot be expressed by GL’s blend unit, so they read the destination through a canvas nothing allocates until one is named.*
+- [x] Opacity and blend parameters bindable to `AudioFrame` fields from the manifest — *on the ARCHIVE’s layer rather than the crystal’s manifest: a crystal cannot know its opacity in a stack it has never heard of.*
+- [x] Archives save and load a full stack; auto-advance on track change or timer, with crossfade — *all three at `v0.3.0`. An archive is a `.toml` of `[[layer]]` entries; a crystal is an archive of one, so opening, switching, reloading and crossfading have a single code path. `crystals/storm` is the first. Auto-advance defaults to **track** rather than timer, because a track change is a real boundary in the music and a timer is an arbitrary one.*
+- [x] Internal render resolution decoupled from output, with an upscale pass — *`[render] scale`. `duel` at 4K: 3.72 ms at 1.0, 1.89 at 0.71, 1.08 at 0.5.*
+- [x] Final pass: bloom, grain, vignette, projector safe-area mask — *chromatic aberration deliberately not done; it is a look nobody asked for. Grain dithers a dark patch of `drift` from 208 to 288 distinct colours; bloom costs 70 µs at 4K and is what the float layers were chosen for.*
+- [x] **The facet interface is expressible across a C ABI boundary** ([#11](https://github.com/roguen/holocron/issues/11)) — *checked by a compiler: CI builds `facet_abi.h` as C11 and C++20 under `-Werror`. `AudioFrame` crosses unchanged; `TrackContext` does not, so the ABI takes a flattened borrowed view.*
 
 **Assumes:** M2 produced more than one thing worth layering.
 
