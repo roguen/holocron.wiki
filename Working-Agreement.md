@@ -127,7 +127,10 @@ Mapping to the roadmap:
 | `v0.1.14` | **`--trim-ms` measured on the rack and found to be zero**, bracketed against ±40. `gatekeeper.toml` is read at last. `--calibrate` moves the trim with the arrow keys while the track plays. The licence rule moved off the render path onto the repository boundary. |
 | `v0.1.15` | Backlog and chores. |
 | `v0.1.16` | **Holocron is offered as a Plex cast target** — GDM discovery, the plex.tv PIN link flow, device registration and a published connection URI. Four things are needed to appear in a cast list and GDM is only the first (D-031). |
-| **`v0.2.0`** | **M5 DONE — the milestone the project exists for.** Cast an album from Plexamp and it plays: bit-perfect, auto-advancing through the queue, with pause, skip both ways, `skipTo`, seeking by dragging the scrubber, a live progress bar, and the visuals coloured from the album art (D-032). The `--trim-ms` figure was re-measured at **−90**, superseding the zero at `v0.1.14`. **Current.** |
+| `v0.2.0` | **M5 DONE — the milestone the project exists for.** Cast an album from Plexamp and it plays: bit-perfect, auto-advancing through the queue, with pause, skip both ways, `skipTo`, seeking by dragging the scrubber, a live progress bar, and the visuals coloured from the album art (D-032). The `--trim-ms` figure was re-measured at **−90**, superseding the zero at `v0.1.14`. |
+| `v0.2.1` | Shuffle, "play next" through `refreshPlayQueue`, and skips while paused. |
+| `v0.2.2` | The beat grid landed **on** the beat — 0.0 ms median, from a per-track error of up to 100 ms (#94). A control surface on the phone (D-034), text with no font dependency (D-035), and the `duel` crystal. |
+| **`v0.2.3`** | **M3 begins.** The picture is drawn into a `GL_RGBA16F` layer and composited (D-036, 0.06 ms per frame at 4K), crystals crossfade when switched, the A/V trim and the beat instrument moved to the phone, and lyrics arrived for tracks that have timing (D-038). `duel` grew to six fighters in three planes. Two settings that had never worked were fixed — `vsync`/`gl_debug` (#141) and a reachable debug facet (#144). **Current.** |
 
 The original intent, kept for the record and no longer a prediction — see the note
 above:
