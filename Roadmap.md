@@ -8,7 +8,7 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Current position
 
-**`v0.3.0`. TWO milestones are finished: M5 and M3.**
+**`v0.4.0`. THREE milestones are finished: M5, M3 and M4.**
 
 **M5** — cast an album from Plexamp and it plays. Confirmed on the rack, all of it
 audible and all of it driven from the phone: bit-perfect through the Onkyo,
@@ -16,29 +16,35 @@ auto-advance through the queue, pause, skip both ways, `skipTo`, seeking by
 dragging the scrubber, a live progress bar, and the visuals taking their colours
 from the album art.
 
-**M3** — the compositor. All seven exit criteria met, every figure measured on the
-rack rather than asserted. **356 tests**, green on Windows and Linux.
+**M3** — the compositor. All seven exit criteria met, every figure measured rather
+than asserted.
+
+**M4** — projectM. All seven met, against libprojectM 4.1.7. It is neither linked
+nor shipped: opened at runtime through its C API, so a machine without it runs one
+vault entry short. **383 tests**, green on Windows and Linux.
+
+**ONLY M2 IS OPEN, AND ONLY ITS JUDGEMENT HALF.** Its plumbing has been done since
+`v0.1.13`; what remains is the **visual language**, which is the owner's and not a
+task anyone else can close. Three crystals and one archive ship, and he has
+feedback outstanding on `duel` and on the lyric display.
+
+**NOTHING FROM `v0.3.0` OR `v0.4.0` HAS BEEN SEEN ON THE PROJECTOR.** The
+compositor, archives, bloom, the lyric display and the whole of projectM were
+verified by screenshot, measurement and CI on the desk. Two milestones' worth of
+picture is waiting for one evening in the theatre.
 
 **The minor version counts milestones FINISHED, not milestone numbers.** `v0.2.0`
-was M5, taken out of order on purpose (D-029); `v0.3.0` is M3. The per-milestone
-mapping further down this page was written assuming in-order completion and is no
-longer a prediction — see [[Working-Agreement]] §4.
+was M5, taken out of order on purpose (D-029); `v0.3.0` is M3; `v0.4.0` is M4. The
+per-milestone mapping further down this page was written assuming in-order
+completion and is no longer a prediction — see [[Working-Agreement]] §4.
 
-**M2 IS THE ODD ONE OUT AND IS STILL OPEN.** Its plumbing has been done since
-`v0.1.13`; what remains is the **visual language**, which is the owner's judgement
-and not a task anyone else can close. Three crystals and one archive ship, and he
-has feedback outstanding on `duel` and on the lyric display.
-
-**M4 is next.** The C ABI work at `v0.3.0` already settled its shape: `AudioFrame`
-crosses a C boundary unchanged and `TrackContext` does not, so the ABI takes a
-flattened borrowed view. That was done deliberately before M4 rather than during
-it — the Roadmap's own "free now, expensive at M4", collected.
+**M6 is next by elimination**, and M8 is the one that matters for the room — the
+Shield, so the theatre does not need the PC powered on.
 
 **Open and deferred:** #116 (PNG art needs zlib, which the FFmpeg feature list
 excludes — moot while Plex serves JPEG), #126 (phone volume to the Onkyo over
 eISCP, explicitly deprioritised), #127 (`duel`'s combos and bar structure), #153
-(Plex serves a lyric body sometimes and 404s the same stream other times), #11
-(projectM, M4).
+(Plex serves a lyric body sometimes and 404s the same stream other times).
 
 **The hard-won finding of M5**, recorded as D-031: appearing in a cast list takes
 four things and GDM is only the first. Plex Web cannot do multicast at all, so a
@@ -113,21 +119,55 @@ wrong numbers is worse than no crystal, because it encodes the error.
 
 ---
 
-## M4 · projectM → `v0.5.0`
+## M4 · projectM — **DONE at `v0.4.0`**, 2026-08-09
+
+Verified against **libprojectM 4.1.7**, the newest release. Two criteria are
+ticked with an amendment rather than as written, and both amendments are recorded
+rather than glossed.
 
 **Exit criteria**
 
-- [ ] libprojectM 4.x renders **to a texture**, not the default framebuffer, and composites like any other facet
-- [ ] PCM fed from the ring buffer through its audio input API
-- [ ] Preset selection, shuffle, lock and transition duration exposed as facet parameters
-- [ ] Preset path is user-configurable and **separate from the vault**
-- [ ] Dynamically linked, C API only, LGPL boundary intact
-- [ ] `THIRD-PARTY-NOTICES.md` gains its libprojectM section ([#7](https://github.com/roguen/holocron/issues/7))
-- [ ] A build with libprojectM absent still runs, one facet type short
+- [x] libprojectM 4.x renders **to a texture**, not the default framebuffer, and composites like any other facet — **by a route the criterion did not anticipate.** `projectm_opengl_render_frame` binds framebuffer 0 *itself* and no shipped version has an FBO entry point, so it renders into the back buffer at layer size and the result is blitted into the layer. The back buffer is scratch until the swap and the compositor clears it before assembling, so nothing projectM leaves there is seen. **0.19 ms round trip at 4K**, of which 0.06 ms is the composite pass. See D-040.
+- [x] PCM fed **through its audio input API** — but **not from the ring buffer**, which is what this line said and is the wrong source. `PcmRing`'s consumer is already the audio callback, and a second decode-side tap would be uncorrected: projectM would react about 140 ms away from every crystal beside it. It is fed from `AudioFrame::waveform` instead, off the frame `FrameHistory` already selected by position, so it shares the clock with everything else. See D-041.
+- [x] Preset selection, shuffle, lock and transition duration exposed as facet parameters — in `[projectm]` and on the control page.
+- [x] Preset path is user-configurable and **separate from the vault** — `[projectm] preset_path`, its own section, pointing outside the repository.
+- [x] Dynamically linked, C API only, LGPL boundary intact — **stronger: not linked at all.** Opened with `LoadLibrary`/`dlopen` at startup, 39 entry points resolved by name, no projectM header in the tree and no vcpkg dependency. See D-039.
+- [x] `THIRD-PARTY-NOTICES.md` gains its libprojectM section ([#7](https://github.com/roguen/holocron/issues/7))
+- [x] A build with libprojectM absent still runs, one facet type short — and it is exercised on **every** CI run, because no runner has libprojectM on it.
 
-**Assumes:** M3's compositor treats a facet as an opaque texture source, and the
-GL profile chosen at [#12](https://github.com/roguen/holocron/issues/12) is one
-libprojectM supports.
+**Assumed correctly:** M3's compositor does treat a facet as an opaque texture
+source, and GL 4.5 core is one libprojectM supports.
+
+**One obligation this dissolved rather than met.** The previous handoff flagged an
+about panel surfacing `THIRD-PARTY-NOTICES.md` as a licence obligation the moment
+libprojectM landed under LGPL §6. It is not: Holocron neither links nor ships
+libprojectM, so §6 does not attach. The about panel stays an M6 nicety.
+
+**The licence identifier this milestone owed:** **LGPL-2.1-or-later**, read out of
+the 4.1.7 C headers. vcpkg's port metadata says `LGPL-2.1-only` and is wrong. Moot
+here, since nothing is linked or shipped.
+
+**Two findings that cost real time and are not guessable:**
+
+- **libprojectM never calls `glewInit`.** Its Windows build routes every GL call
+  through GLEW's pointer table and leaves initialisation to the host, because
+  every projectM host links GLEW itself. Holocron uses glad, so the pointers were
+  null and `projectm_create` died at `0xC0000005` with nothing printed.
+- **Windows shows a modal dialog for some image-load failures.** A test that
+  deliberately loads a corrupt DLL took the Windows CI job from 2m34s to over an
+  hour — a message box on a machine with no desktop.
+  `SetThreadErrorMode(SEM_FAILCRITICALERRORS)` turns it into a return code, and it
+  never reproduced locally because an interactive session has somebody to dismiss
+  it.
+
+**Deferred, deliberately:** the audio is **mono**, because that is what the
+contract carries, so presets drawing separate left and right scopes draw them on
+top of each other. `waveform_left` / `waveform_right` on `AudioFrame` is the
+sanctioned fix and adding a field later is explicitly safe — the simple version
+should be judged on the projector first.
+
+**Not confirmed in the theatre.** Everything above was verified by screenshot,
+measurement and CI on the desk.
 
 ---
 

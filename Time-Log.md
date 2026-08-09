@@ -1569,3 +1569,95 @@ asserting the opposite. It had shipped and survived review.
 Blend modes were left unwritten until archives gave them a user; the archive
 format was committed without a PR until the player wiring existed. The C ABI has
 no implementation at all — M4 is when something exists on the far side of it.
+
+---
+
+## 2026-08-09 — Session 9: M4 finished
+
+| | |
+|---|---|
+| **Your time** | **zero so far.** No question was raised and no sign-off was waited on. The standing instruction was taken literally. |
+| **Your bench time** | **none, and two milestones are now owed one.** Nothing from `v0.3.0` or `v0.4.0` has been on the projector. |
+| **Background compute** | **zero.** No subagents were used. |
+| **Output** | **`v0.4.0` tagged** · **5 PRs merged** · 356 → **383 tests** · M4 finished · 2 bugs found and fixed, 1 of them pre-existing |
+
+### M4 is done, and the two hardest parts were not the ones the Roadmap flagged
+
+The Roadmap expected the risk to be the C ABI. That had already been de-risked at
+`v0.3.0` and cost nothing. What actually cost the session were two things nobody
+had written down, and neither is guessable from libprojectM's documentation.
+
+**libprojectM never calls `glewInit`.** Its Windows build routes every GL call
+through GLEW's function-pointer table and leaves initialisation to the host,
+because every projectM host links GLEW itself. Holocron uses glad, so all of
+GLEW's pointers were null and `projectm_create` died at `0xC0000005` with nothing
+printed at all. Found by reading libprojectM's own source for `glewInit` and
+finding the only one in its SDL test UI.
+
+**`projectm_opengl_render_frame` binds framebuffer 0 itself.** The M4 exit
+criterion assumes you can point libprojectM at a framebuffer. You cannot, in any
+shipped version. That was read out of the 4.1.7 source rather than discovered as a
+symptom, which is the only reason it did not cost a second debugging session.
+
+### An hour of CI, two wrong diagnoses, and both were real bugs
+
+A Windows CI job ran for over an hour against the 2m37s every run before it took.
+Linux passed in 99 seconds throughout.
+
+**The first diagnosis was the Actions cache**, and it was not wrong about
+anything except this. The repo had reached **10.02 GB against a 10 GB limit**, 55
+entries, because the cache key embeds `github.run_id` and every run therefore
+writes a fresh 258 MB Windows blob. That is issue 169, it was genuinely causing
+eviction churn, and it is now fixed — restore and save split, key without the run
+id, save gated on `success()` so a cancelled run can never pin a partial archive
+set. That last part is what issue 49's `run_id` was working around, solved
+directly instead.
+
+**It was still not the cause.** What settled it was a probe branch: the same tree
+with `vcpkg.json` reverted so the cache key hit exactly, which stalled anyway,
+against a `v0.3.0` tree with the same exact hit that passed in 2m34s. The
+difference was the code.
+
+**The actual cause: Windows puts up a modal dialog for some image-load failures.**
+A test that deliberately loads a corrupt DLL had the loader waiting for somebody
+to dismiss a message box on a machine with no desktop.
+`SetThreadErrorMode(SEM_FAILCRITICALERRORS)` turns it into a return code. **It
+never reproduced locally, and could not have** — an interactive session has
+somebody to dismiss it, so the failure only exists on the machine that cannot
+show it.
+
+That is the sixth instrument failure in this project and the second in a row that
+belonged to somebody else's system rather than to the code being measured.
+
+### A `v0.3.0` bug that had shipped, found by writing an unrelated archive
+
+**`crystals/storm` has been drawing `drift` and not `duel` since M3 shipped.** An
+archive opened at *startup* composited only its bottom layer: `layers_wanted` was
+a literal 1 and was only ever raised on the *switch* path.
+
+It looks correct the moment you arrow away and back, because that goes through the
+switch. Every interactive check of archives went through a switch; nothing had ever
+opened on one. Issue 166.
+
+Found because a projectM-plus-crystal archive drew only projectM, and the cause
+turned out to predate the projectM work entirely. **The flagship archive of the
+last release was broken in the release, and the only reason it was not noticed is
+that nobody has looked at `v0.3.0` on the projector.**
+
+### Rejected alternatives, recorded as D-039 through D-042
+
+Four decisions, each naming what was turned down: linking libprojectM through
+vcpkg (rejected — it makes the absent path a configure switch that CI stops
+compiling); a `holocron-projectm` facet module through `facet_abi.h` (rejected — a
+second C ABI wrapping a library that already has one); waiting for an upstream FBO
+entry point (rejected — it does not exist); a second PCM tap on the decode side
+(rejected — it would run 140 ms away from every crystal beside it); and a sentinel
+crystal stem for projectM (rejected — a magic string every reader of the format
+would have to know).
+
+### A stacked-PR trap worth not repeating
+
+Merging a PR with `--delete-branch` **closes any PR based on that branch**, and a
+closed PR cannot be reopened or retargeted once its base is gone. It happened
+twice in the same stack. Retarget the child to `development` *before* merging the
+parent, or do not pass `--delete-branch` until the stack is drained.

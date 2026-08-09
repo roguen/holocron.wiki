@@ -1,9 +1,12 @@
-> **Scope.** MilkDrop preset rendering is **M4**, via libprojectM 4.x. Nothing here is
-> implemented — the repository is pre-M1 and has no build system. This page exists
-> because the licensing reasoning behind "presets are not vendored" is already encoded in
-> `.gitignore` and the README, and because the same reasoning runs in the *opposite*
-> direction for first-party crystals, which is easy to miss until a vault has fifty of
+> **Scope.** MilkDrop preset rendering **landed at M4**, via libprojectM 4.1.7. The
+> licensing reasoning behind "presets are not vendored" is encoded in `.gitignore`, the
+> README and `THIRD-PARTY-NOTICES.md`, and the same reasoning runs in the *opposite*
+> direction for first-party crystals — which is easy to miss until a vault has fifty of
 > them in it.
+>
+> Written when the repository was pre-M1 and had no build system, and updated when the
+> dependency actually arrived. The three things it asked to be recorded at that moment
+> are answered below, and **one of them contradicts the packager**.
 
 ---
 
@@ -120,41 +123,101 @@ broken.
 
 ## Pointing `gatekeeper.toml` at a pack
 
-**Not implemented, and the key names are not settled.** There is no config loader until
-M1 and no preset consumer until M4; `gatekeeper.toml` does not yet exist in any form, and
-neither does the redacted `gatekeeper.example.toml` template that will document it. The
-sketch below is an illustration of the intended shape, not a spec — treat the exact
-spelling as open until M4 fixes it.
+**Implemented as of M4 (`v0.4.0`).** The sketch that used to be here guessed at
+`[projectm] enabled` and `preset_path`; the real spelling keeps the section name and
+the path, and there is **no `enabled` key** — what turns projectM on is having
+somewhere to read presets from, and a key saying yes beside an empty path is a
+setting that cannot work.
 
 ```toml
-# gatekeeper.toml — sketch, M4. Key names not final.
 [projectm]
-enabled     = true
-preset_path = "D:/presets/milkdrop"          # your copy, outside the repo
+preset_path = "D:/presets/milkdrop"   # your copy, outside the repository
+library_dir = "D:/libprojectm/bin"    # empty lets the OS loader search
+shuffle     = true
 ```
 
-The one thing that is settled is the *shape* of the arrangement: **the path points
-outside the repository.** A directory of your own, a second drive, or a NAS mount —
-anywhere that is not a working copy of Holocron. Everything on this page gets easier if
-the packs are simply never inside the tree in the first place.
+`gatekeeper.example.toml` documents every key and
+[`docs/projectm.md`](https://github.com/roguen/holocron/blob/main/docs/projectm.md)
+is the full account. `--projectm DIR` does the same thing from the command line and
+additionally opens the run on it.
 
-Behaviour worth deciding deliberately when M4 lands, all of it currently unwritten:
+The one thing that was already settled is still true: **the path points outside the
+repository.** Everything on this page gets easier if the packs are simply never
+inside the tree.
 
-- **Recursive scan or single directory.** Real packs are nested several levels deep.
-- **A preset that fails to load must be skipped, not fatal.** In a pack of thousands,
-  some will not compile on any given libprojectM build and GPU. One bad file must not
-  take down the app or empty the playlist.
-- **Bind the C API.** The README already commits to this for licence reasons —
-  libprojectM is LGPL-2.1 and is linked dynamically, with `projectM.h` and `playlist.h`
-  as the binding surface, so that the LGPL boundary stays at the shared library. Preset
-  enumeration and ordering come from the playlist API rather than being hand-rolled over
-  the filesystem.
-- **Confirm the exact SPDX identifier on the shipped `COPYING`** — LGPL-2.1-**only**
-  versus LGPL-2.1-**or-later** matters when combined with a GPL-3.0 work, because only
-  the "or later" form upgrades cleanly into the GPL-3 family. Record it when the
-  dependency actually lands.
+### The behaviour that was left open here, now decided
+
+- **Recursive scan, not a single directory.** Real packs are nested several levels
+  deep, and a non-recursive scan of the top of one returns zero — indistinguishable
+  from a wrong path.
+- **A preset that fails to load is skipped, not fatal.** In a pack of thousands some
+  will not compile on any given libprojectM build and GPU. The first five failures
+  are named and the rest are counted, so the log reads `41 preset(s) failed to load`
+  rather than printing forty-one diagnostics. The playlist retries up to ten times
+  before giving up on advancing, so one bad file cannot freeze the picture and a
+  pack that is entirely broken does not get hammered through at frame rate.
+- **The C API only, and not even linked.** See D-039: libprojectM is opened with
+  `LoadLibrary`/`dlopen` at startup and every entry point is resolved by name, so
+  there is no projectM header anywhere in the tree and no import entry in the
+  executable. Preset enumeration and ordering come from the playlist API rather than
+  being hand-rolled over the filesystem, exactly as this page asked.
+- **Ordering is sorted before shuffling**, by full path, for the same reason the
+  vault is sorted by name: directory order differs between filesystems, so an
+  unshuffled playlist would otherwise be in a different order on two machines with
+  the same pack.
 
 ---
+
+## The M4 checklist, answered
+
+This page asked for three things to be recorded when the dependency actually landed.
+All three, as of 2026-08-09 against **libprojectM 4.1.7**:
+
+### The SPDX identifier is `LGPL-2.1-or-later`, and the packager disagrees
+
+**The two available sources do not agree**, which is worth recording precisely
+because the difference is the whole reason this checklist item exists:
+
+- **vcpkg's `ports/projectm/vcpkg.json` says `LGPL-2.1-only`.**
+- **Every C API header in the 4.1.7 release says otherwise**, in identical words in
+  each file: *"either version 2.1 of the License, or (at your option) any later
+  version."* Checked across `core.h`, `audio.h`, `render_opengl.h` and `playlist.h`.
+
+**The grant in the work itself governs**, so it is **LGPL-2.1-or-later**. vcpkg's
+port metadata is a downstream packager's summary and is wrong here.
+
+It happens not to matter for Holocron, since nothing is linked or shipped. It would
+matter to anyone distributing the two together: "or later" upgrades cleanly into the
+GPL-3 family, while LGPL-2.1-only would have to route through §3's conversion to
+GPL-2-or-later first.
+
+### Dynamic linking, C API only — confirmed, and stronger than asked
+
+Not merely dynamically linked: **not linked at all.** See D-039. `projectM.h` and
+`playlist.h` are the binding surface in the sense that their declarations were
+mirrored into `include/holocron/projectm_api.hpp` as function-pointer types; neither
+header is included, and neither library appears in `vcpkg.json` or on any link line.
+
+### No preset entered the tree — confirmed
+
+`git status --ignored` is clean of `.milk` files. The presets used to develop and
+test M4 were first-party throwaways written into a scratch directory outside the
+working copy, which is also the answer to "how do you test this without a pack you
+cannot commit".
+
+### One thing the checklist did not ask for and should have
+
+**On Windows, the host has to initialise GLEW.** libprojectM's Windows build makes
+every GL call through GLEW's function-pointer table and never calls `glewInit` — the
+only one in the 4.1.7 source tree is in its own SDL test UI, because every projectM
+host is assumed to have linked GLEW itself. A host using a different loader gets an
+access violation inside `projectm_create` with nothing printed. Holocron resolves
+`glewExperimental` and `glewInit` from `glew32.dll` by name and calls them once.
+
+It also means **`glew32.dll` has to be in the same directory** as the two projectM
+modules, and that the resulting Windows error when it is not is `126`, whose text is
+actively misleading: "The specified module could not be found" is also what Windows
+says when the module was found and one of *its* imports was not.
 
 ## The repository actively defends against a stray `git add -A`
 
@@ -276,14 +339,13 @@ it matters.
 - [ ] Is the pack outside the working copy entirely? It should be.
 - [ ] Did you use `git add -f` on anything? If so, why?
 
-### For M4, when libprojectM actually lands
+### For M4 — done, 2026-08-09 against libprojectM 4.1.7
 
-- [ ] Record the exact SPDX identifier from the shipped `COPYING`: LGPL-2.1-only or
-      LGPL-2.1-or-later.
-- [ ] Confirm dynamic linking, and that only the C API (`projectM.h`, `playlist.h`) is
-      bound.
-- [ ] Confirm no preset files entered the tree — the ignore rules should mean this is
-      already true, so this is a check, not a cleanup.
+- [x] The SPDX identifier: **`LGPL-2.1-or-later`**, from the source headers. vcpkg's
+      port metadata says `LGPL-2.1-only` and is wrong. See the answered checklist above.
+- [x] Dynamic linking, C API only — and stronger: **not linked at all** (D-039).
+- [x] No preset files entered the tree.
+
 
 ---
 

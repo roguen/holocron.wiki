@@ -2256,3 +2256,209 @@ measurement later.
 
 **Revisit if:** the retry in issue 153 lands, at which point the practical coverage
 rises and the figure should be re-measured over a longer window rather than a burst.
+
+---
+
+## D-039: libprojectM is opened at runtime, not linked
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 9)
+**Settles:** the linkage half of issue 11 and of D-012.
+
+**Context.** D-012 requires libprojectM to be "dynamically linked through its C API"
+so the LGPL boundary stays at the shared library. There are three ways to satisfy
+that sentence and they are not equivalent.
+
+**Decision: neither linked nor shipped. `LoadLibrary`/`dlopen` at startup, every
+entry point resolved by name.** `include/holocron/projectm_api.hpp` declares the 39
+C functions the facet calls as function-pointer types. There is no `#include` of a
+projectM header anywhere in the repository, no vcpkg dependency, no `find_package`,
+and no import entry in the executable.
+
+**Why this rather than the weaker readings.** It collects all three things issue 11
+predicted, at once:
+
+1. A build without libprojectM carries **no LGPL obligation from it**, because it
+   contains none of it.
+2. LGPL-2.1 §6(b)'s "operates properly with a user-installed modified version" is
+   satisfied **by construction** — replacing the file *is* the loading mechanism.
+   There is no relinking procedure to document.
+3. A machine without it runs the player **one facet type short** rather than failing
+   at startup on an unresolved symbol.
+
+And a fourth that only shows up in the build, which turned out to matter most in
+practice: **CI compiles this on both platforms every time.** A path built only when
+an optional dependency is present is a path that rots, and this project has spent
+real time on exactly that class of bug.
+
+**What was rejected.**
+
+**Adding `projectm` to `vcpkg.json` and linking the shared library.** The literal
+reading of D-012 and the obvious thing. It makes libprojectM a *build* dependency:
+"runs with libprojectM absent" becomes a configure-time switch, the absent path
+stops being compiled in CI, and an LGPL library goes back onto the link line for no
+benefit — the boundary would be in the same place either way.
+
+**A `holocron-projectm` facet module** built against libprojectM in this repository
+and loaded through `facet_abi.h`. This was the arrangement `facet_abi.h` was written
+for, and it is a second C ABI boundary wrapping a library that already has one. It
+also needs libprojectM present at build time to produce the module, so it loses
+consequence 4 above. `facet_abi.h` remains what it says it is — the proof the M3
+criterion asked for, and the shape a loadable facet would take.
+
+**The cost, stated plainly: the declarations are ours.** A wrong signature across a
+C ABI is undefined behaviour with no diagnostic — no link step to catch it, no
+header to disagree with. Two things guard it. `load_projectm` refuses any major
+version that is not 4, so a libprojectM 5 that changes a signature cannot be called
+with these. And the real-library test **calls across the boundary** rather than only
+resolving names: resolving proves a symbol exists and says nothing about its shape.
+
+**A finding that belongs with this one.** libprojectM's Windows build makes every GL
+call through GLEW's function-pointer table and **never calls `glewInit`** — the only
+one in the 4.1.7 tree is in its own SDL test UI, because every projectM host is
+expected to have linked GLEW itself. Holocron uses glad, so two loaders exist and
+only one was initialised: `projectm_create` dereferenced a null function pointer and
+the process died at `0xC0000005` with nothing printed. `glewExperimental` and
+`glewInit` are now resolved from `glew32.dll` by name and called once with a context
+current, which is doing what the host is supposed to do without linking GLEW.
+
+**Revisit if:** libprojectM 5 appears, or a second loadable facet ever exists — at
+which point `facet_abi.h` acquires the caller it was written for and the two
+mechanisms should be looked at together.
+
+---
+
+## D-040: projectM renders into the back buffer and is blitted into its layer
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 9)
+**Settles:** how M4's "renders to a texture, not the default framebuffer" is met.
+
+**Context.** The exit criterion assumes libprojectM can be pointed at a framebuffer.
+**It cannot.** `projectm_opengl_render_frame` in 4.1.7 calls
+`glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)` itself, sets its own viewport from the
+window size it was given, and restores none of it. There is no entry point taking a
+framebuffer object, and 4.1.7 is the newest release. This was read out of the source
+rather than inferred from a symptom.
+
+**Decision: render into the back buffer at layer size, then `glBlitFramebuffer` that
+rectangle into the layer, then put the GL state back.** The back buffer is scratch
+until `SwapBuffers` and the compositor clears it before assembling the picture, so
+nothing projectM leaves there is ever seen.
+
+**Measured** on the RX 6800 at 3840×2160, slope between 500 and 3000 frames, three
+repetitions: **0.931 ms per frame through the layer against 0.740 ms straight to the
+window**. The round trip costs about **0.19 ms**, of which 0.06 ms is the composite
+pass D-036 already measured. Against a 16.7 ms budget that is a little over one per
+cent.
+
+**What was rejected.**
+
+**Waiting for an upstream FBO entry point.** It does not exist in any shipped
+version, and M4 is not blocked on somebody else's release.
+
+**Interposing `glBindFramebuffer`.** It would work, and it is the kind of trick that
+is impossible to reason about a year later.
+
+**Letting projectM draw straight to the window when it is the only layer.** Tempting,
+because a projectM vault entry usually *is* a stack of one — and it would exclude
+projectM from the crossfade, the final pass and archives, which is most of what being
+a facet means.
+
+**Two costs, both real.**
+
+**A projectM layer cannot exceed 1.0 and gets no bloom**, because the round trip goes
+through the window's 8-bit format. MilkDrop output is 0..1 by construction so nothing
+is lost from projectM itself, but a crystal over projectM gets no bloom contribution
+from underneath.
+
+**The state restore is load-bearing, not tidiness.** libprojectM leaves `GL_BLEND`
+enabled with its own function, and `CrystalFacet` draws a full-screen triangle
+expecting it to *replace* the layer. Without the restore, a crystal layered over
+projectM blends into it — and the fault reads as a compositor bug two files away.
+
+**Revisit if:** libprojectM gains `projectm_opengl_render_frame_fbo` or equivalent,
+which removes the blit and the 8-bit round trip together.
+
+---
+
+## D-041: projectM is fed from `AudioFrame::waveform`, not from a second PCM tap
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 9)
+
+**Context.** projectM wants raw PCM and does its own FFT. The obvious source is
+`PcmRing`, and the previous handoff said so in as many words.
+
+**Decision: feed `AudioFrame::waveform`** — 512 mono samples at 48 kHz, which is
+exactly one analysis hop, so consecutive frames tile the signal with no gap and no
+overlap. Fed once per new analysis frame, detected by `frame_index`.
+
+**Why not `PcmRing`.** Two reasons, and the second decides it.
+
+It is single-producer, single-consumer and its consumer is already the audio
+callback. And a second tap on the decode side would be **uncorrected**: the decoder
+runs ahead of the speakers (51 ms, measured at issue 53) and the trim pulls the
+picture earlier still (−90 ms on this rack), so projectM would react about **140 ms**
+away from every crystal on screen beside it. Taking the waveform off the frame
+`FrameHistory` has already selected by position puts projectM on the same clock as
+everything else for free — the whole apparatus issue 53 built, reused rather than
+bypassed.
+
+**Duplicates are worse than gaps, which is why the feed is gated on `frame_index`.**
+A render thread faster than 93.75 Hz — which is most of the time — would otherwise
+push the same 512 samples twice, and a repeated stretch inside projectM's PCM ring is
+a visible stutter in every scope a preset draws. A render thread slower than 93.75 Hz
+skips frames instead, which leaves a small gap; those are counted and reported,
+because a scope with gaps and a scope with a bug look identical.
+
+**Proved rather than assumed.** With a track the scopes are jagged; with no track at
+all — a zero waveform — they are smooth circles. Two screenshots, one difference.
+
+**Mono, deliberately, and the fix is known.** That is what the contract carries, so
+presets drawing separate left and right scopes draw them on top of each other. Adding
+`waveform_left` and `waveform_right` to `AudioFrame` is the sanctioned route under
+the contract rule, and adding a field later is explicitly safe. Shipping the simple
+version first is what lets it be judged on a projector before 4 KB is added to a
+struct that crosses a thread boundary 93.75 times a second.
+
+**Revisit if:** the projector shows the collapsed stereo scopes to be a real loss.
+
+---
+
+## D-042: projectM is a vault entry and a layer source, not a mode
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 9)
+
+**Decision: projectM joins the same list the crystals and archives are in**, and
+`ArchiveLayer` grows a `source` so a layer is either a crystal or projectM.
+
+**One list, which is the rule issue 155 already settled**: from the couch "what is on
+screen" is one question. The arrow keys reach projectM, the crossfade covers moving
+onto and off it, and `[render] advance` treats it like anything else.
+
+**What was rejected.**
+
+**A separate `--projectm-mode`, or a toggle that replaces the vault.** It would put
+the loader's convenience in the user's way and give switching, crossfading and
+auto-advance a second code path each — the exact thing "a crystal is an archive of
+one" was introduced to avoid.
+
+**Giving projectM a sentinel crystal stem** rather than giving the layer a source.
+Cheaper by about thirty lines, and it makes `crystal = "projectm"` a magic string
+every reader of the format has to know about.
+
+**The payoff is that projectM composes.** `duel` screened over a MilkDrop preset with
+its opacity bound to `bass_norm` is a file somebody can write, and neither side knows
+about the other.
+
+**No such archive ships in `crystals/`.** It would be a vault entry that fails to
+build on every machine without libprojectM, which is most of them.
+
+**Two things this cost, both found by writing the first one.** The vault scanner
+validated every layer by loading its crystal, so a projectM layer handed an empty
+stem to `load_crystal` and the whole archive was rejected with a message about a
+manifest that could not be opened — a scanner asking the wrong question, reported as
+a corrupt file. And the watch list would have added `.toml` and `.frag` to an empty
+stem, putting two files named after nothing into the poll.
