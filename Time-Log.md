@@ -1941,3 +1941,110 @@ M8 concern about the Shield, not a theoretical one.
 The merge commit that ended session 10 did its job: `main` is an ancestor of
 `development`, so this release diffed cleanly and needed no cherry-pick. It will
 keep needing that merge commit after every release until the force-push is allowed.
+
+### Session 11, second block: M2's last unbuilt criterion
+
+| | |
+|---|---|
+| **Wall clock** | **~75 min** |
+| **Your time** | **15 min** — one instruction, "keep going", plus the branch deletion. No question was put to you. |
+| **Background compute** | **44.8 min** across 10 agents, ~1.40M tokens — one design workflow: four parallel readers of the crystal, binding, render-loop and analysis code, then three designs judged on three lenses each. |
+| **Output** | **`v0.5.1`** · 423 → **448 tests** · M2's eighth criterion built |
+
+### The design panel earned its cost this time, and the previous one did not
+
+Session 10's art-cache panel failed to return the agent that mattered. This one
+returned all ten, and two of its findings would each have cost a session to find
+on the projector.
+
+**The first-frame bug.** Two of the three designs gated the envelope on
+`frame_index != last_index`. That is wrong in a way nothing on a desk would show:
+**every track starts at `frame_index` 0**, because `PlaybackSession` builds a fresh
+`AnalysisStage` on every `start()`. So the first frame of every track compares 0
+against 0, finds no change, never seeds, and leaves each enveloped uniform climbing
+out of zero over its own decay time. On a 1.5 s wash that is a second and a half of
+wrong picture at every track boundary — and it looks like a deliberate fade-in.
+The failure-modes judge caught it in the design that was otherwise winning.
+
+**The permanent NaN.** All three designs introduced it and none mentioned it. Today
+a non-finite value in an `AudioFrame` field reaches a uniform for exactly one frame
+and is gone. Put state behind it and `y + alpha * (nan - y)` is nan for the life of
+the facet — a black picture with nothing to explain it. The judge found there is
+exactly **one** `isfinite` call in the whole of `src/` and `include/`, guarding
+libebur128, and none in the render path.
+
+The lesson worth keeping is about the shape rather than the outcome: **the two
+findings came from the adversarial lens, not from the designers.** Three careful
+designs all shipped the same latent bug. A panel that only generates and scores
+would have picked the best of three broken answers.
+
+### The decision the criterion did not make
+
+`attack`, `decay`, `scale` and `mode = "accumulate"` are four keys, and the panel
+split on whether `scale` should exist at all — two designs disagreed about whether
+it applies before or after the envelope, and the third argued for cutting it, since
+GLSL multiplies for free and the fields that actually motivate range mapping
+(`loudness_short` at −70..0 LUFS, `bpm` at 60..180) need an *offset* a gain cannot
+give them.
+
+All four shipped, with `scale` defined as a gain on the value applied **first**.
+That resolves the disagreement by deciding rather than by removing, and it is the
+only order under which `scale` also works for `accumulate`, where the scaled value
+*is* the rate in turns per second. One meaning, one position in the chain, both
+modes. Cutting it would have needed a new key for the rate anyway — more
+vocabulary, not less.
+
+### `bind`, not `source`, and the docs were the ones that were wrong
+
+`README.md` and `docs/audio-frame.md` had both published
+`u_flash = { source = "onset_strength", attack = 0.001, decay = 0.18 }` — a
+specification written before the feature existed. `crystals/storm.toml` had
+shipped `opacity = { bind = "bass_norm", min = 0.35, max = 1.0 }`.
+
+`bind` won. Both sites resolve through the same `find_binding()`, so two spellings
+for one mechanism would be drift between two manifest formats an author edits side
+by side, and `source` is already taken one layer up by `ArchiveLayer::source`.
+Nothing could depend on the doc lines, because the loader rejected every table
+outright until now. Both were corrected, and the loader names the correction in its
+error text — so anyone arriving from the old README is told, rather than left
+guessing.
+
+**This is the change most likely to be reversed**, and it is cheap to reverse
+before anybody has written a crystal against it.
+
+### Touching a shipped crystal, and how that was justified
+
+The panel's last must-fix was that test fixtures prove the parse and only a vault
+crystal proves the picture. But changing how a shipped crystal looks is the owner's
+territory, so it was measured instead of chosen. Counting how often a field
+**reverses direction** frame to frame over a real track:
+
+| | reversals per 100 frames | |
+|---|---|---|
+| `spectral_flux` | 60.8 | raw |
+| `spectral_centroid` | 42.1 | raw |
+| `stereo_width` | 37.3 | raw |
+| `bass_norm` | 11.1 | enveloped |
+| `onset_strength` | 8.8 | enveloped |
+| `treble_norm` | 8.2 | enveloped |
+
+At 93.75 Hz, 42 per 100 is the centroid changing its mind forty times a second. The
+mean step size is comparable across both groups — it is the **reversal rate** that
+separates them, and that is exactly what an envelope removes. `pulse.toml` gets the
+override, on 0.05/0.25 rather than the documented 0.05/1.5 slow wash, because a
+brightness cue lagging by a second and a half stops corresponding to what you are
+hearing.
+
+`pulse` is the right file for a second reason: its own comment says it exists to
+cover every binding kind the loader supports, and this is a new one.
+
+### Why this is `v0.5.1` and not `v0.6.0`
+
+**All eight of M2's exit criteria are now met** — the top of the Roadmap said "5 of
+8", which was stale; the checkboxes said seven. Building this made it eight.
+
+It shipped as a patch anyway. What remains of M2 is the **visual language**, which
+the Roadmap and `CLAUDE.md` both state is the owner's judgement and not a task
+anyone else can close, and no crystal has been seen on the projector. Publishing
+`v0.6.0` would announce the milestone finished on behalf of the person who finishes
+it. If he signs off, `v0.6.0` costs one commit.

@@ -15,7 +15,7 @@ record of what "open" meant and how long it stayed that way.
 | | Milestone | State | Shipped as | What is actually left |
 |---|---|---|---|---|
 | ☑ | **M1** · Spine and audio | **DONE — 8 of 8** | `v0.5.0` | closed 2026-08-10. The two criteria that had never been picked up in ten sessions both landed: the golden-file diff for the headless analysis, and the audio callback's allocations **counted** rather than assumed. |
-| ☐ | **M2** · Crystals | **OPEN — 5 of 8** | — | per-uniform envelope overrides are **not built at all**; two criteria need amendments; and the **visual language** is the owner's judgement rather than a task. |
+| ☐ | **M2** · Crystals | **8 of 8 met, NOT ticked** | — | the last unbuilt criterion, per-uniform envelope overrides, landed 2026-08-10. Every box is now ticked, two with amendments. **The milestone is deliberately still open**: its own prose says the **visual language** is the owner's judgement and cannot be closed by anyone else, and he has not seen a crystal on the projector. One sign-off away. |
 | ☑ | **M3** · Compositor | **DONE** | `v0.3.0` | — |
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` | — |
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
@@ -131,7 +131,7 @@ testable in CI, gives `tests/fixtures/` a purpose, and lets the numbers be trust
 
 ---
 
-## M2 · Crystals — ☐ OPEN, 5 of 8
+## M2 · Crystals — ☐ ALL 8 CRITERIA MET, awaiting the owner's sign-off
 
 The milestone the whole project is really for. Success is measured by friction, not
 features: **cutting a new crystal must be exactly two files dropped into the vault,
@@ -145,18 +145,23 @@ completion that was not there.
 
 - [x] `CrystalFacet` loads a `.frag` + `.toml` pair from the vault
 - [x] Manifest uniform binding resolves every `AudioFrame` and `TrackContext` field by name — **ticked with an amendment.** `AudioFrame` fields resolve **by name from the manifest**, validated at load, which is the part that mattered. `TrackContext` does not work that way and should not: `u_palette_primary`, `u_palette_accent`, `u_has_art` and `u_album_art` are **well-known uniforms** `CrystalFacet` sets by convention, because a GL texture handle is not a value a manifest can name. See `include/holocron/crystal_facet.hpp`.
-- [ ] Per-uniform envelope overrides (`attack`, `decay`, `scale`, `mode = "accumulate"`) work — **NOT BUILT.** No such key is read anywhere and no crystal uses one. `AudioFrame` already ships pre-enveloped fields (`band_env`, `fft_smoothed`) which is why nobody has missed it, but that is not the same feature: this criterion is about an *author* choosing an envelope per uniform without touching C++. **This is the one piece of M2 plumbing that is genuinely absent.**
+- [x] Per-uniform envelope overrides (`attack`, `decay`, `scale`, `mode = "accumulate"`) work — *built 2026-08-10, all four keys. A binding may be a table: `u_wash = { bind = "spectral_centroid", attack = 0.05, decay = 1.5 }`. **The step is one analysis hop, not one drawn frame** — the render thread skips and repeats analysis frames constantly, so a per-frame envelope would run at a rate set by the monitor and a nominal 0.4 s decay would really be 0.26 s at 144 Hz. `accumulate` integrates into a phase in [0,1), which is the only music-driven clock the format has. **The key is `bind`, not `source`** — README.md and docs/audio-frame.md published `source` before it existed and were corrected; `bind` is what shipped in `crystals/storm.toml`. `crystals/pulse.toml` is the first real user, and the reason is measured: raw fields reverse direction 37–61 times per 100 frames against 8–11 for the analysis's own enveloped ones*
 - [x] Hot reload: saving the shader updates the running output, no restart — `CrystalWatch`, on by default with `--crystal`
 - [x] A shader compile error shows on screen and does not take the app down — the running crystal keeps drawing and `u_time` carries across
 - [x] Three visually distinct example crystals — **ticked with an amendment.** Three ship and they are distinct: `pulse` (geometric), `drift` (weather), `duel` (two figures fighting on the beat). But **"feedback-based" is not expressible** and was never achievable as written — a crystal is a pure function of `(v_uv, u_time, audio)` with no previous-frame texture, which `docs/cutting-crystals.md` records as the single biggest limit against the MilkDrop lineage. The criterion named a technique the format does not offer.
 - [x] `docs/cutting-crystals.md`, written for someone who knows GLSL and nothing about this codebase — exists, and gained the verification and performance sections on 2026-08-09
 - [x] Provenance keys reserved in the manifest schema ([#10](https://github.com/roguen/holocron/issues/10)) — `author`, `license`, `source_url`
 
-**So what is left of M2 is one unbuilt feature and one judgement**, and they are not
-the same kind of thing. The envelope overrides are a task. The **visual language** is
-the owner's call and cannot be closed by anyone else — `pulse` is deliberately honest
-rather than pretty, and nothing should inherit from the debug facet, which is an
-instrument panel.
+**The unbuilt feature is built; the judgement is not a task.** As of 2026-08-10 every
+box above is ticked and M2 is still deliberately open, because what is left is the
+**visual language** — the owner's call, which cannot be closed by anyone else. `pulse`
+is deliberately honest rather than pretty, and nothing should inherit from the debug
+facet, which is an instrument panel.
+
+**This is why the envelope work shipped as `v0.5.1` and not `v0.6.0`.** The minor
+number counts milestones *completed* (Working-Agreement §4), and publishing `v0.6.0`
+would announce that M2 is finished when the person whose judgement finishes it has
+never seen a crystal on the projector. If he signs off, `v0.6.0` costs one commit.
 
 **Assumes:** M1's `AudioFrame` is real and trustworthy. A crystal authored against
 wrong numbers is worse than no crystal, because it encodes the error.
