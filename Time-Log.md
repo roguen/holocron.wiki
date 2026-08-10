@@ -1576,8 +1576,8 @@ no implementation at all — M4 is when something exists on the far side of it.
 
 | | |
 |---|---|
-| **Your time** | **zero so far.** No question was raised and no sign-off was waited on. The standing instruction was taken literally. |
-| **Your bench time** | **none, and two milestones are now owed one.** Nothing from `v0.3.0` or `v0.4.0` has been on the projector. |
+| **Your time** | **15 min** — one report, at the end. Nothing was asked mid-session and no sign-off was waited on: five PRs went from branch to tagged release without an interruption. |
+| **Your bench time** | **none, and two milestones are now owed one.** Nothing from `v0.3.0` or `v0.4.0` has been on the projector. Asking for that evening is the one thing the closing report requests. |
 | **Background compute** | **zero.** No subagents were used. |
 | **Output** | **`v0.4.0` tagged** · **5 PRs merged** · 356 → **383 tests** · M4 finished · 2 bugs found and fixed, 1 of them pre-existing |
 
