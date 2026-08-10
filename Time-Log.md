@@ -2048,3 +2048,65 @@ the Roadmap and `CLAUDE.md` both state is the owner's judgement and not a task
 anyone else can close, and no crystal has been seen on the projector. Publishing
 `v0.6.0` would announce the milestone finished on behalf of the person who finishes
 it. If he signs off, `v0.6.0` costs one commit.
+
+### Session 11, third block: M6 started
+
+| | |
+|---|---|
+| **Wall clock** | **~110 min** |
+| **Your time** | **15 min** — one instruction, "start on M6". |
+| **Background compute** | **45.5 min** across 10 agents, ~1.38M tokens — one design workflow, same shape as the M2 one. |
+| **Output** | **`v0.5.2`** · 448 → **463 tests** · M6 at 2 of 4 · 3 PRs merged |
+
+### The design panel found a legal defect, not a design one
+
+The workflow was asked to design an about panel. Two of its three judges
+independently checked `THIRD-PARTY-NOTICES.md` against the clause the panel exists
+to satisfy and found the file did not satisfy it.
+
+**LGPL-2.1 §6 names two things** — "the copyright notice for the Library" and "a
+reference directing the user to the copy of this License" — and the file carried
+only the second. `grep -ic copyright` returned **zero**. It is a conditional duty
+and the condition has always been false, because nothing in Holocron displayed a
+copyright while running; the about panel is what makes it true.
+
+So a panel built on that file would have **displayed notices and then omitted the
+one thing the clause names**, which is worse than having no panel at all, because
+it looks like compliance. Two of the three designs also proposed writing a
+"discharged by construction" paragraph into the repository asserting exactly that.
+
+That is the second session running where the value came from the **adversarial
+lens rather than from the designers**. Three careful designs, all three with the
+same defect, caught by the judge whose job was to attack them.
+
+### One bug that only a picture could find
+
+`draw_text` sizes its outline as `height / 22`. That is right for everything it was
+written for — a title, an artist line, a lyric — because for those `height` **is**
+the height of one line of type. The colophon's `height` is a whole page: 848
+pixels, so the offset came out at **38**, and the eight outline passes painted a
+second copy of the entire page 38 pixels away in every direction.
+
+On screen it read as a ghost bleeding out of the left edge of the panel. No test
+would have caught it, and the fix is not a workaround: the outline exists (D-043)
+because text over a *crystal* cannot rely on a scrim, and this text is over a
+deliberate 0.92 panel that already gives about 8:1.
+
+### The gap that was older than this work
+
+`show_now_playing` and `lyrics_visible` both initialise false and were reachable
+only over HTTP. **No `--frames N --shot` in this project's history has ever
+captured a picture with an overlay on it** — every screenshot ever taken here has
+been of a bare crystal. `--overlay nowplaying,lyrics,colophon` closes that for all
+three surfaces rather than only the new one.
+
+### What M6 still owes, and neither is a task
+
+Criterion 2 is legibility on the projector, which is the owner's judgement.
+
+Criterion 1 — "now playing, and control of the facet stack" — was written before
+D-029 made this a cast target and before D-034 put control on the phone
+deliberately, and **criterion 3 is already ticked saying the phone is the design**.
+The two cannot both be satisfied as written. Three readings are recorded in the
+Roadmap; nothing was built for it, because inventing a focus model to satisfy a
+sentence whose author has since changed his mind is the wrong order of operations.
