@@ -17,12 +17,19 @@ flowchart LR
     PROJ["Projector"]
     SPK["Speakers"]
 
+    SHIELD["NVIDIA Shield<br/>Android TV Pro<br/><i>the M8 target</i>"]
+
     NAS -->|"LAN — HTTP, still-encoded file (M5)"| PC
+    NAS -.->|"LAN (M8)"| SHIELD
     PC -->|"HDMI — LPCM audio + rendered video"| AVR
+    SHIELD -.->|"HDMI — a DIFFERENT input, the SAME receiver"| AVR
     AVR -->|"HDMI Monitor Out — video"| PROJ
     AVR -->|"amplified analogue"| SPK
     PC -.->|"eISCP, TCP 60128 (M7)"| AVR
 ```
+
+**The Shield is drawn in because it changes only one box of the four**, and that
+matters more than it looks — see [the trim's two halves](#the-trim-has-two-halves-and-the-shield-changes-only-one-of-them).
 
 One HDMI cable leaves the PC carrying both halves of the experience: the rendered
 facet stack as video, and the decoded track as LPCM audio. The receiver splits them
@@ -108,6 +115,54 @@ placed at *the playback point minus the output device's latency* — one measure
 for the whole system, trimmed once in `gatekeeper.toml`. That is the premise the whole
 `AudioFrame` design rests on, and it is only available to the process that owns the
 output device.
+
+### The trim has two halves, and the Shield changes only one of them
+
+Noted by the owner 2026-08-09, and it is the most useful thing anyone has said
+about M8's risk.
+
+**Both sources go through the same receiver to the same projector, over HDMI. Only
+the source box differs — a different input on the same Onkyo.**
+
+That matters because the trim is a *difference*, not a latency:
+
+```
+trim = audio latency after the device clock  −  display latency
+```
+
+The display half is receiver processing plus projector processing, and **it is
+entirely downstream of the input selector**. Swapping the PC for a Shield does not
+touch it. The `−90 ms` measured on this rack is dominated by that half: the BenQ
+TK800's rated input lag is 44 ms and the real figure is about double, so roughly
+−88 ms of the −90 is display. The arithmetic and the bracket agreed on that
+independently (D-028).
+
+So at M8:
+
+- **Do not throw the trim away and start from nothing.** −90 ms is the right
+  starting point, not a PC-specific number.
+- **Re-measure only because the audio half changed** — WASAPI exclusive mode at a
+  160-frame period becomes whatever Android's audio path does, and that is the
+  only term in the subtraction that moved.
+- **Expect the new value to land near −90**, and treat a large departure as
+  evidence about the Shield's audio latency rather than as a fresh calibration.
+  If it comes back at, say, −40, that is a claim that the Shield's output path
+  sits ~50 ms further behind its own clock than WASAPI does — which is a specific,
+  checkable statement rather than a mystery.
+
+Two caveats worth keeping, because neither is settled:
+
+- The receiver *can* apply different processing per input — lip-sync offsets are
+  usually per-input on Onkyo, and a listening mode is sticky per input (see
+  [LPCM over HDMI](#lpcm-over-hdmi-and-why-m7-exists)). Direct on both inputs is
+  the assumption; it has not been verified that they are configured identically.
+- 4K/HDR handling can differ by input if the two boxes negotiate different
+  formats, and the projector's processing is format-dependent. Same resolution
+  and same colour depth on both, or the display half is not actually shared.
+
+Both are checkable in the receiver's menus in a couple of minutes, and both are
+worth checking *before* re-measuring at M8 rather than after — a per-input
+lip-sync offset nobody knew about would otherwise show up as an inexplicable trim.
 
 ### Nothing is given up on fidelity
 

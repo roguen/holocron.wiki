@@ -299,6 +299,27 @@ projector, so the whole use case works end to end before any porting begins.
 the crystal format, the vault, hot reload and all of M5 carry over. `WasapiSink`,
 the GL 4.5 core window and the CMake/vcpkg build do not.
 
+**AND THE TRIM MOSTLY PORTS, which was not obvious.** Noted by the owner
+2026-08-09: both the PC and the Shield reach the same projector through the same
+receiver over HDMI, and only the input differs. The trim is a *difference* —
+`audio latency after the device clock − display latency` — and the display half is
+entirely downstream of the input selector, so changing the source box does not
+touch it. That half is also the dominant one: roughly −88 ms of the measured −90 is
+the projector and the receiver (D-028).
+
+So `-90` is the right starting point at M8 rather than a PC-specific number, and a
+re-measurement is needed only because the *audio* half moved — WASAPI exclusive at
+a 160-frame period becoming whatever Android's output path does. A large departure
+from −90 is then evidence about the Shield's audio latency, which is a checkable
+claim, rather than an unexplained fresh calibration.
+
+Two things to verify in the receiver's menus **before** re-measuring, because
+either would otherwise surface as an inexplicable trim: that both inputs are in
+Direct with no per-input lip-sync offset, and that both boxes negotiate the same
+resolution and colour depth — the projector's processing is format-dependent, so
+the display half is only shared if the format is. Detail in
+[Theater-and-Signal-Chain](Theater-and-Signal-Chain).
+
 **The ES question is the real unknown.** Crystals are `#version 450 core` GLSL
 with no precision qualifiers. GLSL ES needs both changed. Whether that is a shim
 at load time or a vault-wide edit is undecided, and it is the one thing here that
