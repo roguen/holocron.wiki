@@ -21,7 +21,7 @@ only one in progress**, at 3 of 4.
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` | — |
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☐ | **M6** · On-screen UI | **3 of 4** | — | the about panel is built (the colophon), and building it found that `THIRD-PARTY-NOTICES.md` carried no copyright notice for anything. Criterion 1 amended 2026-08-10 (**D-045**): the phone IS the control surface. **One left, and it is not a task**: legibility on the projector, which only the owner can judge. |
-| ☐ | **M7** · eISCP receiver hook | **STARTED 2026-08-10** | — | un-deprioritised by the owner the same day he closed M2. It exists because LPCM will not auto-select a listening mode the way a compressed bitstream does. |
+| ☐ | **M7** · eISCP receiver hook | **3 of 3 BUILT** | — | all three criteria met in code and verified against a loopback listener carrying the exact golden bytes. **Not ticked**: nothing has been confirmed against the receiver, which has no network cable in it. One evening and a cable away. |
 | ☐ | **M8** · Android TV | **IN SCOPE, started 2026-08-10** | — | **no longer "possible, not committed"** — the owner put it in official scope. The one that matters for the room: the theatre stops needing the PC powered on. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
@@ -363,13 +363,13 @@ screen are displays: they answer a question without accepting an answer.
 
 ---
 
-## M7 · eISCP receiver hook — ☐ STARTED 2026-08-10
+## M7 · eISCP receiver hook — ☐ 3 of 3 BUILT, awaiting the receiver
 
 **Exit criteria**
 
-- [ ] Onkyo eISCP over TCP 60128: power on, input select, listening mode
-- [ ] Isolated and disable-able; a failure here never blocks playback
-- [ ] Generalized as a run-on-start/stop facility, so a Home Assistant webhook can replace it without touching anything else
+- [x] Onkyo eISCP over TCP 60128: power on, input select, listening mode — *built 2026-08-10. Verified end to end against a loopback listener: three separate connections carrying exactly the golden bytes the unit tests pin — `!1PWR01`, `!1SLI05`, `!1LMD01`. **Not yet confirmed against the receiver**, which has no network cable in it.*
+- [x] Isolated and disable-able; a failure here never blocks playback — *everything runs on a worker thread and `observe()` only takes a lock and returns. Bounded non-blocking connect, because a receiver that is off does not refuse — it ignores, and the OS default is ~21 s. **Two ways this could have killed the player, both closed**: `MSG_NOSIGNAL` on every send, since a write to a closed peer raises SIGPIPE whose default disposition terminates — this is the first stream socket the project owns — and `catch(...)` around the worker, since an exception escaping a `std::thread` is `std::terminate`. Measured by a test that keeps calling `observe()` while the worker is stuck on an unroutable address. `--no-herald`, and empty lists are the off switch.*
+- [x] Generalized as a run-on-start/stop facility, so a Home Assistant webhook can replace it without touching anything else — *an errand is a **URI**, so replacing eISCP is an edit to a value rather than a change of shape: `on_start = ["http://.../api/webhook/holocron_start"]`. No new key, no second section, no rebuild. `http` is refused **by name** with a message saying the shape is right and only the encoder is missing, rather than being accepted and silently ignored.*
 
 **Assumes:** nothing. Deliberately last and deliberately optional — it exists
 because LPCM will not auto-select a listening mode the way a compressed bitstream

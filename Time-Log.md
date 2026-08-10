@@ -2174,3 +2174,82 @@ shared the defect their own judge caught: the first-frame envelope seed, the
 permanent NaN, and a notices file that did not contain the copyright notices the
 panel existed to display. A panel that only generates and scores would have picked
 the best of three broken answers on each occasion.
+
+### Session 11, fifth block: M7 built, M8's unknown answered
+
+| | |
+|---|---|
+| **Wall clock** | **~95 min** |
+| **Your time** | **45 min** — three interruptions: "start on M7, M8 into official scope, work on them all"; "the receiver is not plugged in, move on"; "finish M7". |
+| **Background compute** | **44.3 min** across 10 agents, ~1.32M tokens — one workflow carrying both the M7 design panel and the M8 shader audit. |
+| **Output** | **`v0.6.1`** · 478 → **492 tests** · M7 **3 of 3 built** · **D-046** · 1 bug filed |
+
+### The receiver is not on the network, and finding that out was the first work
+
+An eISCP discovery broadcast to `255.255.255.255` and to `192.168.68.255` got no
+reply, and a TCP connect sweep of **all 254 addresses** on the subnet found
+nothing listening on 60128. The owner confirmed why: no network cable.
+
+That changed the shape of the work rather than blocking it. The design had to be
+verifiable with no hardware, and it had to behave sanely when the receiver is
+simply absent — which is its normal state.
+
+### What replaced hardware verification
+
+**A loopback listener.** The player was pointed at `127.0.0.1:60128` with a real
+`[herald]` config, and what arrived was byte-identical to the hex the unit tests
+pin:
+
+```
+!1PWR01    !1SLI05    !1LMD01
+```
+
+Three separate connections, in the order the config named them. That is
+criterion 1 demonstrated as far as it can be — what remains unverified is only
+whether a TX-RZ720 *acts* on those bytes, not whether they are the right bytes.
+
+### Three things the design panel found that would each have been a bug
+
+**The rising edge fires once per TRACK.** `PlaybackSession::start()` calls
+`stop()` first, so the predicate dips at every boundary. A bare
+`playing && !was_playing` would send an input-select and a listening-mode command
+between every song, which on a receiver reads as the input flickering. The edge
+is latched over 2.5 s and the detector takes `now` as a parameter, so twelve
+consecutive boundaries firing nothing is a table rather than a test that sleeps.
+
+**SIGPIPE terminates the process by default**, and this is the **first stream
+socket the project owns** — GDM is UDP and cpp-httplib handles its own. Without
+`MSG_NOSIGNAL`, a write to a receiver that closed the connection would kill
+playback, which is precisely what criterion 2 forbids.
+
+**One connection per sequence loses commands.** A receiver waking from standby
+re-initialises its network stack, so anything written into the connection that
+carried `PWR01` is dropped. One connection per command, and the settle is a
+`wait://` errand in the config because the right number belongs to the rack.
+
+### And one Linux caught that Windows built clean
+
+`send()`'s length argument is `int` on Winsock and `size_t` on POSIX. A single
+`static_cast<int>` satisfies MSVC and trips `-Wsign-conversion` on gcc. **Third
+time this session** Linux CI has caught something the target platform did not —
+which is the whole reason it is kept despite not being a deployment target.
+
+### M8's "real unknown" turned out to have a third answer
+
+The Roadmap framed it as shim-versus-vault-wide-edit. It is neither: **desktop
+OpenGL has accepted ES shaders since GL 4.3 made `ARB_ES3_compatibility` core**,
+and this project already requires 4.5. So one source authored at
+`#version 300 es` compiles on the RX 6800 and on the Shield. D-046.
+
+Verified by hand rather than taken from the audit: 14 shaders on `#version 450
+core`, **zero** precision qualifiers anywhere, **zero** desktop-only builtins. The
+bodies were already ES-clean; nobody planned that.
+
+**The more useful half of the finding is that the shaders are not the hard part.**
+About **41 DSA call sites** — `glCreateTextures`, `glNamedFramebufferTexture`,
+`glBindTextureUnit` — have no equivalent in ES at any version. Three header lines
+against forty-one rewrites is the real ratio, and it is better to know that now.
+
+One claim in the audit was **wrong** and was caught by checking: it said the 13
+`#version` test fixtures are compiled by CI. Nothing in the suite compiles a
+shader — there is no GL context in it.

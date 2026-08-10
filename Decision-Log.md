@@ -2702,3 +2702,113 @@ single point of failure is not reliably available. See `holocron/notices.hpp`.
 
 **What M6 still owes after this**: one criterion, "legible on a projector from a
 couch", which is a judgement nobody can make from a desk.
+
+---
+
+## D-046: shaders are authored at `#version 300 es` and compiled unchanged on both platforms
+
+**Status:** **Accepted**
+**Date:** 2026-08-10 (session 11)
+**Settles:** M8's stated "real unknown" — whether GLSL ES is a load-time shim or a
+vault-wide edit. It is neither.
+
+**Decision: every shader in the tree is authored as GLSL ES 3.00 and that one
+source compiles on the RX 6800 and on the Shield.** No shim, no per-platform
+source, no `#ifdef`.
+
+**Why this option exists at all**, and it is the part that makes the Roadmap's
+question decidable rather than a choice between two bad answers: **desktop OpenGL
+has accepted ES shaders since GL 4.3 made `ARB_ES3_compatibility` core.** This
+project already requires 4.5 (issue 12) and the rack reports 4.6. So `#version 300
+es` is not a Shield dialect that has to be generated — it is a source both
+platforms accept.
+
+**The audit, verified in the tree rather than taken from the reader that produced
+it.** Every figure below was re-checked by hand:
+
+| | |
+|---|---|
+| Shaders carrying `#version 450 core` | **14** — 9 fragment, 5 vertex. 28 occurrences of the literal repo-wide. |
+| Fragment shaders declaring a float precision | **zero.** `grep 'precision '` over `crystals/`, `instruments/` and `src/render/` returns nothing. |
+| Desktop-only builtins in use | **zero.** No `textureLod`, `texelFetch`, `dFdx`, `fwidth`, `gl_FragColor`, `texture2D`, `#extension` or `GL_ARB` anywhere. |
+
+**So the shader bodies are already ES-3.0-clean.** Nobody planned that; it is why
+the port is three kinds of header line rather than a rewrite:
+
+1. the `#version` line, 14 of them;
+2. `precision highp float;` in the 9 fragment shaders — GLSL ES has **no default
+   float precision in the fragment language**, so all nine fail to compile without
+   it. The five vertex shaders need nothing, because ES predeclares it there;
+3. explicit `highp` on the 6 bare `sampler2D` uniforms, because ES separately
+   predeclares `precision lowp sampler2D;`.
+
+**`highp` IS LOAD-BEARING, NOT A DEFAULT WORTH ARGUING ABOUT.** Three hash
+functions — `drift.frag`'s `hash()`, `duel.frag`'s `hash11()` and
+`final_pass.cpp`'s grain `hash()` — depend on the low bits of a large product
+surviving `fract`. At `mediump` they collapse into repeating patterns: `drift`
+becomes a grid, `duel`'s choreography stops varying beat to beat, and the grain
+that exists specifically to dither 8-bit banding becomes a fixed pattern, which
+`final_pass.cpp` already records as worse than no grain at all.
+
+**And the sampler qualifier is the one that would have been missed.** Injecting
+only the float line makes all nine fragment shaders compile and leaves the
+compositor and the final pass sampling the `GL_RGBA16F` layers at `lowp` — range
+±2, about 8 bits. That silently throws away the entire M3 float-layer decision at
+the sampling end, and the symptom is clipped highlights on the Shield and a
+correct picture on the desk.
+
+**What was rejected.**
+
+**A load-time shim** that rewrites `#version` and injects the precision line as
+each crystal loads. It is about ten lines and it has one genuine advantage — it
+covers third-party crystals on disk that this project did not author, which
+`--vault DIR` explicitly supports. Rejected because its worst property is decisive:
+**the ES source would then be generated at runtime on a device with no desk**, so
+the ES path is only ever exercised on the Shield. Authoring at 300 es means the
+desktop build compiles the same bytes the Shield will, every day, on the machine
+where somebody is watching.
+
+It also has three sharp edges that a reviewer would have to keep re-deriving: a
+`#version` directive is only legal before any other token so the shim must
+*replace* rather than prepend; a loose search for `version` would rewrite prose —
+`duel.frag` says "the first version" repeatedly in comments; and replacing one line
+with two shifts every compile-error line number, which `CrystalWatch` reports to an
+author mid-edit, so it would need a `#line` directive to stay honest.
+
+**A vault-wide edit with a per-platform second source.** Rejected for the obvious
+reason: two sources of the same shader is the drift problem this project keeps
+removing everywhere else.
+
+**Consequences to carry.**
+
+`docs/cutting-crystals.md` publishes `#version 450 core` as the first line of every
+crystal, and that is the line third parties will copy. It changes in the same
+commit as the shaders or the vault and its documentation disagree — invisibly,
+because a 450-core crystal keeps working on the desk.
+
+`duel.frag`'s `isnan`/`isinf` guard becomes weaker: GLSL ES does not require NaN
+support and specifies `isnan` to return false where it is unsupported. The `len2 <
+1e-9` guard in `sd_segment` is arithmetic and survives; the `isnan` net may become
+a no-op. Worth a note in the file rather than a change.
+
+**AND THE SHADERS ARE NOT THE HARD PART OF M8's RENDER WORK, which is the more
+useful half of this finding.** About **41 call sites** across seven files in
+`src/render/` use Direct State Access — `glCreateTextures`, `glTextureStorage2D`,
+`glNamedFramebufferTexture`, `glBindTextureUnit` and friends — and **DSA does not
+exist in OpenGL ES at any version**. Every one becomes a bind-then-operate pair,
+and each is a place to leave the wrong object bound. Three header lines against
+forty-one rewrites is the real ratio.
+
+Three host-side capabilities also put the ES floor at **3.2** even though the
+shader language only needs 3.0: `GL_RGBA16F` as colour-renderable, `glCopyImageSubData`,
+and `glDebugMessageCallback`. The Tegra X1 exposes ES 3.2, so all three are
+available — but the float-renderable one is the load-bearing check and is worth
+confirming on the device before any other M8 render work, because the whole M3
+float-layer decision rests on it.
+
+**One claim in the analysis that was wrong, checked because it would have changed
+the plan.** It reported that the 13 `#version 450 core` strings in test fixtures
+are "compiled by the CI shader tests", so an ES port would fail CI until they were
+updated. **Nothing in the suite compiles a shader** — there is no GL context in it,
+and the fixtures are strings fed to the loader, which never touches GL. The
+fixtures can be left alone.
