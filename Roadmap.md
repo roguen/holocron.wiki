@@ -8,18 +8,19 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.5.0`. **Four milestones are finished — M5, M3, M4 and now M1 — and M2 is the
-only one still open.** M1 closed 2026-08-10; the section below is kept as the
-record of what "open" meant and how long it stayed that way.
+`v0.6.0`. **Five milestones are finished — M5, M3, M4, M1 and M2.** M1 and M2 both
+closed on 2026-08-10, M1 after ten sessions of its last two criteria sitting
+untouched and M2 by the owner authorising it once the code was done. **M6 is the
+only one in progress**, at 3 of 4.
 
 | | Milestone | State | Shipped as | What is actually left |
 |---|---|---|---|---|
 | ☑ | **M1** · Spine and audio | **DONE — 8 of 8** | `v0.5.0` | closed 2026-08-10. The two criteria that had never been picked up in ten sessions both landed: the golden-file diff for the headless analysis, and the audio callback's allocations **counted** rather than assumed. |
-| ☐ | **M2** · Crystals | **8 of 8 met, NOT ticked** | — | the last unbuilt criterion, per-uniform envelope overrides, landed 2026-08-10. Every box is now ticked, two with amendments. **The milestone is deliberately still open**: its own prose says the **visual language** is the owner's judgement and cannot be closed by anyone else, and he has not seen a crystal on the projector. One sign-off away. |
+| ☑ | **M2** · Crystals | **DONE — 8 of 8, two amended** | `v0.6.0` | the last unbuilt criterion, per-uniform envelope overrides, landed 2026-08-10. **Closed the same day by the owner**, who authorised it directly — the visual language was his judgement and nobody else's, which is why it stayed open after the code was finished. |
 | ☑ | **M3** · Compositor | **DONE** | `v0.3.0` | — |
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` | — |
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
-| ☐ | **M6** · On-screen UI | **STARTED — 2 of 4** | — | the about panel is built (the colophon), and building it found that `THIRD-PARTY-NOTICES.md` carried no copyright notice for anything. Left: legibility on the projector, which only the owner can judge, and criterion 1's "in-app" wording, which predates the cast-target pivot. |
+| ☐ | **M6** · On-screen UI | **3 of 4** | — | the about panel is built (the colophon), and building it found that `THIRD-PARTY-NOTICES.md` carried no copyright notice for anything. Criterion 1 amended 2026-08-10 (**D-045**): the phone IS the control surface. **One left, and it is not a task**: legibility on the projector, which only the owner can judge. |
 | ☐ | **M7** · eISCP receiver hook | not started | — | #126 explicitly deprioritised by the owner. |
 | ☐ | **M8** · Android TV | not started | — | possible, not committed. The one that matters for the room. |
 
@@ -77,18 +78,18 @@ than asserted.
 nor shipped: opened at runtime through its C API, so a machine without it runs one
 vault entry short. **383 tests**, green on Windows and Linux.
 
-**M2's plumbing has been done since `v0.1.13`** and three crystals and one archive
-ship. What remains is mostly the **visual language**, which is the owner's and not a
-task anyone else can close — but not *only* that: per-uniform envelope overrides
-were never built. See M2's criteria below, which were every one of them unticked
-until 2026-08-09 despite most being long since met.
+**M2** — crystals. Its plumbing had been done since `v0.1.13`, but per-uniform
+envelope overrides were never built until 2026-08-10, and the **visual language**
+was the owner's judgement rather than a task. He closed it the same day the last
+criterion landed. Its criteria were every one of them unticked until 2026-08-09
+despite most being long since met.
 
 **NOTHING FROM `v0.3.0` OR `v0.4.0` HAS BEEN SEEN ON THE PROJECTOR.** The
 compositor, archives, bloom, the lyric display and the whole of projectM were
 verified by screenshot, measurement and CI on the desk. Two milestones' worth of
 picture is waiting for one evening in the theatre.
 
-**M6 is next by elimination**, and M8 is the one that matters for the room — the
+**M6 is in progress at 3 of 4**, and M8 is the one that matters for the room — the
 Shield, so the theatre does not need the PC powered on.
 
 **Open and deferred:** #116 (PNG art needs zlib, which the FFmpeg feature list
@@ -131,7 +132,7 @@ testable in CI, gives `tests/fixtures/` a purpose, and lets the numbers be trust
 
 ---
 
-## M2 · Crystals — ☐ ALL 8 CRITERIA MET, awaiting the owner's sign-off
+## M2 · Crystals — ☑ DONE at `v0.6.0`, all 8
 
 The milestone the whole project is really for. Success is measured by friction, not
 features: **cutting a new crystal must be exactly two files dropped into the vault,
@@ -152,16 +153,26 @@ completion that was not there.
 - [x] `docs/cutting-crystals.md`, written for someone who knows GLSL and nothing about this codebase — exists, and gained the verification and performance sections on 2026-08-09
 - [x] Provenance keys reserved in the manifest schema ([#10](https://github.com/roguen/holocron/issues/10)) — `author`, `license`, `source_url`
 
-**The unbuilt feature is built; the judgement is not a task.** As of 2026-08-10 every
-box above is ticked and M2 is still deliberately open, because what is left is the
-**visual language** — the owner's call, which cannot be closed by anyone else. `pulse`
-is deliberately honest rather than pretty, and nothing should inherit from the debug
-facet, which is an instrument panel.
+**The unbuilt feature was built, and then the judgement was made.** Every box above
+was ticked on 2026-08-10 when per-uniform envelope overrides landed, and the
+milestone stayed open a few hours longer because what was left — the **visual
+language** — was the owner's call and not a task anyone else could close. **He
+authorised the closure the same day.**
 
-**This is why the envelope work shipped as `v0.5.1` and not `v0.6.0`.** The minor
-number counts milestones *completed* (Working-Agreement §4), and publishing `v0.6.0`
-would announce that M2 is finished when the person whose judgement finishes it has
-never seen a crystal on the projector. If he signs off, `v0.6.0` costs one commit.
+That gap, short as it was, is worth keeping in mind: the code being finished and
+the milestone being finished were two different events with two different people
+responsible, and collapsing them would have meant announcing M2 done on behalf of
+the person who decides it. `pulse` is deliberately honest rather than pretty, and
+nothing inherits from the debug facet, which is an instrument panel.
+
+**The envelope work shipped as `v0.5.1` and not `v0.6.0`**, because the minor number
+counts milestones *completed* (Working-Agreement §4) and publishing `v0.6.0` would
+have announced M2 finished on behalf of the person who finishes it. **He authorised
+it on 2026-08-10**, so `v0.6.0` is M2 — the fifth milestone completed.
+
+**He has still not seen a crystal on the projector**, and closing the milestone does
+not change that. The sign-off was on the visual language as a body of work, not on
+any particular frame; `duel` feedback (#127) is still open and he brings it himself.
 
 **Assumes:** M1's `AudioFrame` is real and trustworthy. A crystal authored against
 wrong numbers is worse than no crystal, because it encodes the error.
@@ -296,7 +307,7 @@ needs amending — see below.
 
 **Exit criteria**
 
-- [ ] Now playing, and control of the facet stack — **not a library browser** — *both exist as of `v0.2.2`, but **not in-app**: the now-playing card is drawn over the picture, while facet control is a phone-browser page on the Companion port (D-034). Annotated rather than ticked, because this criterion says "rendered in-app" and the control half is not.*
+- [x] Now playing, and control of the facet stack — **not a library browser** — ***AMENDED 2026-08-10, D-045: the phone IS the control surface.*** Now playing is on screen (the card, the lyric line, the colophon); **control of the facet stack is the phone's control page and that is the design, not a shortfall**. The original wording asked for in-app control of the thing criterion 3 below says is controlled from the phone, and the two could not both be satisfied — the sentence predates D-029 and D-034, which between them removed its premise. What is on screen are **displays**: they answer a question without accepting an answer, which is what lets this close with no focus model, no keymap and no HID remote.*
 - [ ] Legible on a projector from a couch: this is the actual design constraint — *the card is sized in absolute pixels for exactly this and has not been judged on the projector yet*
 - [x] Deliberately sparse; the phone remains the primary interaction path — *D-034 chose the phone deliberately over an on-screen menu, so this is now the design rather than a restraint*
 - [x] An about panel surfacing `THIRD-PARTY-NOTICES.md`, since displaying copyright notices triggers the LGPL §6 credit duty — *built 2026-08-10. The **colophon**: Holocron's own GPL-3 notice on page one, then the notices file flattened out of Markdown and paged, seven pages at 1920×1080. Summoned from the phone's control page **and** from F1, because the phone route runs through the Companion port and a licence notice with a single point of failure is not reliably available. Also `holocron --notices`, which needs no window at all and doubles as a CI check through the shipped binary.*<br><br>**Building it found that the file it displays had no copyright notice in it.** §6 names two things — "the copyright notice for the Library" and "a reference directing the user to the copy of this License" — and `THIRD-PARTY-NOTICES.md` carried only the second. `grep -ic copyright` returned 0. A panel built on it would have displayed notices while omitting the thing the clause names, which looks like compliance. Six copyright lines added verbatim from `licenses/`, and the notices are now **compiled into the binary**: an obligation met only when a file happens to sit beside the executable is not met.
@@ -328,27 +339,21 @@ is a better browser than this project would build, it is the one already in use,
 and it is where playback now starts. A second browser on the projector would be a
 worse copy of the tool sitting in the owner's hand.
 
-### Criterion 1's wording predates the cast-target pivot, and needs the owner
+### Criterion 1 was amended rather than built — D-045
 
-"Now playing, and control of the facet stack — **not a library browser**" was
-written before D-029 made this a cast target and before D-034 put control on the
-phone *deliberately*. Criterion 3 is already ticked and says so: "the phone
-remains the primary interaction path… this is now the design rather than a
-restraint."
+"Now playing, and control of the facet stack" was written before D-029 made this a
+cast target and before D-034 put control on the phone *deliberately*, and it
+contradicted criterion 3 below, which was already ticked and says the phone is the
+design rather than a restraint. **The owner settled it on 2026-08-10: the phone is
+the control surface.**
 
-So criterion 1 asks for in-app control of a thing criterion 3 says should be
-controlled from the phone, and the two cannot both be satisfied as written.
-**Three readings, and it is the owner's call which one is meant:**
+Two alternatives were rejected and are recorded in D-045 — a transient banner
+naming the crystal when it changes, which is small and attractive and answers a
+question nobody has reported having; and Option B, the focus-model UI D-034
+deferred, which nobody has asked for in the two sessions since.
 
-| | |
-|---|---|
-| **The state, on screen** | a transient banner naming the crystal when it changes, so "what is on screen" is answerable from the couch without reaching for anything. Small, and does not contradict D-034. |
-| **Amend it** | say plainly that the control surface is the phone by design, and that "in-app" was written before that was decided. This project has amended criteria four times in two sessions. |
-| **Build Option B** | the on-screen UI with a focus model and an HID remote that D-034 deferred. It is what M6 nominally describes and nobody has asked for it since. |
-
-**Nothing was built for criterion 1 in this session**, deliberately: the colophon
-is a display and needs no focus model, and inventing one to satisfy a sentence
-whose author has since changed his mind would be the wrong order of operations.
+**So M6 needs no focus model, no keymap and no HID remote.** What it puts on
+screen are displays: they answer a question without accepting an answer.
 
 **Assumes:** M5 delivers a now-playing session to describe.
 

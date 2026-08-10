@@ -2636,3 +2636,69 @@ header now says it is deliberately unused and points here.
 - **Anyone seeing the sleeve arrive late.** The palette colours the visuals; if it
   ever visibly pops in after a track starts, measure fetch, decode and extract
   separately before deciding which one to cache.
+
+---
+
+## D-045: the phone IS the control surface, and M6's first criterion says so
+
+**Status:** **Accepted**
+**Date:** 2026-08-10 (session 11)
+**Decided by:** the owner, asked directly.
+
+**Decision: M6's criterion 1 is amended. "Control of the facet stack" is
+discharged by the phone's control page, not by anything drawn on the projector.**
+The criterion previously read "Now playing, and control of the facet stack — not a
+library browser", and was annotated "**not in-app**… the control half is a
+phone-browser page". That annotation described the implementation as a shortfall.
+It is not one. It is the design.
+
+**The criterion contradicted a criterion that was already ticked.** M6's third
+reads "Deliberately sparse; the phone remains the primary interaction path", and
+carries the note that D-034 "chose the phone deliberately over an on-screen menu,
+so this is now the design rather than a restraint". Criterion 1 asked for in-app
+control of the thing criterion 3 says is controlled from the phone. Both could not
+be satisfied as written, and the wording that predates the pivot is the one that
+gives way.
+
+**What predates what.** Criterion 1 was written before D-029 (2026-08-04) made
+Holocron a cast target the owner drives from Plexamp, and before D-034
+(2026-08-09) put control on the Companion port. Between them those two decisions
+removed the premise: there is no moment at which the owner is in front of this
+program with an input device, because the input device is his phone and it is
+already in his hand for choosing the music.
+
+**What is still on screen, and is not control.** The now-playing card, the lyric
+line, and the colophon. All three are DISPLAYS: they answer a question without
+accepting an answer. That distinction is what lets M6 be finished without a focus
+model, a keymap, or an HID remote — none of which exist, and none of which anybody
+has asked for since D-034.
+
+**What was rejected.**
+
+**A transient banner naming the crystal when it changes**, so "what is on screen"
+is answerable from the couch without reaching for anything. This was the most
+attractive of the three readings and it is genuinely small. Rejected because it
+answers a question nobody has reported having: the owner picks what is playing
+from the phone, and the phone already shows which crystal is current. Building it
+now would be designing against a requirement nobody has written down, which is the
+same mistake `Key`'s own comment warns about.
+
+**Building Option B** — the on-screen UI with a focus model and an HID remote that
+D-034 deferred and M6 nominally describes. Rejected: nobody has asked for it in
+the two sessions since D-034, and it would re-open a settled decision to satisfy a
+sentence written before that decision was made.
+
+**Leaving the criterion open and unticked.** Rejected because an open criterion is
+a claim that work remains, and that claim would be false. The honest state is that
+the work was done differently from how the sentence imagined it, which is exactly
+what an amendment is for. This project has now amended criteria five times, and
+each one was a case of the code being right and the sentence being old.
+
+**F1 is not a counter-example.** The colophon opens from the keyboard as well as
+from the phone, and that is not on-screen *control* creeping back in — it is
+redundancy for a licence obligation. LGPL-2.1 §6 is discharged by that panel, the
+phone route depends on the Companion port being reachable, and a notice with a
+single point of failure is not reliably available. See `holocron/notices.hpp`.
+
+**What M6 still owes after this**: one criterion, "legible on a projector from a
+couch", which is a judgement nobody can make from a desk.

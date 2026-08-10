@@ -15,7 +15,7 @@ milestones are finished and the fifth is one sign-off away. This line read
 | | Milestone | State | Shipped as |
 |---|---|---|---|
 | ☑ | **M1** · Spine and audio | **DONE — 8 of 8**, closed 2026-08-10. The two criteria nobody had picked up in ten sessions: a golden-file diff for the headless analysis, and the audio callback's allocations **counted** rather than assumed. | `v0.5.0` |
-| ☐ | **M2** · Crystals | **ALL 8 CRITERIA MET, deliberately not ticked.** Per-uniform envelope overrides landed 2026-08-10, the last unbuilt piece. What remains is the **visual language** — the owner's call, and no crystal has been seen on the projector. One sign-off away. | — |
+| ☑ | **M2** · Crystals | **DONE — 8 of 8, two amended.** Per-uniform envelope overrides landed 2026-08-10 and the owner closed the milestone the same day. The **visual language** was his judgement, which is why it stayed open after the code was done. | `v0.6.0` |
 | ☑ | **M3** · Compositor | **DONE** | `v0.3.0` |
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` |
 | ☑ | **M5** · Plex cast target | **DONE — all six, one amended.** D-044: the art cache stays in memory, because the NAS answers a repeat sleeve in **1 ms** and already keeps on disk what this was asking Holocron to copy. | `v0.2.0` |
