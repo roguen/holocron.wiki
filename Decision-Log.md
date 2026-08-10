@@ -2540,3 +2540,99 @@ the whole reason the report said "sometimes".
 
 **What a rendered frame cannot answer**, and is therefore still open: whether the
 outline reads as an outline or as a smudge from ten feet away.
+
+---
+
+## D-044: the artwork cache stays in memory, because the NAS already answers a repeat sleeve in 1 ms
+
+**Status:** **Accepted**
+**Date:** 2026-08-10 (session 11)
+
+**Decision: do not build the on-disk artwork cache. M5's criterion is amended to
+say the cache is in memory, and the naming module that was built for the disk half
+stays in the tree, unused, against the day a measurement says otherwise.**
+
+This premise was supposed to be challenged by a design panel in session 10 and the
+agent that would have argued it failed to return. Both surviving designs scored
+lowest of all lenses on simplicity, 5/10 each, which pointed the same way and was
+not evidence. So it was measured instead.
+
+**The measurement.** Against the real library — `Garage67-NAS`, section 3, 4023
+albums with art — asking the photo transcoder for exactly what `fetch_artwork`
+asks for, 512 square, `minSize=1&upscale=1`. Twenty-five distinct albums per row,
+timed from request to last byte, with the .NET request cache explicitly set to
+`NoCacheNoStore` so nothing on this machine could answer:
+
+| | min | median | max | mean |
+|---|---|---|---|---|
+| first sight of a sleeve | 17 ms | **38 ms** | 160 ms | 44 ms |
+| the same 25 again | 1 ms | **1 ms** | 8 ms | 1 ms |
+| and a third time | 1 ms | **1 ms** | 2 ms | 1 ms |
+
+**The second row is the finding. Plex already has the disk cache.** Its photo
+transcoder stores what it has rendered, so every fetch after the first — of any
+sleeve, from any process, across a Holocron restart — costs a millisecond on the
+LAN. An on-disk cache in Holocron would be a second copy of a cache the NAS is
+already keeping one hop away, and on the case it would actually hit it saves that
+one millisecond.
+
+Two controls, because both were plausible objections:
+
+- **A fresh TLS handshake per fetch made no measurable difference** — 45 ms mean
+  against 49 ms pooled, on cold transcodes. Holocron's `https_client` opens a
+  connection per request and that is not what costs anything here.
+- **A width nothing had ever requested** (509, then 507) to force the server to
+  transcode rather than serve from its cache: 49 ms and 45 ms mean, indistinguishable
+  from a first sight at 512. So the 38 ms is the real cost of making a sleeve, and
+  the 1 ms is the real cost of having made it before.
+
+**What the cache would have bought, stated at full strength.** The in-memory cache
+holds four sleeves, so a long shuffle across many albums misses on nearly every
+track. That is the case the disk cache was for, and it is real. What it costs is
+38 ms once per album ever and 1 ms on every subsequent encounter, **on a worker
+thread that is not the render thread** — `ArtworkLoader` exists precisely so this
+never touches a frame. Two frames of a 60 Hz display, once, for a sleeve nobody is
+looking at yet.
+
+**What it would have cost.** A filesystem path with real failure modes: atomic
+`.part` writes through `MoveFileEx` because Explorer's thumbnailer and Defender open
+files in a browsable directory, a `write_failures` counter, a FIFO sweep against a
+budget, a directory scan to build the lookup index, a config key, a gitignore entry,
+and a class of bug — a truncated or corrupt JPEG on disk — that the network path
+cannot have because a short read there is an error rather than a file. Roughly
+205 MB for this library at the measured mean of 53 KB a sleeve.
+
+**Trading a documented millisecond for that is not a trade.**
+
+**What was rejected.**
+
+**Building it anyway because the criterion says so.** This project ticks criteria
+with an amendment when the amendment is honest, and the alternative is worse: a
+subsystem whose reason for existing is a sentence written before anyone measured
+the thing it was meant to fix.
+
+**Caching the palette rather than the bytes**, which is the only version with a
+real argument left — it would skip the JPEG decode and the palette extraction too,
+which the disk cache as designed would not. Rejected for now because nobody has
+measured those either, and the same discipline applies. If the sleeve is ever late
+enough to see, measure which of the three stages is late before caching any of them.
+
+**Deleting `artwork_cache.hpp`.** It is the hard half — the Windows naming rules in
+its header comment were established by writing bytes to each name on this machine
+and three results contradicted the folklore. It is tested, it is pure, and it is
+the part that would be got wrong if this is ever revisited. Same precedent as
+`facet_abi.h`, which also ships with nothing implementing it: finding a design
+problem while it is a header is cheap and finding it later is a redesign. Its
+header now says it is deliberately unused and points here.
+
+**What would reverse this.** A measurement, not an opinion:
+
+- **M8, the Shield.** Wi-Fi rather than wired, and a weaker CPU for the JPEG
+  decode. Still off the render thread, and the NAS-side 1 ms still applies — but
+  the 38 ms first sight will not be 38 ms, and that is worth re-measuring there
+  rather than assuming either way.
+- **A remote library** reached over the internet rather than the LAN, where the
+  first sight is a WAN round trip and the repeat may not be cached at all.
+- **Anyone seeing the sleeve arrive late.** The palette colours the visuals; if it
+  ever visibly pops in after a track starts, measure fetch, decode and extract
+  separately before deciding which one to cache.

@@ -1836,3 +1836,108 @@ Routed around by cherry-picking the two commits onto a fresh branch off `main`,
 then verifying the result was byte-identical to `development` and re-running the
 suite rather than assuming a clean cherry-pick was a correct one. **`development`
 still needs the reset**, and it will conflict again at the next release without it.
+
+---
+
+## 2026-08-10 — Session 11: M1 finished, and one thing decided by not building it
+
+| | |
+|---|---|
+| **Wall clock** | **~95 min**, autonomous throughout |
+| **Your time** | **0 min** — no interruption, no question, nothing waiting on a sign-off. Two items are held for the end-of-session message rather than raised as they arose, which is the batching rule working as intended. |
+| **Background compute** | **none.** No subagents and no design workflow this session; the one judgement call was settled by a measurement instead. |
+| **Output** | **`v0.5.0`** · 415 → **423 tests** · **M1 closed, 8 of 8** · **M5 closed, 6 of 6** · issue 118 closed · D-044 |
+
+### The art cache was closed by measuring it rather than building it
+
+Session 10 left this explicitly unresolved: the design agent whose job was to
+challenge the premise — is a disk cache worth building at all? — **failed to
+return**, and both surviving designs scored lowest of every lens on simplicity.
+That is a hint, not evidence. So it was measured against the real library.
+
+Twenty-five distinct albums a row, asking the photo transcoder for exactly what
+`fetch_artwork` asks for, with the .NET request cache set to `NoCacheNoStore` so
+nothing on this machine could answer:
+
+| | min | median | max | mean |
+|---|---|---|---|---|
+| first sight of a sleeve | 17 ms | **38 ms** | 160 ms | 44 ms |
+| the same 25 again | 1 ms | **1 ms** | 8 ms | 1 ms |
+| and a third time | 1 ms | **1 ms** | 2 ms | 1 ms |
+
+**Plex already has the disk cache.** Its photo transcoder stores what it has
+rendered, so every fetch after the first — of any sleeve, from any process, across
+a restart of this one — is a millisecond away on the LAN. Building one here would
+have been a second copy of that, one hop further away, saving that millisecond on
+the case it would actually hit. Two controls: a fresh TLS handshake per fetch made
+no measurable difference, and a width nothing had ever requested — forcing a real
+transcode — came back indistinguishable from a first sight at 512.
+
+Recorded as D-044, with what would reverse it: the Shield over Wi-Fi at M8, a
+library over the WAN, or anyone actually seeing the palette arrive late. The naming
+module built at `v0.4.1` stays in the tree, unused and saying so, on the same
+argument that keeps `facet_abi.h` with nothing implementing it.
+
+**M5 is six of six.** Both remaining criteria are ticked with an amendment that
+says plainly what was and was not built.
+
+### M1's last two criteria, after ten sessions
+
+Neither blocked anything, which is exactly why both sat. That is the part worth
+keeping from this session: **a criterion that protects something already working
+has no natural moment at which anyone picks it up.** Between them they were about
+an hour's work.
+
+Both changed the code they test, and in the same way. The CSV writer moved out of
+`holocron-analyze` into `holocron/frame_csv.hpp`; the audio callback's body moved
+out of an anonymous namespace in `playback_session.cpp` into
+`holocron/audio_callback.hpp`. In each case the test would otherwise have been
+checking a **second copy** of the thing it claimed to cover — a golden file
+guarding a duplicate of the harness, or an allocation count taken on a
+reimplementation of the callback. Both would have passed forever while the real
+code drifted, and both would have looked exactly like coverage.
+
+**The golden file** is 750 frames of a generated eight-second fixture: a quarter
+second of true silence, three sustained tones, a click every half second at exactly
+120 BPM, and a drop to 30% at four seconds. Two paths share it — straight into the
+stage, so a broken decoder cannot mask an analysis regression, and through a WAV
+and the decoder and the tap resampler, so a passing analysis cannot hide a decoder
+one.
+
+Three details that are decisions rather than taste:
+
+- **The array digests use a centroid, not an argmax.** An argmax is an integer
+  compared exactly, and an integer chosen by comparing floats flips when two
+  near-equal elements disagree in the last bit — which is what MSVC and gcc do. One
+  flaky column would have made the whole golden untrustworthy.
+- **The comparison has a tolerance, and that is a concession rather than a
+  preference.** Linux CI is kept precisely because the two compilers disagree; a
+  golden demanding they agree exactly would fail on every push for a reason that is
+  not a regression. It passed Linux first time at 5e-4.
+- **A third case requires the comparison to FAIL**, running the same fixture
+  through a config with `band_decay` moved 4%. A tolerance set slightly too wide
+  passes every real change through while looking like coverage, and neither of the
+  other two cases would notice, because both are supposed to pass.
+
+**The allocation count** replaces the global `operator new` — every form, including
+the aligned ones, since skipping those is the quiet way that test lies. The counter
+is `thread_local` and off by default, which is what makes the fourth case possible:
+the device thread arms it inside the callback, so Catch2 and the standard library
+are invisible. Zero across every state of the ring, under a concurrent writer, and
+**on a real device thread** through `SdlSink`.
+
+Then it was broken on purpose, which is the only thing that makes any of it a
+demonstration: a single `new int` in the callback produced 2,200 in the direct
+case, 20,000 under contention, and 50 on the device thread — one per callback.
+
+"Zero locks" is a `static_assert` rather than a measurement, and deliberately so. A
+`std::atomic` the platform cannot do in hardware takes a hidden mutex with no cue
+at the call site and no diagnostic. Asserting `is_always_lock_free` on the three
+types involved makes a platform where that is false a build failure — which is an
+M8 concern about the Shield, not a theoretical one.
+
+### The `development` divergence did not recur
+
+The merge commit that ended session 10 did its job: `main` is an ancestor of
+`development`, so this release diffed cleanly and needed no cherry-pick. It will
+keep needing that merge commit after every release until the force-push is allowed.

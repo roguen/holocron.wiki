@@ -14,18 +14,20 @@ which had been wrong for months.
 
 | | Milestone | State | Shipped as |
 |---|---|---|---|
-| ☐ | **M1** · Spine and audio | **OPEN — 6 of 8.** Two criteria never picked up: a golden-file diff for the headless analysis, and zero-allocation in the audio callback *demonstrated*. Neither blocks anything. | — |
+| ☑ | **M1** · Spine and audio | **DONE — 8 of 8**, closed 2026-08-10. The two criteria nobody had picked up in ten sessions: a golden-file diff for the headless analysis, and the audio callback's allocations **counted** rather than assumed. | `v0.5.0` |
 | ☐ | **M2** · Crystals | **OPEN — 5 of 8.** Per-uniform envelope overrides are not built; the rest is the **visual language**, which is the owner's call. | — |
 | ☑ | **M3** · Compositor | **DONE** | `v0.3.0` |
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` |
-| ☑ | **M5** · Plex cast target | **DONE, with recorded debt** — the art cache on disk and metadata-derived filenames are still open. | `v0.2.0` |
+| ☑ | **M5** · Plex cast target | **DONE — all six, one amended.** D-044: the art cache stays in memory, because the NAS answers a repeat sleeve in **1 ms** and already keeps on disk what this was asking Holocron to copy. | `v0.2.0` |
 | ☐ | **M6** · On-screen UI | not started; much of it exists as the phone control page. Next by elimination. | — |
 | ☐ | **M7** · eISCP receiver hook | not started; #126 deprioritised by the owner. | — |
 | ☐ | **M8** · Android TV | not started. The one that matters for the room. | — |
 
-**M1 is NOT complete**, and it is the oldest open milestone — worth saying plainly
-because three later ones are finished and it is easy to assume the first one must
-be. The two open criteria are in [[Roadmap]] with what each would take.
+**M1 closed on 2026-08-10** and was, until then, the oldest open milestone — three
+later ones had finished first. Its last two criteria had sat untouched for ten
+sessions because neither blocked anything, which is the whole lesson: a criterion
+that protects something already working has no natural moment at which anyone
+picks it up. [[Roadmap]] has what each took.
 
 **The minor version counts milestones FINISHED, not milestone numbers** — `v0.2.0`
 is M5, taken out of order on purpose (D-029).
@@ -50,7 +52,7 @@ is M5, taken out of order on purpose (D-029).
 | **CI** | Green on `main`. **Four required checks, including a build and test on both platforms.** Windows went from ~23 min to ~2 after #50. |
 | **Crystals** | **M2's plumbing is complete.** A crystal is `<stem>.frag` + `<stem>.toml`; the manifest binds uniforms to `AudioFrame` fields **by name**, validated at load. **Hot reload** — saving either file rebuilds it in place, a failed compile leaves the running crystal on screen, and `u_time` carries across. **The vault** — `--vault DIR` loads a directory and the arrow keys move through it, ordered by manifest name because `directory_iterator` order differs between platforms. What remains is not plumbing: the **visual language** is undecided and is the owner's call. |
 | **Config** | `gatekeeper.toml` is read for the keys the player acts on — backend, `trim_ms`, window size, vsync, GL debug, vault path. Flags beat the file, the file beats the defaults. An unrecognised key is ignored in silence; a **live** key holding a bad value is fatal, because silently falling back would discard a measured trim with no diagnostic. |
-| **Version** | **`v0.4.2` tagged.** `v0.4.0` was M4, the third milestone this project has finished. `v0.2.0` was M5 and `v0.3.0` was M3; the minor number counts milestones *finished* rather than milestone numbers, because M5 was taken out of order (D-029). Note that two-digit patch components sort *after* single digits only under version ordering, not string ordering. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
+| **Version** | **`v0.5.0` tagged.** `v0.5.0` is M1, the fourth milestone this project has finished. `v0.2.0` was M5, `v0.3.0` was M3 and `v0.4.0` was M4; the minor number counts milestones *finished* rather than milestone numbers, because M5 was taken out of order (D-029). Note that two-digit patch components sort *after* single digits only under version ordering, not string ordering. `main` is **protected**; work flows through `development`. See [[Working-Agreement]]. |
 | **projectM** | **M4 IS DONE (`v0.4.0`).** MilkDrop presets through libprojectM 4.1.7, which is **neither linked nor shipped** — opened at runtime through its C API, 39 entry points resolved by name, no header in the tree and no vcpkg dependency (D-039). A machine without it runs one vault entry short, and that path is exercised on every CI run. projectM is a vault entry the arrow keys reach and a layer source an archive can name beside a crystal. It renders into the back buffer and is blitted into its layer, because `projectm_opengl_render_frame` binds framebuffer 0 itself (D-040) — **0.19 ms at 4K**. Audio comes from `AudioFrame::waveform` rather than a second PCM tap, so it shares the clock with every crystal (D-041). |
 | **Compositor** | **M3 IS DONE (`v0.3.0`).** All seven exit criteria, every figure measured on the rack. `GL_RGBA16F` layers owned by the `Compositor` rather than the facets (D-036), **0.06 ms per frame at 4K**. Seven blend modes. **Archives** — a saved facet stack with opacity bindable to an `AudioFrame` field. Crossfade on switch and auto-advance on the track. `[render] scale` decouples internal resolution (`duel` at 4K: 3.72 → 1.89 → 1.08 ms). A final pass with grain, vignette, safe-area mask and **bloom**, which is what the float layers were chosen for and costs 70 µs. |
 | **Plex** | **Casting works end to end.** Pick an album in Plexamp, cast it, and it plays — bit-perfect, auto-advancing through the queue, with pause, skip both ways, `skipTo`, seeking, a live progress bar, and the visuals coloured from the album art. Four things are needed to appear in a cast list and GDM is only the first (D-031). |

@@ -8,45 +8,56 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.4.0`. **Three milestones are finished — M5, M3 and M4 — and M1 is NOT one of
-them.** That was previously unclear on this page and wrong on [[Home]], which still
-opened with "Pre-M1, nothing runs".
+`v0.5.0`. **Four milestones are finished — M5, M3, M4 and now M1 — and M2 is the
+only one still open.** M1 closed 2026-08-10; the section below is kept as the
+record of what "open" meant and how long it stayed that way.
 
 | | Milestone | State | Shipped as | What is actually left |
 |---|---|---|---|---|
-| ☐ | **M1** · Spine and audio | **OPEN — 6 of 8** | — | a golden-file diff for the headless analysis, and zero-allocation in the audio callback *demonstrated* rather than assumed. Both small, both real. |
+| ☑ | **M1** · Spine and audio | **DONE — 8 of 8** | `v0.5.0` | closed 2026-08-10. The two criteria that had never been picked up in ten sessions both landed: the golden-file diff for the headless analysis, and the audio callback's allocations **counted** rather than assumed. |
 | ☐ | **M2** · Crystals | **OPEN — 5 of 8** | — | per-uniform envelope overrides are **not built at all**; two criteria need amendments; and the **visual language** is the owner's judgement rather than a task. |
 | ☑ | **M3** · Compositor | **DONE** | `v0.3.0` | — |
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` | — |
-| ☑ | **M5** · Plex cast target | **DONE, with recorded debt** | `v0.2.0` | every behaviour is confirmed on the rack. Two criteria are open: the art cache on disk, and metadata-derived filenames sanitised for Windows. Both in progress. |
+| ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☐ | **M6** · On-screen UI | not started | — | much of it exists already as the phone control page. Next by elimination. |
 | ☐ | **M7** · eISCP receiver hook | not started | — | #126 explicitly deprioritised by the owner. |
 | ☐ | **M8** · Android TV | not started | — | possible, not committed. The one that matters for the room. |
 
-### Is M1 complete? No — and it is the oldest open milestone
+### M1 was the oldest open milestone, and it closed on 2026-08-10
 
-Six of its eight exit criteria are met and have been for a long time; the two that
-are not have simply never been picked up, because everything they would protect
-already works:
+Six of its eight exit criteria had been met for a long time. The other two had
+simply never been picked up — for ten sessions — because everything they would
+protect already worked:
 
 - **Headless analysis diffable against a golden file.** `holocron-analyze --csv`
-  exists and is the harness the criterion asks for — what is missing is a committed
-  golden file and a test that diffs against it. So the analysis is *checkable* by
-  hand today and not *checked* by CI.
+  existed and was the harness the criterion asked for; what was missing was a
+  committed golden file and a test that diffs against it. The analysis was
+  *checkable* by hand and not *checked* by CI.
 - **Zero allocation and zero locks in the audio callback, demonstrated not
-  assumed.** The callback is written to that rule and `PcmRing` exists precisely to
-  keep it, but nothing proves it. "Demonstrated not assumed" is the whole point of
-  the criterion and it is the half that is missing.
+  assumed.** The callback was written to that rule and `PcmRing` exists precisely
+  to keep it, but nothing proved it. "Demonstrated not assumed" was the whole point
+  of the criterion and it was the half that was missing.
 
-Neither blocks anything. Both are the kind of thing that stays open forever unless
-it is written down as open, which is why it now is.
+Neither blocked anything, which is exactly why both sat. **That is the lesson worth
+keeping from M1, not the code:** a criterion that protects something already
+working has no natural moment at which anyone picks it up, and stays open forever
+unless it is written down as open and then deliberately closed. Both turned out to
+be a session's work between them.
+
+Both also changed the code they test, and in the same way. The CSV writer moved out
+of the harness and the callback body moved out of `playback_session.cpp`, because
+in each case the test would otherwise have been checking a **second copy** of the
+thing it claimed to cover — and a golden file that guards a copy of the harness, or
+an allocation count taken on a reimplementation of the callback, demonstrates
+nothing while looking exactly like coverage.
 
 ### The old per-milestone version arrows are not predictions
 
 Each heading below carries an arrow like `→ v0.6.0` from when this page assumed
 in-order completion. **The minor number counts milestones FINISHED, not milestone
 numbers** — `v0.2.0` was M5, taken out of order on purpose (D-029); `v0.3.0` was
-M3; `v0.4.0` was M4. Read the table above for status and the arrows as history.
+M3; `v0.4.0` was M4; `v0.5.0` is M1, the fourth finished. Read the table above for
+status and the arrows as history.
 See [[Working-Agreement]] §4.
 
 ---
@@ -91,7 +102,7 @@ controller's device list is scoped to the *account*, not the LAN.
 
 ---
 
-## M1 · Spine and audio — ☐ OPEN, 6 of 8
+## M1 · Spine and audio — ☑ DONE at `v0.5.0`, all 8
 
 The largest milestone by far, and the one most likely to sprawl. As written it is
 **six subsystems with a circular dependency**: the debug facet is what proves the
@@ -110,10 +121,10 @@ testable in CI, gives `tests/fixtures/` a purpose, and lets the numbers be trust
 - [x] `--file path.flac` plays a local file end to end, bit-perfect at its native rate where the endpoint accepts it — see the §2 platform qualifier and [#32](https://github.com/roguen/holocron/issues/32)
 - [x] The `--file` path is permanent, not scaffolding — it is how every future crystal gets cut
 - [x] `AudioFrame` is fully populated; no field is a stub
-- [ ] Analysis runs headless against a fixture and produces output diffable against a golden file
+- [x] Analysis runs headless against a fixture and produces output diffable against a golden file — *`tests/fixtures/analysis-golden.csv`, 750 frames of a generated 8-second fixture. The CSV writer lives in `holocron/frame_csv.hpp` so the golden guards **`holocron-analyze`'s own output** rather than a second copy of it that could drift. Two paths share one golden: straight into the stage, so a broken decoder cannot mask an analysis regression, and through a WAV + `Decoder` + `Resampler`, so a passing analysis cannot hide a decoder one. Compared with a 5e-4 relative tolerance because MSVC and gcc disagree in the last bit — and a third case moves `band_decay` 4% and **requires the comparison to reject it**, so a tolerance widened past usefulness goes red*
 - [x] Measured output latency, and a working manual trim in `gatekeeper.toml` -- *-90 ms, bracketed on the rack (D-028)*
 - [x] The debug facet draws every field: FFT bars, waveform, onset flashes, numeric readout
-- [ ] Zero allocation and zero locks in the audio callback, demonstrated not assumed
+- [x] Zero allocation and zero locks in the audio callback, demonstrated not assumed — *`tests/test_audio_callback.cpp` **replaces the global `operator new`**, every form including the aligned ones, with a `thread_local` counter. Zero across every state of the ring, under a concurrent writer, and **on a real device thread** through `SdlSink`. Confirmed to fail on a single `new int` added to the callback. The callback body moved to `holocron/audio_callback.hpp` first, because a test that reimplements the callback demonstrates nothing. Zero locks is `static_assert`ed as `is_always_lock_free`, since a `std::atomic` that is not takes a hidden mutex with no diagnostic*
 - [x] At least two `AudioSink` implementations exist, to prove the interface is not WASAPI-shaped
 
 **Assumes:** nothing. This is the foundation.
@@ -244,9 +255,9 @@ the prior art's account of it.
 - [x] Holocron appears as a cast target **in Plexamp on the phone** and plays what is sent to it -- *confirmed, and as of 2026-08-08 **audible on the rack from a real cast**, bit-perfect, with pause and both skip directions working from the phone*
 - [x] GDM discovery over UDP, plus the local HTTP server for playback and timeline subscription — *discovery and the endpoint surface are done; every playback command is now acted on except `seekTo`*
 - [x] Streams and decodes lossless without transcoding -- *FFmpeg opens the Plex URL directly over HTTPS; verified end to end on a 364-second track*
-- [ ] Metadata and album art fetched and cached; cache path configurable and gitignored — *fetched and decoded 2026-08-08; **NOT cached**, so every track re-fetches its sleeve. Metadata is title/artist/album only — genre and year are not on a Plex `Track` element and would cost a second request per track*
+- [x] Metadata and album art fetched and cached; cache path configurable and gitignored — ***AMENDED, D-044: the cache is in memory and there is no cache path.*** Four sleeves, which collapses an album to one fetch. Measured 2026-08-10 against the real library: a sleeve the NAS has rendered before comes back in **1 ms**, because the Plex photo transcoder already keeps on disk exactly what this criterion was asking Holocron to keep a second copy of. First sight is 38 ms median, on a worker thread that never touches a frame. Metadata is title, artist, album, genre and year*
 - [x] Palette extraction fills `TrackContext` — five swatches, primary and accent — *D-032. Linear RGB, weighted so "dominant" is not "most common", accent chosen for contrast rather than by rank. **Not yet seen against a real sleeve on the rack.***
-- [ ] Filenames derived from track metadata are sanitized for Windows before they ever hit disk — *nothing derived from metadata touches disk yet; blocked behind the cache above*
+- [x] Filenames derived from track metadata are sanitized for Windows before they ever hit disk — *`artwork_cache.hpp`, shipped `v0.4.1`. The Windows naming rules in its header were established by writing bytes to each name on the rack, and three results contradicted the folklore. **Deliberately unused**, since D-044 means nothing derived from metadata hits disk — kept for the same reason `facet_abi.h` is kept with nothing implementing it*
 
 **Only `seekTo` is left of the transport surface**, and it is deliberately not
 advertised in `controllable`: `Decoder` has no seek (#108), and a scrub bar that
