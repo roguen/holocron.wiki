@@ -33,7 +33,6 @@ is M5, taken out of order on purpose (D-029).
 | | |
 |---|---|
 | **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-decisions-taken-at-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
-| **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-decisions-taken-at-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
 | **Target** | **Windows 10 Pro**, x86-64, Radeon RX 6800, in the theater rack. See D-022. Linux is CI only. |
 | **Build system** | **CMake + Ninja + MSVC, vcpkg manifest mode** (D-023). `cmake --preset windows`. |
 | **Analysis** | **Complete.** Every `AudioFrame` field is populated and tested — spectrum, bands, levels, stereo, spectral descriptors, rhythm, loudness. Tempo no longer locks onto an octave of the true value, and `bpm_confidence` is now scaled by how much evidence supports it (#46). |
