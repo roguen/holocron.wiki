@@ -20,8 +20,8 @@ read "Pre-M1. Nothing runs." until 2026-08-09, which had been wrong for months.
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` |
 | ☑ | **M5** · Plex cast target | **DONE — all six, one amended.** D-044: the art cache stays in memory, because the NAS answers a repeat sleeve in **1 ms** and already keeps on disk what this was asking Holocron to copy. | `v0.2.0` |
 | ☐ | **M6** · On-screen UI | **STARTED — 2 of 4.** The about panel (the colophon) is built, and building it found the notices file carried no copyright notice for anything. | — |
-| ☐ | **M7** · eISCP receiver hook | not started; #126 deprioritised by the owner. | — |
-| ☐ | **M8** · Android TV | not started. The one that matters for the room. | — |
+| ☐ | **M7** · eISCP receiver hook | **started 2026-08-10**, un-deprioritised by the owner. LPCM will not auto-select a listening mode the way a compressed bitstream does. | — |
+| ☐ | **M8** · Android TV | **in official scope from 2026-08-10** — no longer "possible, not committed". The one that matters for the room. | — |
 
 **M1 closed on 2026-08-10** and was, until then, the oldest open milestone — three
 later ones had finished first. Its last two criteria had sat untouched for ten

@@ -21,8 +21,8 @@ only one in progress**, at 3 of 4.
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` | — |
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☐ | **M6** · On-screen UI | **3 of 4** | — | the about panel is built (the colophon), and building it found that `THIRD-PARTY-NOTICES.md` carried no copyright notice for anything. Criterion 1 amended 2026-08-10 (**D-045**): the phone IS the control surface. **One left, and it is not a task**: legibility on the projector, which only the owner can judge. |
-| ☐ | **M7** · eISCP receiver hook | not started | — | #126 explicitly deprioritised by the owner. |
-| ☐ | **M8** · Android TV | not started | — | possible, not committed. The one that matters for the room. |
+| ☐ | **M7** · eISCP receiver hook | **STARTED 2026-08-10** | — | un-deprioritised by the owner the same day he closed M2. It exists because LPCM will not auto-select a listening mode the way a compressed bitstream does. |
+| ☐ | **M8** · Android TV | **IN SCOPE, started 2026-08-10** | — | **no longer "possible, not committed"** — the owner put it in official scope. The one that matters for the room: the theatre stops needing the PC powered on. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
 
@@ -89,13 +89,17 @@ compositor, archives, bloom, the lyric display and the whole of projectM were
 verified by screenshot, measurement and CI on the desk. Two milestones' worth of
 picture is waiting for one evening in the theatre.
 
-**M6 is in progress at 3 of 4**, and M8 is the one that matters for the room — the
+**M6 is at 3 of 4. M7 and M8 both started on 2026-08-10**, when the owner
+un-deprioritised the receiver hook and moved Android TV from "possible, not
+committed" into official scope. M8 is the one that matters for the room — the
 Shield, so the theatre does not need the PC powered on.
 
-**Open and deferred:** #116 (PNG art needs zlib, which the FFmpeg feature list
-excludes — moot while Plex serves JPEG), #126 (phone volume to the Onkyo over
-eISCP, explicitly deprioritised), #127 (`duel`'s combos and bar structure), #153
-(Plex serves a lyric body sometimes and 404s the same stream other times).
+**Open:** #116 (PNG art needs zlib, which the FFmpeg feature list excludes — moot
+while Plex serves JPEG), #126 (phone volume to the Onkyo over eISCP — **no longer
+deprioritised**, it is M7's territory), #127 (`duel`'s combos and bar structure,
+which the owner brings himself), #198 (`FrameHistory` detects a lapped read and
+both call sites discard the answer), #199 (an archive layer's opacity cannot
+smooth its binding although a crystal uniform now can).
 
 **The hard-won finding of M5**, recorded as D-031: appearing in a cast list takes
 four things and GDM is only the first. Plex Web cannot do multicast at all, so a
@@ -359,7 +363,7 @@ screen are displays: they answer a question without accepting an answer.
 
 ---
 
-## M7 · eISCP receiver hook — ☐ not started
+## M7 · eISCP receiver hook — ☐ STARTED 2026-08-10
 
 **Exit criteria**
 
@@ -373,10 +377,11 @@ does. See [[Theater-and-Signal-Chain]].
 
 ---
 
-## M8 · Android TV — ☐ not started
+## M8 · Android TV — ☐ IN SCOPE, started 2026-08-10
 
-**Possible, not committed.** Holocron on the **NVIDIA Shield Android TV Pro**, so
-the theater does not need the PC powered on.
+**Committed.** The owner moved this from "possible, not committed" into official
+scope on 2026-08-10. Holocron on the **NVIDIA Shield Android TV Pro**, so the
+theater does not need the PC powered on.
 
 **Exit criteria**
 
