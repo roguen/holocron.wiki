@@ -1661,3 +1661,135 @@ Merging a PR with `--delete-branch` **closes any PR based on that branch**, and 
 closed PR cannot be reopened or retargeted once its base is gone. It happened
 twice in the same stack. Retarget the child to `development` *before* merging the
 parent, or do not pass `--delete-branch` until the stack is drained.
+
+---
+
+## 2026-08-09 — Session 10: the owner drove the visuals
+
+| | |
+|---|---|
+| **Wall clock** | **~210 min** (17:25 → 20:55) |
+| **Your time** | **105 min** — 7 interruptions × 15, and **every one was you volunteering something rather than answering a question.** No question was put to you all session and nothing waited on a sign-off. |
+| **Background compute** | **54.3 min** across 14 agents, ~1.60M tokens — one design workflow: four parallel readers, then three designs judged on three lenses each. |
+| **Output** | **`v0.4.1`** · **6 PRs merged** · 383 → **409 tests** · 1 bug closed, 1 opened, 2 wiki corrections |
+
+### What you raised, in order
+
+| | |
+|---|---|
+| 1 | `duel`: lose the necks, stop blocking blows that were never thrown, add feet, thicken the lines, move around the screen, take a lot from real martial arts and wrestling |
+| 2 | the rear knees bend the wrong way |
+| 3 | slow the strikes down, still landing on the beat |
+| 4 | the bodies are stiff, and should bend when they fall |
+| 5 | move on to the next objective |
+| 6 | lyrics and overlays sometimes blend into the background and cannot be read |
+| 7 | both this PC and the Shield reach the same projector through the same receiver |
+
+Items 2, 4 and 7 each found something the code or the wiki had wrong. Item 6 is now
+issue 179, with the cause identified rather than only the symptom.
+
+### Two of your observations were diagnoses, not reports
+
+**"The rear knees bend the wrong way."** They did. The knee is offset off the line
+from hip to foot and that offset IS which way the joint bends; the front foot is
+ahead of the hip so positive reads as forward, and the rear leg had been reasoned
+from the *foot* instead of from the body. A bird leg, in two places.
+
+**"Slow the strikes down."** They were not slow, they were *discontinuous*. The
+wind-up stopped at 0.55 commitment and the striker commitment at the beat is 1.0,
+so the last and fastest 45 percent of every strike happened in the single frame at
+the beat boundary. The limb teleported the rest of the way — the part worth
+watching did not exist as motion at all. Winding up to a full 1.0 fixed the speed
+and a latent discontinuity together, and bought the time for a defender to start
+reacting *before* the impact rather than after it.
+
+**And "both boxes share the receiver and the projector"** is the most useful thing
+anyone has said about M8 risk. The trim is a difference — audio latency after the
+device clock minus display latency — and the display half is entirely downstream of
+the input selector, so it does not change. It is also the dominant half: roughly
+−88 ms of the measured −90. So `-90` is the starting point at M8 rather than a
+PC-specific number, and a re-measurement is needed only because the audio half
+moved.
+
+### Half the duel work was verification, and two techniques were new
+
+**A temporary contact sheet.** Twenty-six poses cannot be judged by watching a fight
+go past: the choreography picks them from a hash, so half will not appear for a
+minute and there is no way to ask for a particular one. A grid of every move at full
+commitment, with a ring on its contact point, found three kicks that were the same
+drawing, a vertical uppercut, and two figures falling over. All three fixed within
+ten minutes of being *seen*.
+
+**Forcing the case instead of waiting for it.** The blocking fix could not be
+verified by watching, because a knockdown is one beat in twelve. Pinning one fighter
+permanently down and checking the other never blocks took one edit and one render,
+and it is the only evidence that your actual complaint was fixed.
+
+**One probe defeated itself and cost twenty minutes.** Forcing every beat to be a
+throw made every beat seed a knockdown, so no beat ever had the clear run the throw
+gate requires — no throw was performed, and the screenshot showed two fighters doing
+nothing, which reads exactly like the feature being broken.
+
+**And the first sampled strip was aliased.** Eleven frames between shots against a
+beat of about twenty-two put every screenshot on one of two phases, and a crystal
+idle for an eighth of each beat looked idle for two thirds of it. A page of
+screenshots that agreed with each other and with nothing real.
+
+### Three measurements that reversed a decision
+
+**Caching hashes in an array made the shader SLOWER** — 8.36 ms to 11.71 at 4K —
+because an array indexed by a non-constant cannot stay in registers and goes to
+scratch memory. Six named scalars gave 6.18. On a GPU, recomputation is frequently
+cheaper than remembering.
+
+**The stage offset cost 2.50 ms a frame**, a third of the whole crystal, asking
+whether each of five recent beats ended in a knockdown at eight hashes a question.
+
+**A two-point slope is not enough.** One 500-frame reading came back at 13.4 s where
+the same run had taken 4.1 s minutes earlier. Three points, and the ones that
+disagree tell you to run it again. `duel` ended at **8.10 ms at 4K against 3.90**
+before the rework — 2.1×, for a crystal that now does vastly more.
+
+### Two claims in the project own documents were false
+
+**Genre and year were free all along.** The M5 criterion and three code comments said
+they "are not on a Plex Track element and would cost a second request per track".
+The first half is true; the second was never true in this build. `start()` probes the
+source it is about to play, so FFmpeg has already read the container tags, and it
+fills any field Plex left empty — which for genre and year is always. They arrived at
+the player already populated, and `begin_track` cleared them, citing the comment. The
+fix is two assignments. The local-file path had been doing it right since issue 133,
+which is why nobody noticed: the case that worked was the case being tested at this
+desk.
+
+**M1 is not complete, and nothing said so.** Six of eight criteria; the two open ones
+have simply never been picked up because everything they would protect already works.
+Worth stating plainly because three *later* milestones are finished, which makes it
+natural to assume the first must be. M2 was wrong in the other direction — every box
+unticked, five of them long since true.
+
+### The Windows filename hazards were measured, not recalled
+
+By writing bytes to each name on this machine. Three results are not what the
+folklore says: `AUX. Volume 1.jpg` is **refused** (the device test applies to the stem
+before the first dot, which is the case a "we only produce safe stems" argument gets
+wrong); `Album.` and `Album ` are **accepted and silently renamed** to `Album`, which
+for a cache is worse than a refusal because the write succeeds and the lookup then
+misses forever with nothing reporting anything; and `COM0.jpg` was **accepted**
+although Microsoft documents COM0 as reserved.
+
+The sanitiser step order is the whole correctness argument, and the reserved-name
+check is only right last — truncation can manufacture a device name (`NULLIFY` cut to
+three bytes) and so can trimming (`NUL ` trimmed). That is demonstrated rather than
+asserted: moving the check to where it reads most naturally makes test 402 fail. A
+test that cannot fail proves nothing, so it was broken on purpose once to watch it
+catch this.
+
+### One process note worth keeping
+
+The cache design came from a three-way panel, and **the design meant to challenge the
+premise — is a disk cache worth building at all, when the in-memory one already kills
+most fetches? — failed to return.** Both surviving designs scored lowest on the
+simplicity lens, 5/10 each. So only the *naming* half was built, and the scope
+decision behind the filesystem half is on the record as under-tested. That argument
+should be had before the rest lands.
