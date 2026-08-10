@@ -19,7 +19,7 @@ record of what "open" meant and how long it stayed that way.
 | ☑ | **M3** · Compositor | **DONE** | `v0.3.0` | — |
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` | — |
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
-| ☐ | **M6** · On-screen UI | not started | — | much of it exists already as the phone control page. Next by elimination. |
+| ☐ | **M6** · On-screen UI | **STARTED — 2 of 4** | — | the about panel is built (the colophon), and building it found that `THIRD-PARTY-NOTICES.md` carried no copyright notice for anything. Left: legibility on the projector, which only the owner can judge, and criterion 1's "in-app" wording, which predates the cast-target pivot. |
 | ☐ | **M7** · eISCP receiver hook | not started | — | #126 explicitly deprioritised by the owner. |
 | ☐ | **M8** · Android TV | not started | — | possible, not committed. The one that matters for the room. |
 
@@ -287,14 +287,19 @@ the fallback ramp when a track has no art.
 
 ---
 
-## M6 · On-screen UI — ☐ not started
+## M6 · On-screen UI — ☐ STARTED, 2 of 4
+
+Started 2026-08-10 with the criterion that is a legal obligation rather than a
+feature: the about panel. What is left is one criterion the owner has to judge on
+the projector, and one whose wording predates the cast-target pivot and probably
+needs amending — see below.
 
 **Exit criteria**
 
 - [ ] Now playing, and control of the facet stack — **not a library browser** — *both exist as of `v0.2.2`, but **not in-app**: the now-playing card is drawn over the picture, while facet control is a phone-browser page on the Companion port (D-034). Annotated rather than ticked, because this criterion says "rendered in-app" and the control half is not.*
 - [ ] Legible on a projector from a couch: this is the actual design constraint — *the card is sized in absolute pixels for exactly this and has not been judged on the projector yet*
 - [x] Deliberately sparse; the phone remains the primary interaction path — *D-034 chose the phone deliberately over an on-screen menu, so this is now the design rather than a restraint*
-- [ ] An about panel surfacing `THIRD-PARTY-NOTICES.md`, since displaying copyright notices triggers the LGPL §6 credit duty
+- [x] An about panel surfacing `THIRD-PARTY-NOTICES.md`, since displaying copyright notices triggers the LGPL §6 credit duty — *built 2026-08-10. The **colophon**: Holocron's own GPL-3 notice on page one, then the notices file flattened out of Markdown and paged, seven pages at 1920×1080. Summoned from the phone's control page **and** from F1, because the phone route runs through the Companion port and a licence notice with a single point of failure is not reliably available. Also `holocron --notices`, which needs no window at all and doubles as a CI check through the shipped binary.*<br><br>**Building it found that the file it displays had no copyright notice in it.** §6 names two things — "the copyright notice for the Library" and "a reference directing the user to the copy of this License" — and `THIRD-PARTY-NOTICES.md` carried only the second. `grep -ic copyright` returned 0. A panel built on it would have displayed notices while omitting the thing the clause names, which looks like compliance. Six copyright lines added verbatim from `licenses/`, and the notices are now **compiled into the binary**: an obligation met only when a file happens to sit beside the executable is not met.
 
 **Text rendering is no longer a blocker for any of this** (D-035). It uses the
 platform rasterizer behind `_WIN32` rather than a font dependency — the same trade
@@ -322,6 +327,28 @@ read "artists, albums, playlists, navigable by keyboard or HID remote". Plexamp
 is a better browser than this project would build, it is the one already in use,
 and it is where playback now starts. A second browser on the projector would be a
 worse copy of the tool sitting in the owner's hand.
+
+### Criterion 1's wording predates the cast-target pivot, and needs the owner
+
+"Now playing, and control of the facet stack — **not a library browser**" was
+written before D-029 made this a cast target and before D-034 put control on the
+phone *deliberately*. Criterion 3 is already ticked and says so: "the phone
+remains the primary interaction path… this is now the design rather than a
+restraint."
+
+So criterion 1 asks for in-app control of a thing criterion 3 says should be
+controlled from the phone, and the two cannot both be satisfied as written.
+**Three readings, and it is the owner's call which one is meant:**
+
+| | |
+|---|---|
+| **The state, on screen** | a transient banner naming the crystal when it changes, so "what is on screen" is answerable from the couch without reaching for anything. Small, and does not contradict D-034. |
+| **Amend it** | say plainly that the control surface is the phone by design, and that "in-app" was written before that was decided. This project has amended criteria four times in two sessions. |
+| **Build Option B** | the on-screen UI with a focus model and an HID remote that D-034 deferred. It is what M6 nominally describes and nobody has asked for it since. |
+
+**Nothing was built for criterion 1 in this session**, deliberately: the colophon
+is a display and needs no focus model, and inventing one to satisfy a sentence
+whose author has since changed his mind would be the wrong order of operations.
 
 **Assumes:** M5 delivers a now-playing session to describe.
 

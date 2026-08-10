@@ -19,7 +19,7 @@ milestones are finished and the fifth is one sign-off away. This line read
 | ☑ | **M3** · Compositor | **DONE** | `v0.3.0` |
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` |
 | ☑ | **M5** · Plex cast target | **DONE — all six, one amended.** D-044: the art cache stays in memory, because the NAS answers a repeat sleeve in **1 ms** and already keeps on disk what this was asking Holocron to copy. | `v0.2.0` |
-| ☐ | **M6** · On-screen UI | not started; much of it exists as the phone control page. Next by elimination. | — |
+| ☐ | **M6** · On-screen UI | **STARTED — 2 of 4.** The about panel (the colophon) is built, and building it found the notices file carried no copyright notice for anything. | — |
 | ☐ | **M7** · eISCP receiver hook | not started; #126 deprioritised by the owner. | — |
 | ☐ | **M8** · Android TV | not started. The one that matters for the room. | — |
 
@@ -44,7 +44,7 @@ is M5, taken out of order on purpose (D-029).
 | **PCM handoff** | `PcmRing` — lock-free SPSC ring from the decode thread to the audio callback. Lossless and ordered, which is the *opposite* of `TripleBuffer`'s job: a dropped buffer there is a skipped frame, here it is a click. |
 | **Sink** | `WasapiSink` — **exclusive mode verified bit-perfect on the rack**: 160 frames per period (~3.6 ms), zero dropouts, a real `IAudioClock`. Shared mode as fallback. `SdlSink` behind it, exercised headless on both CI platforms through SDL's dummy driver. The backend is chosen **at runtime through the interface**, which is the first time the abstraction from #1 has been used rather than justified. |
 | **Render** | `Window` — OpenGL **4.5 core** with `KHR_debug` — and `DebugFacet`, drawing every `AudioFrame` field as bars and markers. |
-| **Tests** | **448 cases, green on Windows and Linux.** Catch2 v3 + CTest. *(This row said 173 until 2026-08-10, which had been stale for six releases.)* |
+| **Tests** | **463 cases, green on Windows and Linux.** Catch2 v3 + CTest. *(This row said 173 until 2026-08-10, which had been stale for six releases.)* |
 | **Licensing** | [THIRD-PARTY-NOTICES.md](https://github.com/roguen/holocron/blob/main/THIRD-PARTY-NOTICES.md) records every linked library, its licence, and **how it is linked** — FFmpeg, SDL3 and libebur128 ship as DLLs on Windows, which is what satisfies the LGPL relinking obligation. Copyright is held by Roguen Keller personally (D-025). |
 | **Runtime** | `holocron` — **it plays audio and it draws.** Verified on the rack: GL 4.5 core on the RX 6800, WASAPI exclusive at 160 frames per period, bit-perfect, zero silence padded across a real track. `holocron-analyze` remains the offline harness. |
 | **Sync** | **`--trim-ms` measures −90 on the rack** (bracketed: −92.5 ± 42 ms), negative because the BenQ TK800 is slower than the audio path. A **difference, not a latency** (`trim = audio latency after the device clock − display latency`), so it belongs to the whole rack. Procedure in `docs/calibrating-sync.md`; **five instruments were wrong before this one** — see [[Decision-Log]] D-028. |
