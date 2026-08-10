@@ -1793,3 +1793,46 @@ most fetches? — failed to return.** Both surviving designs scored lowest on th
 simplicity lens, 5/10 each. So only the *naming* half was built, and the scope
 decision behind the filesystem half is on the record as under-tested. That argument
 should be had before the rest lands.
+
+### Session 10, addendum: issue 179 and `v0.4.2`
+
+| | |
+|---|---|
+| **Your time** | **15 min** — one more interruption, "fix 179 next". Eight for the session, 120 minutes. |
+| **Output** | **`v0.4.2` tagged** · 2 PRs merged · 409 → **415 tests** · issue 179 closed · D-043 |
+
+**The fix, and the correction that came with it.** The issue as filed said the
+now-playing card had no scrim. It has one. What it does not have is a scrim that
+reaches the text: the gradient's alpha falls off as `pow(v_uv.y, 1.6)`, so at 4K
+the **title** sits where the darkening has faded to about 0.07, while the
+**artist** line — a safe grey — sits at the bottom where it is strongest. The
+protection and the risk were the wrong way round, which is a much better
+explanation of "sometimes" than a missing scrim would have been.
+
+**A bigger scrim cannot fix it**, and that is the part worth keeping. Behind 0.42
+of black a blown-out crystal still leaves 0.58 luminance and no coloured ink beats
+that. So: a luminance floor on the ink, and an outline on the text. `duel.frag`
+already had half of the first — its `brighten()` — and half is not enough, because
+**brightness is not luminance**: a brightened pure blue is still 0.072.
+
+**And the asymmetry that explains the report.** With the old dark ink the title was
+*more* legible where it crossed a white fighter's leg than against the black
+background, because dark-on-white has contrast. It was never uniformly broken,
+which is exactly why it read as intermittent.
+
+### A process failure, and it was predicted in the previous entry
+
+**`development` no longer merges into `main`.** `main` carries each release as one
+squash commit while `development` keeps the originals, so git sees the same changes
+twice and the PR came back CONFLICTING with no checks run.
+
+This is the divergence the landing procedure exists to prevent — it calls for
+`development` to be reset onto `main` and force-pushed after every release, and
+that step was **blocked by a permission guard** at `v0.4.1`. The previous entry
+recorded it as not mattering because the trees were identical. That was wrong: it
+did not matter for the *content*, and it mattered for the *next merge*.
+
+Routed around by cherry-picking the two commits onto a fresh branch off `main`,
+then verifying the result was byte-identical to `development` and re-running the
+suite rather than assuming a clean cherry-pick was a correct one. **`development`
+still needs the reset**, and it will conflict again at the next release without it.

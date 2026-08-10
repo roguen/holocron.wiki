@@ -2462,3 +2462,81 @@ stem to `load_crystal` and the whole archive was rejected with a message about a
 manifest that could not be opened — a scanner asking the wrong question, reported as
 a corrupt file. And the watch list would have added `.toml` and `.frag` to an empty
 stem, putting two files named after nothing into the poll.
+
+---
+
+## D-043: overlay text is outlined and its ink has a luminance floor, rather than sitting on a bigger scrim
+
+**Status:** **Accepted**
+**Date:** 2026-08-09 (session 10)
+
+**Decision: text over the picture gets a dark outline, and any palette colour used
+as ink is lifted to a minimum luminance first.** The lyric line's opaque box is
+removed. Issue 179, reported from the rack — the lyrics and the now-playing text
+sometimes came out in a colour that blended into the visuals.
+
+**Two causes, and the first published account of it was wrong.** The issue was filed
+saying the now-playing card had no scrim. It has one — a full-width bottom gradient
+at 0.72. The real problem is that the gradient's alpha falls off as
+`pow(v_uv.y, 1.6)`, which concentrates it at the bottom edge, so at 4K the **title**
+sits where the darkening has faded to about 0.07. The **artist** line, which is a
+safe grey, sits at the bottom where the scrim is strongest. The protection and the
+risk were the wrong way round, which is why it was intermittent rather than always
+broken.
+
+The second cause is that the ink was the raw `palette_accent`. An accent is chosen
+for contrast against the **primary**, which says nothing about contrast against a
+crystal — and the crystals tint from the same palette, so the words were frequently
+the same hue as the thing moving behind them.
+
+**What was rejected.**
+
+**A stronger scrim, which is the obvious fix and cannot work.** Behind 0.42 of black
+a blown-out crystal still leaves 0.58 luminance, and no coloured ink beats that.
+Raising the alpha until it does means a black panel over the picture — and `scrim`'s
+own doc comment already records that a hard-edged box "cut a visible seam straight
+across the fighters' legs". The arithmetic says a partial scrim can make failure
+unlikely and cannot make it impossible.
+
+**Brightening alone, which is what `duel.frag` already does.** Its `brighten()`
+scales the brightest channel to 1, preserving hue exactly. That rescues anything
+merely dim and is not sufficient, because **brightness is not luminance**: a
+brightened pure blue is still `(0, 0, 1)`, whose relative luminance is 0.072 —
+darker than most of any picture it will be drawn over. So brightening is step one
+and a luminance floor is step two.
+
+**A high luminance floor.** Rejected because it washes every accent towards white
+and throws away the point of tinting from the record at all. The floor is 0.25,
+which leaves a saturated red — 0.213 — nudged and still red. It is a **backstop**,
+not the mechanism; the outline is the mechanism.
+
+**Abandoning the palette tint for text entirely**, which would have made this
+trivial. Rejected: the tint is a deliberate touch (D-032) and the owner has not
+asked for it to go. Making it readable is the smaller change and keeps what it was
+for.
+
+**Why an outline is the right mechanism.** It is local, so it works against any
+background rather than against an assumed one. It costs eight small textured quads,
+because the text mask is already a coverage map in alpha — the outline is the same
+texture drawn offset in near-black, with nothing re-rasterized. And it is what every
+subtitle renderer does, for exactly this problem.
+
+**Three details that are decisions rather than taste.** Eight offsets, not four:
+four leaves the diagonals of a stroke unprotected and the background shows through
+the notch of a capital A. Near-black, not black: pure black against a dark crystal
+reads as a hole punched in the picture. And the outline width is derived from the
+text height **inside the facet** rather than passed in, so two callers cannot
+disagree about it and neither has to think about it.
+
+**Mixing towards white is done in LINEAR space**, which makes the required amount
+solvable rather than iterated — luminance is linear in the channels, so
+`t = (target − L) / (1 − L)` lands exactly on the floor.
+
+**Verified with one variable changed**, over `duel` because it is the brightest thing
+in the vault, with the accent forced to a dark navy. Before, the title is almost
+invisible against the black background — and, revealingly, **more** legible where it
+crosses a white fighter's leg, because dark-on-white has contrast. That asymmetry is
+the whole reason the report said "sometimes".
+
+**What a rendered frame cannot answer**, and is therefore still open: whether the
+outline reads as an outline or as a smudge from ten feet away.
