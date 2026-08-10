@@ -2110,3 +2110,67 @@ deliberately, and **criterion 3 is already ticked saying the phone is the design
 The two cannot both be satisfied as written. Three readings are recorded in the
 Roadmap; nothing was built for it, because inventing a focus model to satisfy a
 sentence whose author has since changed his mind is the wrong order of operations.
+
+### Session 11, fourth block: two decisions and three defects
+
+| | |
+|---|---|
+| **Wall clock** | **~40 min** |
+| **Your time** | **30 min** — two interruptions, both of them you making a call rather than answering a question: "amend criterion 1 to say the phone is the control surface", and "I authorize the closure of M2". |
+| **Background compute** | none. |
+| **Output** | **`v0.6.0`** · 463 → **465 tests** · **M2 DONE** · M6 at 3 of 4 · D-045 · 2 issues filed |
+
+### M2's code and M2's completion were two different events
+
+Per-uniform envelope overrides — the last unbuilt criterion — landed at `v0.5.1`,
+which shipped as a **patch on purpose**. Every box was ticked at that moment and
+the milestone still was not finished, because what remained was the visual
+language and that was the owner's judgement rather than a task. Publishing
+`v0.6.0` then would have announced M2 done on behalf of the person who decides it.
+
+He authorised it hours later. The gap was short and is worth keeping in mind
+anyway: **the code being finished and the milestone being finished have different
+people responsible for them**, and a version number is a public claim about the
+second.
+
+**What the sign-off did not cover**, recorded so nobody reads it wider than it
+was: he has still not seen a crystal on the projector, and #127 is still open and
+still something he brings himself. The sign-off was on the visual language as a
+body of work, not on any frame.
+
+### Going back for what the panels found and I had deferred
+
+Three items from the M2 and M6 design workflows that were flagged and not acted
+on at the time. Each was **verified independently before acting** — an agent
+report is a lead, not a finding.
+
+**`sync_showing` was read only by the tuning page.** The main control page went on
+highlighting whichever vault entry was current before `--calibrate` took the
+screen, so it claimed a crystal was running that was not. The field's own comment
+had described exactly that since the day it was added. It is the failure D-034 is
+most careful about, and it stayed invisible because **two pages disagreed rather
+than a page disagreeing with the screen** — nobody reads both at once.
+
+**`kDuplicateUniform` was unreachable.** A `toml::table` *is* a map, so toml++
+rejects a repeated key while parsing. Checked by loading a real duplicate
+manifest: it fails with `cannot redefine existing string 'u_bass' (line 4)`, which
+names the key and the line and beats the message the removed check produced. An
+error code that can never be returned is a lie in the API — and this one had
+accumulated a `to_string` case and a slot in a test that only asked whether its
+description was non-empty. The real behaviour is now pinned, which nothing did
+before.
+
+**Two more were filed rather than fixed** — #198 (`FrameHistory` detects a lapped
+read and both call sites discard the answer) and #199 (an archive layer's opacity
+cannot smooth its binding although a crystal uniform now can, an inconsistency
+`v0.5.1` created). Both have a design question in them and #198 touches M1's
+spine, which is not something to do inside a release commit.
+
+### The pattern across this session's three workflows
+
+Thirty agents across three design panels, and **the value came from the
+adversarial lens every time**. The designers produced good designs and all of them
+shared the defect their own judge caught: the first-frame envelope seed, the
+permanent NaN, and a notices file that did not contain the copyright notices the
+panel existed to display. A panel that only generates and scores would have picked
+the best of three broken answers on each occasion.
