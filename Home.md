@@ -1,4 +1,4 @@
-**Holocron** is a full-screen GPU music visualization engine that is also the music player — MilkDrop's lineage, rebuilt as a single process that browses Plex, decodes locally with FFmpeg, sends LPCM to the receiver over HDMI, and drives every visual from that same decoded stream. This wiki is the working space for building it. The [README](https://github.com/roguen/holocron#readme) is the front door for someone who just found the repo and wants to know what Holocron *is*; the wiki is for the person who has to build it and needs to know what was decided, what is still open, and what the target machine actually looks like.
+**Holocron** is a full-screen GPU music visualization engine that is also the music player — MilkDrop's lineage, rebuilt as a single process that **is a Plex cast target**, decodes locally with FFmpeg, sends LPCM to the receiver over HDMI, and drives every visual from that same decoded stream. *(This said "browses Plex" until 2026-08-09. It was corrected in the README and `CLAUDE.md` when D-029 settled the use case and missed here: the owner picks an album in Plexamp on his phone and casts it, so Holocron is the thing he casts **to**. Building a browser would have meant building a worse version of the tool he already prefers.)* This wiki is the working space for building it. The [README](https://github.com/roguen/holocron#readme) is the front door for someone who just found the repo and wants to know what Holocron *is*; the wiki is for the person who has to build it and needs to know what was decided, what is still open, and what the target machine actually looks like.
 
 > Vocabulary — **facet**, **crystal**, **vault**, **archive**, **gatekeeper** — is defined once in the [README's Vocabulary section](https://github.com/roguen/holocron#vocabulary) and used here without re-explaining.
 
@@ -6,11 +6,33 @@
 
 ## Current status
 
-**Pre-M1. Nothing runs.**
+**`v0.4.0`. It plays, it draws, and you cast to it from the phone.** Three
+milestones are finished. This line read "Pre-M1. Nothing runs." until 2026-08-09,
+which had been wrong for months.
+
+### Milestones at a glance
+
+| | Milestone | State | Shipped as |
+|---|---|---|---|
+| ☐ | **M1** · Spine and audio | **OPEN — 6 of 8.** Two criteria never picked up: a golden-file diff for the headless analysis, and zero-allocation in the audio callback *demonstrated*. Neither blocks anything. | — |
+| ☐ | **M2** · Crystals | **OPEN — 5 of 8.** Per-uniform envelope overrides are not built; the rest is the **visual language**, which is the owner's call. | — |
+| ☑ | **M3** · Compositor | **DONE** | `v0.3.0` |
+| ☑ | **M4** · projectM | **DONE** | `v0.4.0` |
+| ☑ | **M5** · Plex cast target | **DONE, with recorded debt** — the art cache on disk and metadata-derived filenames are still open. | `v0.2.0` |
+| ☐ | **M6** · On-screen UI | not started; much of it exists as the phone control page. Next by elimination. | — |
+| ☐ | **M7** · eISCP receiver hook | not started; #126 deprioritised by the owner. | — |
+| ☐ | **M8** · Android TV | not started. The one that matters for the room. | — |
+
+**M1 is NOT complete**, and it is the oldest open milestone — worth saying plainly
+because three later ones are finished and it is easy to assume the first one must
+be. The two open criteria are in [[Roadmap]] with what each would take.
+
+**The minor version counts milestones FINISHED, not milestone numbers** — `v0.2.0`
+is M5, taken out of order on purpose (D-029).
 
 | | |
 |---|---|
-| **Milestone** | **M1 started** (2026-08-01). Build system, test harness and `AudioSink` are in. See [[Roadmap]]. |
+| **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-decisions-taken-at-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
 | **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-decisions-taken-at-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
 | **Target** | **Windows 10 Pro**, x86-64, Radeon RX 6800, in the theater rack. See D-022. Linux is CI only. |
 | **Build system** | **CMake + Ninja + MSVC, vcpkg manifest mode** (D-023). `cmake --preset windows`. |

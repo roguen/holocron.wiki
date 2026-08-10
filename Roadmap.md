@@ -6,9 +6,52 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ---
 
-## Current position
+## Where every milestone stands
 
-**`v0.4.0`. THREE milestones are finished: M5, M3 and M4.**
+`v0.4.0`. **Three milestones are finished — M5, M3 and M4 — and M1 is NOT one of
+them.** That was previously unclear on this page and wrong on [[Home]], which still
+opened with "Pre-M1, nothing runs".
+
+| | Milestone | State | Shipped as | What is actually left |
+|---|---|---|---|---|
+| ☐ | **M1** · Spine and audio | **OPEN — 6 of 8** | — | a golden-file diff for the headless analysis, and zero-allocation in the audio callback *demonstrated* rather than assumed. Both small, both real. |
+| ☐ | **M2** · Crystals | **OPEN — 5 of 8** | — | per-uniform envelope overrides are **not built at all**; two criteria need amendments; and the **visual language** is the owner's judgement rather than a task. |
+| ☑ | **M3** · Compositor | **DONE** | `v0.3.0` | — |
+| ☑ | **M4** · projectM | **DONE** | `v0.4.0` | — |
+| ☑ | **M5** · Plex cast target | **DONE, with recorded debt** | `v0.2.0` | every behaviour is confirmed on the rack. Two criteria are open: the art cache on disk, and metadata-derived filenames sanitised for Windows. Both in progress. |
+| ☐ | **M6** · On-screen UI | not started | — | much of it exists already as the phone control page. Next by elimination. |
+| ☐ | **M7** · eISCP receiver hook | not started | — | #126 explicitly deprioritised by the owner. |
+| ☐ | **M8** · Android TV | not started | — | possible, not committed. The one that matters for the room. |
+
+### Is M1 complete? No — and it is the oldest open milestone
+
+Six of its eight exit criteria are met and have been for a long time; the two that
+are not have simply never been picked up, because everything they would protect
+already works:
+
+- **Headless analysis diffable against a golden file.** `holocron-analyze --csv`
+  exists and is the harness the criterion asks for — what is missing is a committed
+  golden file and a test that diffs against it. So the analysis is *checkable* by
+  hand today and not *checked* by CI.
+- **Zero allocation and zero locks in the audio callback, demonstrated not
+  assumed.** The callback is written to that rule and `PcmRing` exists precisely to
+  keep it, but nothing proves it. "Demonstrated not assumed" is the whole point of
+  the criterion and it is the half that is missing.
+
+Neither blocks anything. Both are the kind of thing that stays open forever unless
+it is written down as open, which is why it now is.
+
+### The old per-milestone version arrows are not predictions
+
+Each heading below carries an arrow like `→ v0.6.0` from when this page assumed
+in-order completion. **The minor number counts milestones FINISHED, not milestone
+numbers** — `v0.2.0` was M5, taken out of order on purpose (D-029); `v0.3.0` was
+M3; `v0.4.0` was M4. Read the table above for status and the arrows as history.
+See [[Working-Agreement]] §4.
+
+---
+
+## What the finished three actually delivered
 
 **M5** — cast an album from Plexamp and it plays. Confirmed on the rack, all of it
 audible and all of it driven from the phone: bit-perfect through the Onkyo,
@@ -23,20 +66,16 @@ than asserted.
 nor shipped: opened at runtime through its C API, so a machine without it runs one
 vault entry short. **383 tests**, green on Windows and Linux.
 
-**ONLY M2 IS OPEN, AND ONLY ITS JUDGEMENT HALF.** Its plumbing has been done since
-`v0.1.13`; what remains is the **visual language**, which is the owner's and not a
-task anyone else can close. Three crystals and one archive ship, and he has
-feedback outstanding on `duel` and on the lyric display.
+**M2's plumbing has been done since `v0.1.13`** and three crystals and one archive
+ship. What remains is mostly the **visual language**, which is the owner's and not a
+task anyone else can close — but not *only* that: per-uniform envelope overrides
+were never built. See M2's criteria below, which were every one of them unticked
+until 2026-08-09 despite most being long since met.
 
 **NOTHING FROM `v0.3.0` OR `v0.4.0` HAS BEEN SEEN ON THE PROJECTOR.** The
 compositor, archives, bloom, the lyric display and the whole of projectM were
 verified by screenshot, measurement and CI on the desk. Two milestones' worth of
 picture is waiting for one evening in the theatre.
-
-**The minor version counts milestones FINISHED, not milestone numbers.** `v0.2.0`
-was M5, taken out of order on purpose (D-029); `v0.3.0` is M3; `v0.4.0` is M4. The
-per-milestone mapping further down this page was written assuming in-order
-completion and is no longer a prediction — see [[Working-Agreement]] §4.
 
 **M6 is next by elimination**, and M8 is the one that matters for the room — the
 Shield, so the theatre does not need the PC powered on.
@@ -52,7 +91,7 @@ controller's device list is scoped to the *account*, not the LAN.
 
 ---
 
-## M1 · Spine and audio → `v0.2.0`
+## M1 · Spine and audio — ☐ OPEN, 6 of 8
 
 The largest milestone by far, and the one most likely to sprawl. As written it is
 **six subsystems with a circular dependency**: the debug facet is what proves the
@@ -81,7 +120,7 @@ testable in CI, gives `tests/fixtures/` a purpose, and lets the numbers be trust
 
 ---
 
-## M2 · Crystals → `v0.3.0`
+## M2 · Crystals — ☐ OPEN, 5 of 8
 
 The milestone the whole project is really for. Success is measured by friction, not
 features: **cutting a new crystal must be exactly two files dropped into the vault,
@@ -89,21 +128,31 @@ with no C++, no recompile, and no restart.**
 
 **Exit criteria**
 
-- [ ] `CrystalFacet` loads a `.frag` + `.toml` pair from the vault
-- [ ] Manifest uniform binding resolves every `AudioFrame` and `TrackContext` field by name
-- [ ] Per-uniform envelope overrides (`attack`, `decay`, `scale`, `mode = "accumulate"`) work
-- [ ] Hot reload: saving the shader updates the running output, no restart
-- [ ] A shader compile error shows on screen and does not take the app down
-- [ ] Three visually distinct example crystals — geometric, feedback-based, particle-driven
-- [ ] `docs/cutting-crystals.md`, written for someone who knows GLSL and nothing about this codebase
-- [ ] Provenance keys reserved in the manifest schema ([#10](https://github.com/roguen/holocron/issues/10))
+Checked against the tree on 2026-08-09. **Every box here was unticked**, which had
+stopped being true a long time ago — and the reverse of M1, where the page implied
+completion that was not there.
+
+- [x] `CrystalFacet` loads a `.frag` + `.toml` pair from the vault
+- [x] Manifest uniform binding resolves every `AudioFrame` and `TrackContext` field by name — **ticked with an amendment.** `AudioFrame` fields resolve **by name from the manifest**, validated at load, which is the part that mattered. `TrackContext` does not work that way and should not: `u_palette_primary`, `u_palette_accent`, `u_has_art` and `u_album_art` are **well-known uniforms** `CrystalFacet` sets by convention, because a GL texture handle is not a value a manifest can name. See `include/holocron/crystal_facet.hpp`.
+- [ ] Per-uniform envelope overrides (`attack`, `decay`, `scale`, `mode = "accumulate"`) work — **NOT BUILT.** No such key is read anywhere and no crystal uses one. `AudioFrame` already ships pre-enveloped fields (`band_env`, `fft_smoothed`) which is why nobody has missed it, but that is not the same feature: this criterion is about an *author* choosing an envelope per uniform without touching C++. **This is the one piece of M2 plumbing that is genuinely absent.**
+- [x] Hot reload: saving the shader updates the running output, no restart — `CrystalWatch`, on by default with `--crystal`
+- [x] A shader compile error shows on screen and does not take the app down — the running crystal keeps drawing and `u_time` carries across
+- [x] Three visually distinct example crystals — **ticked with an amendment.** Three ship and they are distinct: `pulse` (geometric), `drift` (weather), `duel` (two figures fighting on the beat). But **"feedback-based" is not expressible** and was never achievable as written — a crystal is a pure function of `(v_uv, u_time, audio)` with no previous-frame texture, which `docs/cutting-crystals.md` records as the single biggest limit against the MilkDrop lineage. The criterion named a technique the format does not offer.
+- [x] `docs/cutting-crystals.md`, written for someone who knows GLSL and nothing about this codebase — exists, and gained the verification and performance sections on 2026-08-09
+- [x] Provenance keys reserved in the manifest schema ([#10](https://github.com/roguen/holocron/issues/10)) — `author`, `license`, `source_url`
+
+**So what is left of M2 is one unbuilt feature and one judgement**, and they are not
+the same kind of thing. The envelope overrides are a task. The **visual language** is
+the owner's call and cannot be closed by anyone else — `pulse` is deliberately honest
+rather than pretty, and nothing should inherit from the debug facet, which is an
+instrument panel.
 
 **Assumes:** M1's `AudioFrame` is real and trustworthy. A crystal authored against
 wrong numbers is worse than no crystal, because it encodes the error.
 
 ---
 
-## M3 · Compositor → **DONE at `v0.3.0`**
+## M3 · Compositor — ☑ DONE at `v0.3.0`
 
 **Exit criteria**
 
@@ -119,7 +168,7 @@ wrong numbers is worse than no crystal, because it encodes the error.
 
 ---
 
-## M4 · projectM — **DONE at `v0.4.0`**, 2026-08-09
+## M4 · projectM — ☑ DONE at `v0.4.0`, 2026-08-09
 
 Verified against **libprojectM 4.1.7**, the newest release. Two criteria are
 ticked with an amendment rather than as written, and both amendments are recorded
@@ -171,7 +220,7 @@ measurement and CI on the desk.
 
 ---
 
-## M5 · Plex playback target → `v0.6.0`
+## M5 · Plex playback target — ☑ DONE at `v0.2.0`, with recorded debt
 
 **THE MILESTONE THAT MATTERS.** Confirmed as the primary use case on 2026-08-04:
 the owner is in **Plexamp on a Pixel**, picks an album, and casts it to the
@@ -222,7 +271,7 @@ the fallback ramp when a track has no art.
 
 ---
 
-## M6 · On-screen UI → `v0.7.0`
+## M6 · On-screen UI — ☐ not started
 
 **Exit criteria**
 
@@ -262,7 +311,7 @@ worse copy of the tool sitting in the owner's hand.
 
 ---
 
-## M7 · eISCP receiver hook → `v0.8.0`
+## M7 · eISCP receiver hook — ☐ not started
 
 **Exit criteria**
 
@@ -276,7 +325,7 @@ does. See [[Theater-and-Signal-Chain]].
 
 ---
 
-## M8 · Android TV → `v0.9.0`
+## M8 · Android TV — ☐ not started
 
 **Possible, not committed.** Holocron on the **NVIDIA Shield Android TV Pro**, so
 the theater does not need the PC powered on.
