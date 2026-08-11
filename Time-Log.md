@@ -2531,3 +2531,62 @@ position 0, which in cream-of-the-crop is inside `! Transition` — a preset who
 job is to fade to black. Measured: black at 500 frames, a normal picture at 900.
 The habit that catches this is already written down as *render to a file and look
 at it*; I rendered and did not look.
+
+## Session 13
+
+### Session 13, first block: the hot vault, issue 214 start to finish
+
+| | |
+|---|---|
+| **Wall clock** | **~185 min** |
+| **Your time** | **0 min** — no interruptions. The block ran on the standing instruction, and the one open question (follow-new's default) had a recorded recommendation to follow. |
+| **Background compute** | **one workflow, 11 agents, ~1.23 M tokens.** Four adversarial review lenses over the finished diff, then one refuter per finding. |
+| **Output** | 504 → **529 tests** · **`v0.8.1`** tagged and released · PRs #227, #228, #229 · issue #214 closed · **D-050** |
+
+Built to the nine-agent design in the issue, in its build order: the toast,
+`VaultWatch` + tests, the scanner thread and drain, the generation and
+`/control/rescan`, and the follow-new toggle. Six commits, each verified before
+the next.
+
+### The picture was the instrument, four times
+
+Every defect below read as **completely healthy in the log**, and every one was
+caught by rendering a frame and looking at it — the habit this project already
+had written down, applied deliberately rather than as a formality.
+
+| | |
+|---|---|
+| The first line of a build log is the shader's **absolute path**, not the error | `crystal_facet.cpp` prefixes the driver's infolog with a header naming the file, in three places, all ending in a colon. The toast showed a truncated path with the error off the end of it — not a worse message than nothing, but one that *looks* like the diagnostic while containing none of it. |
+| `VaultEntry.name` held a whole path under `--crystal` | `vault.hpp` has always said `name` is "what a person should ever be shown". The success toast read `reloaded C:\Users\…\vault\pulse`. Fixing it at the source also fixed the phone's crystal list and the "already on X" line. |
+| A restore that wrote a **UTF-8 BOM** | `Set-Content -Encoding utf8` on PowerShell 5.1, which `CLAUDE.md` warns about in a different context. The toast caught it: `ERROR: 0:2: '\uFFFD' : unexpected token`. My test harness's bug, found by the feature under test. |
+| A **stale binary** reporting all-pass | `ninja: build stopped` scrolled past and the previous executable ran. Exactly what the session-12 handoff warns about — "if a verification result looks too convenient, check the build actually succeeded". |
+
+### The review found six more, and two of them were comments
+
+Four lenses over the diff, every finding handed to a separate agent told to
+refute it. Six survived; one was refuted, and the refutation was itself worth
+keeping — it established that the finding was right about the mechanism and wrong
+that the guard had failed, which is what pointed at the actual fix.
+
+**Two of the six were prose in this branch asserting invariants the code beside
+it did not implement.** "The error_code overloads throughout" sat three lines
+above a range-for that steps with the throwing `operator++`. "The clock restarts
+on EVERY switch" sat above a reset that `take_crystal` had been below since the
+control page was written — so a crystal chosen from the phone never restarted the
+auto-advance timer, and had not for months.
+
+That is the D-049 lesson again in a new place: **a comment asserting an invariant
+is not a check.** Both read as true, both were written in good faith, and neither
+had anything watching it.
+
+The worst finding was the one whose fix was a button: tapping **Rescan** during a
+share blip emptied the vault permanently, because the forced path deliberately
+skips the watch that implements "a failed look is not an empty vault". The button
+whose documented purpose is *"a share that was remounted"* was the way to lose
+the vault. Fixed where the ambiguity actually was — `scan_vault` now reports
+whether it read the directory, because "read it and it is empty" and "could not
+read it" were the same return value and completely different facts.
+
+Three fixes were then **proven to fail** by breaking them on purpose, which is
+how the vault-wipe was measured rather than argued: four crystals to one during a
+blip, and it stays at one.
