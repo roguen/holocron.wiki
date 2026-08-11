@@ -3192,3 +3192,59 @@ were **annotated rather than corrected**. They are the record of the 2026-08-04
 measurement, which was right for the rack it was made on, and overwriting it would
 have destroyed the evidence for the lesson — that both numbers were correct and the
 refresh rate is part of the rack.
+
+
+### Session 15, part four — issue 242 closed, `v0.9.0`
+
+**Owner's time: a further 15 minutes** — one interruption carrying the lifecycle
+decision and the instruction to build the rest of 242. **Agent work: roughly
+2h30m.** Six PRs, [#267](https://github.com/roguen/holocron/pull/267) through
+[#273](https://github.com/roguen/holocron/pull/273). **550 tests on Windows, 551
+on Linux**, up from 548.
+
+**Issue 242 is closed and `v0.9.0` is tagged.** A minor rather than a patch, and
+the reasoning is in the tag: M8 is not finished, but 242 was the last body of
+*enabling* work in it, and what remains is the audio criterion — judgement and
+measurement rather than construction.
+
+### Four parts, each verified on the device before the next was started
+
+- **Backgrounding** (D-062). The default `BLOCK_ON_PAUSE` froze the render loop
+  while the audio played on, so the phone showed a moving-then-frozen progress bar
+  and dead buttons. Measured after: the timeline advanced **15520 ms over 15 s**
+  backgrounded, and pause/play both applied while it was.
+- **MulticastLock.** `dumpsys wifi` lists `Multicaster{holocron-gdm uid=10096}`,
+  and the entry is gone after the app stops. The tag was chosen to be searchable
+  precisely so this was checkable rather than assumed.
+- **The vault in the APK.** The device's crystals were deleted and the app
+  relaunched: `7 copied, 0 already there`, a vault of 4 where two had been pushed
+  by hand. Idempotent on the next run, and a hand-edited crystal survives.
+- **Config keys** for the four argv-only switches that name durable preferences,
+  and a written account of why the other twenty-three stay argv-only.
+
+### The habit that keeps paying, and the one that keeps costing
+
+**Each part went to the device before the next was started.** That is what turned
+"the lifecycle change should work" into a measured 15520 ms, and it is why four
+changes landed in four separate PRs rather than one that would have needed
+bisecting.
+
+**And the fourth correction of the day arrived the same way as the other three.**
+`drift` was said to be "tinted from the track's palette" — written into four
+documents this session. It binds six `AudioFrame` fields and no palette at all;
+its red/blue is `mix(ember, steel, warmth)` with `warmth` from the spectral
+centroid. The album used in every test carries no artwork. The check that would
+have caught it was `cat crystals/drift.toml`, and the belief had been inherited
+from a previous session's handoff rather than invented.
+
+Two incidental confirmations, both of documented behaviour that had never been
+watched: a `//` line appended to a crystal manifest produced one broken crystal
+reported and skipped rather than a failure, and a duplicated `[render]` table
+produced `config is not valid TOML` naming the line, and a refusal.
+
+### Deliberately not done
+
+The herald has **still never sent an errand**. Casting during the config-key test
+would have fired `PWR01`/`SLI11` at a real amplifier for the first time, which is
+the owner's to schedule rather than a side effect of a test — so the debug facet
+was verified by the *absence* of the crystal and vault log lines instead.

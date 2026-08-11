@@ -8,7 +8,7 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.8.8`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
+`v0.9.0`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
 closed on 2026-08-10, M1 after ten sessions of its last two criteria sitting
 untouched and M2 by the owner authorising it once the code was done. **M7 closed 2026-08-10** when the receiver
 went on the network for the first time, and **M6 closed the same day** on the
@@ -19,10 +19,14 @@ while after its own table said otherwise.
 rendering half, its platform layer and its packaging are all finished: a crystal
 draws there, the licence panel is legible, FFmpeg has TLS and the Plex account
 path is portable. **It has been cast to** as of 2026-08-11 — a FLAC over HTTPS
-from the NAS, playing in real time with the crystal driven by it. What is left is
-argv, APK assets, the multicast lock and lifecycle handling (242). The Companion
-port closed in `v0.8.8` (247, D-058), and the token came from `--link` run on the
-rack carrying the Shield's identifier (D-059).
+from the NAS, playing in real time with the crystal driven by it — and **`v0.9.0`
+closed the provisioning work (242)**: it keeps playing and stays controllable
+while backgrounded (**D-062**), GDM takes a `MulticastLock`, the vault ships in
+the APK and unpacks itself, and the argv-only switches that mattered got config
+keys. The Companion port closed in `v0.8.8` (247, D-058), and the token came from
+`--link` run on the rack carrying the Shield's identifier (D-059).
+
+**What is left on M8 is the audio criterion below, and nothing else.**
 
 Its third exit criterion **was rewritten on 2026-08-11, on the owner's
 instruction**, because the Shield's audio hardware made the original unachievable
@@ -37,7 +41,7 @@ in code — see the M8 section.
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☑ | **M6** · On-screen UI | **DONE — 4 of 4, one amended** | `v0.8.0` | closed 2026-08-10 by the owner, on the projector. The last criterion was a judgement and not a task: legibility from the couch. Criterion 1 was amended earlier the same day (**D-045**: the phone IS the control surface). |
 | ☑ | **M7** · eISCP receiver hook | **DONE — 3 of 3** | `v0.7.0` | closed 2026-08-10. The receiver went on the network and the herald drove it: ONKYO TX-RZ720 at `192.168.68.128`, `SLI11 → SLI05` and `LMD80 → LMD01` read back, and the player reporting 3 commands sent and 0 failed. **It was found in `LMD80`, Dolby PLII Movie** — the milestone's own premise, observed. **D-048.** Two things still need the owner: `PWR01` from standby, and audio over HDMI in Direct. |
-| ☐ | **M8** · Android TV | **IN PROGRESS. It runs on the Shield; what is left is provisioning** | — | **Rendering:** the DSA port at `v0.8.2` (**D-051**) and the ES header at `v0.8.4` (**D-055**) — glad pinned to `gl-api-45` generated the *desktop* loader for the Android triplet, which compiled perfectly and would have been null on an ES driver (237). All 61 GL commands and 57 enums then checked against Khronos' `gl.xml` for ES ≤ 3.2; one missing, `GL_BGR`, fixed. **Platform layer:** `render_text` and `https_client` through JNI, and **the audio sink needed no code at all** (**D-053**). **Packaging** at `v0.8.5` (**D-056**): a shared library, an Activity, and a sixty-line APK script with no Gradle. **It draws there** — ES 3.2 on Tegra, `RGBA16F` compositing, a crystal on screen, hot reload, and the colophon legible at 3840×2160. `v0.8.6` gave FFmpeg TLS (239) and made the account path portable (241); `v0.8.7` made the machine identifier stick (248, **D-057**). `v0.8.8` fixed the Companion port (247). The filed diagnosis was **half right** — it is `com.plexapp.android`, the Plex PLAYER app, not Plex Media Server, and on a Shield with Plex installed Holocron cannot reliably have 32500 at all (**D-058**). **AND IT HAS BEEN CAST TO, 2026-08-11**: a FLAC over HTTPS from the NAS, playing in real time, `drift` driven by it. The token needed `--link` run on the rack with the Shield's identifier — **D-059**. **What is left:** no Plex token on the device, no argv or assets, no `MulticastLock`, no lifecycle handling (242). **Criterion 3 was rewritten on the owner's instruction 2026-08-11** — see below. |
+| ☐ | **M8** · Android TV | **IN PROGRESS. It runs on the Shield; what is left is provisioning** | — | **Rendering:** the DSA port at `v0.8.2` (**D-051**) and the ES header at `v0.8.4` (**D-055**) — glad pinned to `gl-api-45` generated the *desktop* loader for the Android triplet, which compiled perfectly and would have been null on an ES driver (237). All 61 GL commands and 57 enums then checked against Khronos' `gl.xml` for ES ≤ 3.2; one missing, `GL_BGR`, fixed. **Platform layer:** `render_text` and `https_client` through JNI, and **the audio sink needed no code at all** (**D-053**). **Packaging** at `v0.8.5` (**D-056**): a shared library, an Activity, and a sixty-line APK script with no Gradle. **It draws there** — ES 3.2 on Tegra, `RGBA16F` compositing, a crystal on screen, hot reload, and the colophon legible at 3840×2160. `v0.8.6` gave FFmpeg TLS (239) and made the account path portable (241); `v0.8.7` made the machine identifier stick (248, **D-057**). `v0.8.8` fixed the Companion port (247). The filed diagnosis was **half right** — it is `com.plexapp.android`, the Plex PLAYER app, not Plex Media Server, and on a Shield with Plex installed Holocron cannot reliably have 32500 at all (**D-058**). **AND IT HAS BEEN CAST TO, 2026-08-11**: a FLAC over HTTPS from the NAS, playing in real time, `drift` driven by it. The token needed `--link` run on the rack with the Shield's identifier — **D-059**. **`v0.9.0` closed the provisioning work (242)** — backgrounding keeps playing and stays controllable (**D-062**), a `MulticastLock` is held, the vault ships in the APK, and four argv-only switches got config keys. **Only the audio criterion is left**, rewritten on the owner's instruction 2026-08-11 — see below. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
 

@@ -4216,3 +4216,84 @@ this wiki's Home page.
 That measurement was correct for the rack it was made on. Overwriting it would
 destroy the evidence for the very lesson this entry exists to keep — that both
 numbers were right, and the refresh rate is part of the rack.
+
+
+---
+
+## D-062: on a television, backgrounding the app must not stop the music being controllable
+
+**2026-08-11.** The owner's decision, issue 242. It is recorded because the
+default was the opposite, and because the wrong behaviour is subtle enough to
+have shipped unnoticed.
+
+### The default is not mild
+
+`SDL_ANDROID_BLOCK_ON_PAUSE` defaults to `"1"`, and with it **`SDL_PollEvent`
+blocks indefinitely** once the Activity is paused. Holocron's render loop is
+`while (window.pump())`, so the entire loop stops.
+
+**The audio does not.** The decode thread, the ring and the device callback are
+independent of the loop and never knew it paused. And commands from the Companion
+server are *applied by the render loop* rather than in the handler that received
+them — that was a deliberate M5 decision, because the loop is the thread that owns
+the session.
+
+So the shipped behaviour was: music still playing, a phone still showing a
+progress bar that no longer moved, and every button on that phone doing nothing.
+Not a crash, not an error, and not something the person holding the phone could
+attribute to having pressed HOME thirty seconds earlier.
+
+### The decision
+
+**Keep running.** Holocron on a television is driven from a phone in another room,
+and whether its Activity happens to be foreground is not something the person
+holding the phone knows or should have to care about.
+
+The obligation that comes with it: the loop is running with no surface, so it
+must not touch GL. The render loop skips everything below its drawing boundary
+while `Window::visible()` is false, and that boundary is where it is for a reason
+worth keeping —
+
+| above it, still running | below it, skipped |
+|---|---|
+| commands from the phone, the herald, both timelines, the control page, calibration, the trim, hot reload, the vault re-scan, auto-advance | GL |
+
+### A watch, not the poll loop, and that is not a style choice
+
+SDL3's own header says of every lifecycle event: *"This event must be handled in
+a callback set with SDL_AddEventWatch()."* They are delivered synchronously from
+the platform's lifecycle callback and the app is expected to have acted before it
+returns. A handler in the poll loop runs whenever the render thread next gets
+round to it — which on Android can be after the surface has already gone.
+
+**It would have appeared to work.** That is why it is here.
+
+The flags the watch writes are `std::atomic` because it is called from the Android
+UI thread inside `onPause`, not from the render thread. `Window`'s `quit` flag was
+a plain `bool` and became atomic for the same reason: a data race with no symptom
+on x86 and an unpredictable one on the ARM target.
+
+### The background tick is 16 ms, matching the foreground
+
+Not as slow as it can get away with. Several things above the boundary count
+**loops** rather than seconds, so a background loop at a different rate would
+quietly change their behaviour — and the process is playing music, so it is not
+asleep and there is no wake-up to save.
+
+### Rejected
+
+- **Stop playback on pause**, the conventional Android answer. It is right for an
+  app somebody is looking at and wrong for a cast target, which is what D-029
+  decided this is.
+- **Leave `BLOCK_ON_PAUSE` at its default and accept the freeze.** The music
+  continuing while the controls die is worse than either "everything stops" or
+  "everything continues", because it is the only one of the three that gives the
+  phone a false picture.
+- **Keep drawing while backgrounded.** There is no surface. SDL guards the swap,
+  but the rest of a frame is GL calls with nowhere to go.
+
+### Measured, not reasoned about
+
+On the Shield, mid-cast: the timeline advanced **15520 ms over ~15 s** of being
+backgrounded, and `pause` then `play` from a controller both took effect while it
+was. Returning to the foreground resumed drawing with nothing in logcat.
