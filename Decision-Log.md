@@ -2979,3 +2979,63 @@ board `tegra`. It is on the receiver's STRM BOX input, at `192.168.68.38`.
 0.06 ms compositor figure and `duel`'s 8.10 ms are RX 6800 numbers that D-047 warns
 not to carry over, and this extension is what will let them be re-measured on the
 device rather than estimated.
+
+### D-046 AMENDED 2026-08-10: the conclusion holds, one audit finding was read backwards
+
+**The decision above stands. The prose describing it did not, and neither did one
+of its own findings.**
+
+**What was wrong.** D-046 reads "every shader in the tree is authored as GLSL ES
+3.00" as though it had been done. It has not been — the audit table two paragraphs
+below it correctly records **14 shaders carrying `#version 450 core`**, which is
+still true at `v0.7.0`. The decision was intent; the sentence stated it as fact,
+and `docs/shield.md` inherited the error without the qualifier.
+
+**The finding that was inverted, and it matters more.** D-046 and the session-11
+Time-Log both record **"zero precision qualifiers anywhere"** as evidence that
+*"the bodies were already ES-clean; nobody planned that."*
+
+That is backwards. **A GLSL ES 3.00 fragment shader has no default precision for
+`float`.** Zero precision qualifiers is not cleanliness — it is a hard compile
+failure on every fragment shader in the vault.
+
+**Measured against a real ES compiler**, not argued. ANGLE's ESSL compiler, all
+four shipped fragment shaders, three variants each:
+
+| variant | result |
+|---|---|
+| as it ships, `#version 450 core` | **4 of 4 FAIL** — `'core' : invalid version directive` |
+| `#version 300 es`, no precision | **4 of 4 FAIL** — `'' : No precision specified for (float)` |
+| `#version 300 es` + `precision highp float;` | **4 of 4 COMPILE** |
+
+**And the other half of D-046 was confirmed the same way.** The converted
+`pulse.frag` was run against the real RX 6800 GL 4.5 core context: it compiled,
+bound all six uniforms, and rendered correctly — checked with `--shot` and looked
+at rather than inferred from an exit code. `precision highp float;` is legal and
+ignored in desktop GLSL 4.50, so the added line is free on the desktop. One source
+really does serve both platforms.
+
+**A third requirement nobody had.** ANGLE rejects a `#version` directive that is
+not the literal first line, although the GLSL ES 3.00 spec permits comments and
+whitespace before it. Every shipped shader has a licence comment block above
+`#version`, so the directive must be hoisted with the comment moved below. Whether
+Tegra is equally strict is untested; the hoist costs nothing and satisfies both.
+
+**How it was caught.** An adversarial design panel run for issue 214 found it while
+grounding itself in the tree — three independent designers all inherited the
+built-in vault and its contents unexamined, and the critic assigned the Shield lens
+checked what was actually in the files. **Then it was verified by hand and by
+measurement before anything was written down**, which is the rule this project
+already has and which is why the panel's stronger claim -- that the shader bodies
+themselves contain ES type errors -- was NOT recorded: it turned out to be a
+cascade artifact of a malformed test transformation, and all four bodies compile
+clean once the header is right.
+
+**The general lesson, which is the reusable part.** D-046 was produced by an audit
+that counted things correctly and interpreted one count with the wrong sign. Both
+the count and the conclusion were reported with the same confidence. A number is
+not a finding until somebody says what it would mean if it were the other way
+round — "zero precision qualifiers" is *good news* under desktop GLSL and *fatal*
+under ES, and nothing in the audit distinguished those.
+
+Tracked as issue 215.
