@@ -446,10 +446,45 @@ no code. Every translation unit in `src/` cross-compiles for
 `aarch64-linux-android30` in CI, and the whole dependency set builds for
 `arm64-android` in 17 minutes — so the toolchain is not the risk.
 
-**AND SOMETHING HAS RUN ON THE SHIELD, 2026-08-11.** The whole project configures,
-builds and links for `arm64-android` — 56 targets, both executables, no source
-changes beyond the platform layer and the ES header. `holocron-analyze` needs no
-window, no GL context and no audio device, so it went over ADB and ran.
+### HOLOCRON RUNS ON THE SHIELD, 2026-08-11
+
+**A crystal is on screen and the licence panel is legible.** D-056. The player is
+a shared library on Android, launched by an Activity that calls `SDL_main` out of
+it; `scripts/android-apk.sh` packages it with `aapt2`, `javac`, `d8` and
+`apksigner` and no Gradle. What the device said for itself:
+
+```
+holocron: GL 3.2 core on NVIDIA Tegra
+holocron: OpenGL ES 3.2 NVIDIA 495.00
+holocron: opened "drift" ... 6 uniforms bound
+holocron: vault of 2 (2 crystals, 0 archives)
+holocron: compositing 1 layer of 1920x1080 RGBA16F
+```
+
+So the ES 3.2 context, **the `RGBA16F` float layers D-047 predicted and had only
+measured on ANGLE**, a GLSL ES 3.00 crystal compiled by NVIDIA's own compiler,
+the vault, the final pass, and the hot reload — a `touch` over adb produced
+`reloaded "drift"` three seconds later.
+
+**And the JNI text rasterizer works, first time, on hardware.** The colophon
+renders legibly at 3840×2160. Two of the three routes to the third-party notices
+need a rasterizer and the third needs a command line an Android TV does not have,
+so that is a **licence obligation discharged**, not a nicety.
+
+Three things had to be built before any of it could be seen, and none was
+foreseen: Android throws stdout away and `setprop log.redirect-stdio` is refused
+on a retail build, so the player's 128 diagnostics are piped into logcat
+in-process; an Activity launches with cwd `/`, so every relative path needed a
+platform data directory; and that directory is the **external** app-specific one,
+because the vault is meant to be edited and the internal one cannot be written
+from outside the app.
+
+### The analysis spine, confirmed earlier the same day
+
+The whole project configures, builds and links for `arm64-android` — 56 targets,
+both executables, no source changes beyond the platform layer and the ES header.
+`holocron-analyze` needs no window, no GL context and no audio device, so it went
+over ADB and ran.
 
 Against the same generated tone through Windows/MSVC and Tegra/clang, 468 frames
 of 47 fields: **21,802 of 21,996 CSV cells bit-identical (99.12%)**, 182 inside
@@ -463,8 +498,9 @@ and two architectures. **That is M1's whole spine confirmed on the target.** The
 player links too and has not been run — it exports `main`, and an Android
 application needs a shared object exporting `SDL_main`.
 
-**Packaging and provisioning have not started, and that is most of what is left.**
-An adversarial audit on 2026-08-11 found seven hard blockers, all filed:
+**Packaging is now done and provisioning is what is left.** An adversarial audit
+on 2026-08-11 found seven hard blockers; the application itself (blockers 1, 2, 5
+and 6 below) landed the same day. The rest stand:
 
 | | | |
 |---|---|---|

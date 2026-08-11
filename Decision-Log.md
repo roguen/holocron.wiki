@@ -3600,3 +3600,133 @@ measurement is only as good as the thing it is judged against. Redone against
 honest scale. The phase-robust check is the per-channel mean over the whole 4K
 frame, where a swapped R and B would be unmissable: B=22.04 G=17.62 R=14.45
 before, B=22.01 G=17.61 R=14.48 after, against 0.56 of run-to-run variation on R.
+
+---
+
+## D-056: the Android application is one shared library and a sixty-line packaging script, not Gradle
+
+**2026-08-11.** Issue 242. The C++ had compiled for `aarch64-linux-android` since
+D-054 and the whole tree linked; what did not exist was an *application*.
+
+### The shape is the platform's, not a workaround
+
+An Android app is a Java Activity that `dlopen`s a shared object and calls the C
+symbol `SDL_main` out of it. So the player is a **shared library** on Android and
+an executable everywhere else — `add_library(holocron SHARED …)` against
+`add_executable`, same sources, same `OUTPUT_NAME`.
+
+**SDL3 is static on the `arm64-android` triplet**, which the obvious arrangement
+does not survive: `SDLActivity`'s default `getLibraries()` returns
+`{"SDL3", "main"}` and `System.loadLibrary("SDL3")` would throw before anything
+else ran, because there is no `libSDL3.so`. `HolocronActivity` overrides it to
+name one library. SDL is linked *into* `libholocron.so` — its `JNI_OnLoad` and
+all sixty-seven `Java_org_libsdl_app_*` natives with it — and SDLActivity takes
+the last entry of that array as the object to find `SDL_main` in, so one element
+is both the load list and the nomination.
+
+**`SDL_main` lives in its own translation unit**, `tools/player/android_entry.cpp`,
+rather than in `main.cpp`. Getting the symbol is one `#include <SDL3/SDL_main.h>`,
+and doing it in `main.cpp` would put SDL into the one translation unit that has
+stayed free of it. The project holds SDL, FFmpeg, GL and httplib to one
+translation unit each, and that rule is what makes "swap the sink" real rather
+than aspirational. It survived the port.
+
+### Rejected: Gradle
+
+**Chosen: `scripts/android-apk.sh`** — `aapt2`, `javac`, `d8`, `apksigner`, in
+that order, all shipped by the SDK build-tools that had to be installed anyway.
+
+**Rejected: Gradle and the Android Gradle Plugin.** Neither is installed, both
+come from Google's Maven at build time, and they exist to solve problems this
+application does not have: build variants, product flavours, resource merging
+across library projects, and R8 shrinking of a Java codebase that is **one class
+long**. What is actually needed is four tools in a fixed order with no
+configuration.
+
+**Revisit it** if the app grows a real resource tree, a second Activity, or any
+Java dependency. At that point Gradle is earning its keep and the script is not.
+
+### Rejected: vendoring SDL's Java
+
+SDL's twelve `.java` files are **copied from the vcpkg buildtree at package time**,
+not committed.
+
+The Java half and the native half must be the same SDL version — `SDLActivity`
+calls those sixty-seven natives *by name*. A vendored copy drifts from whatever
+vcpkg is building the moment the baseline moves, and the failure arrives as an
+`UnsatisfiedLinkError` at launch on a device rather than as a compile error on a
+desk. Copying them out of the tree vcpkg actually built makes the mismatch
+impossible by construction.
+
+The cost is that packaging needs the buildtree present; `vcpkg install
+sdl3:arm64-android` restores it, and the script says so when it is missing.
+
+### Three things had to exist before anything could be seen, and none was foreseen
+
+**Android throws a process's stdout away.** The player says everything it knows on
+stdout — 128 `printf` lines including the GL version it actually got, the window
+size in pixels, the audio backend and period, whether output is bit-perfect. On a
+device all of it goes nowhere. `adb shell setprop log.redirect-stdio true` is the
+documented way round it and is **refused on a retail build** — measured on this
+Shield, "Failed to set property".
+
+So the redirect happens in-process: a pipe, with the read end pumped into logcat
+by a detached thread, set up before anything can print. Every existing `printf`
+reaches logcat unchanged, which is the point — the alternative was rewriting 128
+call sites onto a logging abstraction, and this project's own rule is that a log
+line removed is an instrument removed.
+
+**An Activity launches with cwd `/`.** `gatekeeper.toml` resolved to
+`/gatekeeper.toml`, was missing, and the player came up on defaults — losing
+`trim_ms`, the Plex token, the machine identity, fullscreen and the vault path in
+one go, with nothing reporting a fault, because a missing config is a legitimate
+first run.
+
+`platform_paths.hpp` adds a **prefix, not a path scheme**. `data_directory()` is
+empty on every desktop build, so `resolve_data_path()` returns its argument
+unchanged and existing behaviour is bit-for-bit what it was; only a platform that
+sets one behaves differently, and only for relative paths.
+
+**The EXTERNAL app-specific directory, not the internal one**, and that is a
+decision rather than a detail. Both are readable with no permission on API 30.
+The difference is that `/sdcard/Android/data/<pkg>/files` can be written from
+outside the app — over adb, over the network, from a file manager on the TV — and
+`/data/data/<pkg>/files` cannot without root. The vault is **meant to be edited**:
+D-050 made the player re-read it while running so a crystal copied in appears in
+about three seconds. A vault nobody can copy into would turn that feature off on
+the one platform with no shell to copy with.
+
+### What running it actually settled
+
+D-047 predicted `GL_RGBA16F` layers would port and measured it on ANGLE, never on
+Tegra. The device now says so itself:
+
+```
+holocron: GL 3.2 core on NVIDIA Tegra
+holocron: OpenGL ES 3.2 NVIDIA 495.00
+holocron: opened "drift" ... 6 uniforms bound
+holocron: compositing 1 layer of 1920x1080 RGBA16F
+```
+
+The ES 3.2 context, the float layers, a GLSL ES 3.00 crystal compiled by NVIDIA's
+own compiler, the vault, and the hot reload — a `touch` over adb produced
+`reloaded "drift"` three seconds later.
+
+**And the JNI text rasterizer from D-054 works, first time, on hardware.** The
+colophon renders legibly at 3840×2160. That is about 260 lines of JNI written with
+no way to test it, and it matters more than it looks: two of the three routes to
+the third-party notices need a rasterizer and the third needs a command line an
+Android TV does not have, so this is a **licence obligation discharged** rather
+than a nicety.
+
+### A colour difference that was not a bug, recorded because the first reading was wrong
+
+`drift` came out **red** on the Shield and **blue** on Windows. That is textbook
+red-and-blue channel swap, and it is not one: the Windows run had a track with
+embedded album art, `drift` tints from the palette, and Windows with **no track**
+renders exactly the same red.
+
+The controlled comparison took two minutes and stopped a bug report that would
+have sent somebody into the ES pixel path looking for a fault that was not there.
+A measurement is only as good as the thing it is judged against — the same lesson
+as D-055's all-black frame, in the same session.

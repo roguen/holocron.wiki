@@ -2877,3 +2877,69 @@ installed to give three `#ifdef` branches a compiler, and having it made a
 question nobody had scheduled cheap enough to just answer. "Nothing has ever run
 on the Shield" had been true for the whole milestone and stopped being true
 because the prerequisites for something else were already sitting there.
+
+### Then it ran, with a picture
+
+Continuing straight on from the platform layer, on the instruction *"what's next?
+operate autonomously and use your own recommendations"*. The APK is the first
+half of issue 242 and it took four wrong turns, all plumbing rather than design:
+
+- **An XML comment may not contain a double hyphen**, which is this project's
+  usual dash. aapt2 reports it as "not well-formed (invalid token)" pointing at
+  the comment, which reads like a structural fault in the manifest.
+- **`.bat` files carry no executable bit** on a filesystem MSYS is looking at, so
+  an `-x` test on `d8.bat` silently fell through to a name that does not exist,
+  and the failure arrived three steps later on a tool sitting right there.
+- **`javac` and `d8` are native Windows programs** and cannot open the
+  `/c/Users/...` form MSYS hands them. The error names a path that looks
+  perfectly real in the terminal.
+- **Piping javac into grep hands the pipeline grep's exit status**, so a compile
+  that produced twenty-five errors reported success. That one is worth
+  remembering: the build carried on and failed on a missing `classes.dex`, three
+  steps from the cause. The fix is to capture and check before filtering.
+
+And one that was not plumbing: **SDL3's Java refers to `VibratorManager` and
+`LightState`, which are API 31**, guarded at runtime by version checks. It
+compiles against 31+ and runs on 30. Compiling against the Shield's own
+android-30 gives twenty-five "cannot find symbol" errors on code that would never
+execute there. compileSdk and targetSdk are independent, and this relies on
+exactly that.
+
+### The payoff was larger than the goal
+
+The goal was a window. What arrived was the ES 3.2 context, **the `RGBA16F` float
+layers D-047 had only ever measured on ANGLE**, a GLSL ES 3.00 crystal compiled
+by NVIDIA's own compiler, the vault, the hot reload driven by a `touch` over adb,
+and **the JNI text rasterizer working first time on hardware** — about 260 lines
+written with no way to test them, discharging a licence obligation that has no
+other route on a TV.
+
+Three things had to be built before any of it could be seen, and none was on
+anybody's list: Android throws stdout away and `setprop log.redirect-stdio` is
+refused on a retail build; an Activity launches with cwd `/`; and the data
+directory has to be the external app-specific one, because the vault is meant to
+be edited and the internal one cannot be written from outside the app.
+
+### The same lesson twice in one session
+
+`drift` came out **red** on the Shield and **blue** on Windows. Textbook
+red-and-blue channel swap. It is not: the Windows run had a track with embedded
+album art, `drift` tints from the palette, and Windows with **no track** renders
+exactly the same red.
+
+Two minutes of controlled comparison stopped a bug report that would have sent the
+next reader into the ES pixel path after a fault that was not there. Earlier the
+same session, the `GL_BGR` verification came back bit-identical on a frame that
+was entirely black. Both are the same failure of instrument design, and both were
+caught by asking what the number was being compared against.
+
+### On the owner's hardware
+
+The Shield was **asleep**, so the Activity started and paused within 200 ms
+without ever creating a surface — `SDL_main` was never called. That is not a code
+fault and it took a `dumpsys power` to see rather than a guess; the log looked
+like an app crashing on launch.
+
+It was woken with a key event for the duration of the test, then put back to
+sleep, and the app stopped. The receiver was never commanded. The state it was
+found in is the state it was left in.
