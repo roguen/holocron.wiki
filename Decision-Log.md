@@ -3272,3 +3272,78 @@ end to end on the rack, takes the vault from four crystals to one during a blip
 and leaves it there. The deleted-and-restored case was verified by restoring an
 **edited** shader and sampling the framebuffer — solid green at the centre, so
 the returned file is what is drawing rather than the program that was already up.
+
+---
+
+## D-051: the DSA port is one bind-based path, not two behind an `#ifdef`
+
+**2026-08-10.** M8's largest single body of render work, and the one D-047 turned
+from a suspicion into a known quantity: direct state access is absent from ES at
+every version, under both the core and the `EXT_direct_state_access` spelling,
+measured on the Shield itself.
+
+**43 call sites** — not the 41 counted by hand nor the 46 an audit agent
+reported. Both earlier figures were counting comments.
+
+### The decision
+
+**One path.** The obvious shape is DSA on desktop behind an `#ifdef` and
+bind-based for Android. Rejected: bind-based GL is legal on 4.5, so a single path
+runs on the rack, in CI, on both platforms, every day, and is the same code the
+Shield will run. A second path would be exercised only by a build that does not
+exist yet — and this project already has the rule, written on the
+`--no-compositor` fallback: *a path nothing can reach on purpose is a path nobody
+finds out is broken.*
+
+The cost is exactly what DSA was invented to avoid. Bind-then-modify mutates
+global state, so a call that only meant to configure an object leaves it bound.
+Handled by convention in `src/render/gl_bind.hpp` rather than by machinery: the
+active texture unit is `GL_TEXTURE0` between operations, and anything binding in
+order to configure does so on unit 0 and unbinds afterwards.
+
+### The three that were not mechanical
+
+- **`glCheckNamedFramebufferStatus` had to stay inside the bind.** Its bind-based
+  form reads the binding as implicit state, so a check hoisted out of it would
+  interrogate the *default* framebuffer and report success every time — silently
+  deleting the fallback D-047 rests on. `docs/shield.md` named this call as the
+  one to be careful with, before the work, and was right.
+- **`RenderTarget::resize` now touches the current draw target**, which it never
+  did under DSA, and it is reachable mid-frame when an archive gains a layer.
+- **`glVertexAttribPointer`, not `glVertexAttribFormat`.** ES 3.2 has the
+  separate-format API, so the decoupling could have been kept. It buys something
+  when one format is fed by several buffers or one buffer feeds several formats,
+  and neither is true of one interleaved array behind one debug facet.
+
+### How it was checked, since no unit test in this project touches GL
+
+Three scenes at 3840×2160 rendered from the pre-port sources and again from the
+ported ones. The debug facet came back **bit-identical** — max channel delta 0
+over a whole 4K frame — which is the strongest possible result for the file whose
+vertex setup changed most. The two animated scenes differ by max channel delta 1.
+
+**That ±1 was measured, not excused.** The same binary run twice produces max
+delta 1 over 5.758% of bytes, against 5.669% for pre-port versus ported: the same
+figure. It is the animation clock landing a fraction of a millisecond apart
+between runs, amplified by the grain the final pass dithers with on purpose. A
+binding bug does not produce ±1; it produces a black frame or the wrong texture.
+
+**Establishing the noise floor is the whole method here**, and it is the same
+move as the stereo probe's green control line in D-049: a measurement that cannot
+distinguish its own noise from its subject is not a measurement. Comparing two
+renders and finding "small differences" would have proved nothing either way.
+
+### One comment rewritten rather than deleted
+
+`debug_facet.cpp` opened with **"IT USES DSA ON PURPOSE"** and an argument that
+code asking for 4.5 core while never using anything past 3.3 has not tested the
+decision. That argument was right when it was made and was overtaken by a
+measurement, so the header now says so. Leaving it would have been precisely the
+defect D-050's review found twice: a comment asserting an invariant the code
+beside it no longer implements.
+
+### What is left of M8
+
+The **platform layer** — `render_text` and `WasapiSink` are both behind `_WIN32`,
+and neither is a rendering problem — plus an actual Android build. `KHR_debug` is
+core in ES 3.2, so the debug callback survives.
