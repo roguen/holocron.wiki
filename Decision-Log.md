@@ -3232,3 +3232,43 @@ The scanner's shutdown is bounded but not instant. `stop_` is re-checked
 immediately before the scan, so no new scan starts after a quit is requested, but
 one already in flight on a dead network path must finish; `std::filesystem` offers
 no cancellable walk. The default vault is a local directory.
+
+### What an adversarial review of the finished branch found
+
+Four lenses over the diff, every finding then handed to a separate agent whose
+only instruction was to refute it. **Six survived. One was refuted.** Two of the
+six contradicted invariants stated in comments written in the same branch, which
+is the most useful kind of finding there is — the code and its own documentation
+disagreeing, with nothing to notice it.
+
+| | |
+|---|---|
+| **Rescan during a blip emptied the vault, permanently** | `VaultWatch` refuses to report a failed look, which covers the timer — but the button deliberately skips that test, and `scan_vault` returns zero entries for a directory it could not read. The button whose documented purpose is *"a share that was remounted"* was the way to lose the vault, with no self-correction. |
+| **A crystal deleted and put back never came back on screen** | The reload was guarded on the *index*, and the two watches make that window deterministic rather than racy: CrystalWatch settles in ≤400 ms, VaultWatch needs ≥2000 ms plus a scan, so the returned files **always** report while `current` is `kNoCurrent`. CrystalWatch retires a change the moment it reports it, so the event was gone for good. |
+| **A range-for over `directory_iterator` steps with the THROWING `operator++`** | Only the constructor takes an `error_code`. The comment three lines above said the opposite. On a worker thread that is a `catch(...)` that ends the thread and silently kills the feature for the process. |
+| **The generation guard stopped halfway** | Checked on the HTTP worker, then a bare index was queued — and the render loop drains a re-scan *before* performing it. |
+| **A crystal arriving during startup was missed, not delayed** | The scanner takes its baseline later than the startup scan it is the baseline for. |
+| **The auto-advance clock did not restart on a crystal chosen from the phone** | **Pre-existing**, since the control page was written. The comment above the reset stated the invariant; the placement had quietly stopped implementing it. |
+
+**The refuted one is worth keeping too.** A reviewer claimed the whole generation
+scheme was defeated by the accept-to-use gap; the refuter established that the
+guard does its job at accept time and that the residual is inherent to
+index-as-intent rather than a broken check. Both were right about something, and
+the fix that closes it — carrying the generation with the index — came out of
+holding the two accounts side by side rather than from either alone.
+
+### The lesson, which is the same one as D-049
+
+**A comment asserting an invariant is not a check.** Two of these six were places
+where prose in this branch said the code did something it did not: "the
+error_code overloads throughout", and "the clock restarts on EVERY switch". Both
+read as true, both were written in good faith, and neither had anything watching
+it. The same shape as the display faults in D-049 — silent, plausible, and
+invisible without an instrument pointed at it.
+
+Three of the fixes were then **proven to fail** by breaking them on purpose.
+Making an unreadable directory claim it was read turns the new unit case red and,
+end to end on the rack, takes the vault from four crystals to one during a blip
+and leaves it there. The deleted-and-restored case was verified by restoring an
+**edited** shader and sampling the framebuffer — solid green at the centre, so
+the returned file is what is drawing rather than the program that was already up.
