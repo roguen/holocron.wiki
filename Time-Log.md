@@ -3149,3 +3149,46 @@ number in it still holds. If anything the fix matters more than its own commit
 message claimed — the Plex app is normally resident, so on this box the fallback
 is the only reason the control page works, and the bound-port plumbing is why the
 first cast reached the right process at all.
+
+
+### Session 15, part three — the receiver split, and an audit that found a stale measurement
+
+**Owner's time: a further 15 minutes** — one interruption carrying three requests
+together (make Holocron's half, what is left, is the documentation current), which
+is the batching the convention rewards. **Agent work: roughly another 1h30m.**
+Four PRs, [#262](https://github.com/roguen/holocron/pull/262) and
+[#263](https://github.com/roguen/holocron/pull/263) for the split,
+[#264](https://github.com/roguen/holocron/pull/264) and
+[#266](https://github.com/roguen/holocron/pull/266) for the trim. No version bump:
+no code changed in either.
+
+**The receiver split, D-060.** Another project on this rack sets the listening mode
+from playback context and reaches the same Onkyo. Holocron's half is the Shield's
+`gatekeeper.toml` carrying `PWR01`, a wait and `SLI11` — and **no `LMD`**. A
+listening mode is stored per input, so it is shared state rather than a command,
+and a second writer overwrites a stored preference rather than losing a race.
+Confirmed on the device: `herald armed -- 3 errand(s) on start (2 command(s), 1
+wait(s)), 0 on stop`, with no connection made because nothing was playing.
+
+**The audit found something the number-sweep missed, D-061.** Asked whether the
+README and wiki were current, the first pass swept for stale version and test
+counts and came back clean. The real defect had internally consistent numbers: a
+block of the wiki's front page was still describing the project at M1 — *"No
+compositor, no projectM, no Plex, no UI, no eISCP"*, all five long finished — and
+inside it, **`trim_ms` quoted as −90 when the rack has read −30 since 2026-08-10**.
+
+Eleven documents carried the old figure. Nobody guessed and no rule was broken:
+the re-measurement happened properly the evening the projector link changed, and
+was recorded in full — in `gatekeeper.toml`, which is gitignored and therefore both
+the source of truth and the one file nobody else can read. Issue 265 files the
+general form.
+
+**The lesson is about the shape of the check, not the diligence.** A grep for stale
+numbers cannot find a stale claim whose numbers agree with each other. What found
+it was reading a paragraph and asking whether it was still true.
+
+**Also worth recording:** `docs/calibrating-sync.md` and `docs/projector-evening.md`
+were **annotated rather than corrected**. They are the record of the 2026-08-04
+measurement, which was right for the rack it was made on, and overwriting it would
+have destroyed the evidence for the lesson — that both numbers were correct and the
+refresh rate is part of the rack.

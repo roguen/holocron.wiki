@@ -1580,8 +1580,11 @@ tap by position rather than newest-wins corrects **51.1 ms**.
 
 ## D-028: `--trim-ms` measures −85, and the instrument is the hard part
 
-**Status:** **Accepted** — value refined to **−90**, see the addendum at the end
-**Date:** 2026-08-03 (session 4), addendum 2026-08-04
+**Status:** **Accepted** — value refined to **−90**, then **superseded by −30** on
+2026-08-10 when the projector evening changed the link. The framing below is
+unchanged and is what produced all three numbers; see the addendum at the end and
+D-061.
+**Date:** 2026-08-03 (session 4), addendum 2026-08-04, superseded 2026-08-10
 **Supersedes:** [D-027](#d-027---trim-ms-is-a-difference-not-a-latency-and-it-measures-zero), whose framing is kept and whose number was wrong.
 
 **Decision.** `trim_ms = -85` on this rack: RX 6800 into an Onkyo TX-RZ720 in
@@ -4058,3 +4061,158 @@ connection at the port actually bound.
   device was not on the account, which was literally true and correctly reported.
   The instinct to go and fix the code was wrong; the measurement was to ask
   plex.tv what it thought, from a second machine.
+
+
+---
+
+## D-060: Holocron writes the receiver's power and input, and never its listening mode on a shared input
+
+**2026-08-11.** Another controller on this rack sets the listening mode from
+playback context. Both it and Holocron's herald reach the same Onkyo TX-RZ720 at
+`192.168.68.128:60128`, so ownership had to be decided before either could be
+trusted.
+
+**Named generically on purpose.** The other project is private and this wiki is
+public. Adding its name is one edit and is the owner's call.
+
+### A listening mode is not the same kind of thing as power or input
+
+A receiver stores a listening mode **per input**. That makes it *shared state*
+rather than a command:
+
+| | | |
+|---|---|---|
+| `PWR`, `SLI` | momentary | two writers means the last one is simply right |
+| `LMD` | stored, per input | a second writer **overwrites the stored preference** for whatever somebody is actually listening to on that input |
+
+So "who wins the race" is the wrong question for `LMD`. There should be one
+writer, and the argument is about which program can know the right answer.
+
+### The split, by what each can know
+
+| | knows | writes |
+|---|---|---|
+| **Holocron** | *"I am about to make sound on this input"*, earlier than anything else can | `PWR`, `SLI` |
+| **the mode manager** | the library, the codec, the title, and what the receiver currently reports | `LMD` |
+
+**And it is not a compromise — it is a description of what each can already do.**
+The other project's only eISCP write is `LMD<code>`; it queries `SLIQSTN` and
+`IFAQSTN` and emits no `PWR`, `SLI`, `MVL` or `AMT` anywhere, with volume
+explicitly out of its scope. It *cannot* wake the amplifier or select an input.
+Holocron can, and is the only thing that knows to.
+
+### What changed, which is nothing in the code
+
+The Shield's `gatekeeper.toml` carries `PWR01`, a wait, and `SLI11`, and **no
+`LMD`**. That is the whole of Holocron's half.
+
+**This is the M7 design collecting its dividend.** D-048 made an errand a URI so
+the transport could be swapped by editing a value; the same property means an
+entire responsibility can be *removed* by deleting a line. No code, no flag, no
+build.
+
+The rack's PC input keeps `LMD01` (Direct) — **nothing else claims input 05**, and
+Direct is right for the bit-perfect path. Only input 11 has another owner.
+
+### A hazard that neither project could have found alone
+
+The other project's builtin mode table contains `PURE_DIRECT` → code `11`. Holocron
+records in `include/holocron/eiscp.hpp` that **`LMD11` is Pure Audio, which on
+several Onkyo models shuts down the video circuitry along with the front panel
+display**. On an input whose entire purpose is a picture on a projector, that is a
+black screen.
+
+No rule selects it today, so it is latent. It is recorded here because the two
+halves of the knowledge live in different repositories in different languages: a
+listening-mode manager has no reason to think a listening mode touches video, and
+the warning is in a C++ header it will never read.
+
+### Rejected
+
+- **Leaving both writing `LMD` and letting timing decide.** The other side
+  debounces 3 s and lets the format settle for up to 8 s; Holocron's herald latches
+  over 2.5 s. So it would usually win, and the symptom would be the mode flipping
+  several seconds after playback starts — intermittent, and attributable to neither
+  project from the couch.
+- **Giving the mode manager power and input as well**, making it the sole receiver
+  owner. It is built to *refuse* to act unless it can confirm the input; making it
+  switch inputs inverts its own safety model. And it learns of playback from a Plex
+  webhook, which arrives after the fact — too late to wake a cold amplifier before
+  the first note.
+- **Having Holocron notify it instead of the receiver**, over `http://`. Not
+  needed: it already learns from Plex, and Holocron reports `/:/timeline` to the
+  media server, so a cast is a real Plex session. It would also have cost the
+  `http` errand encoder, which is refused by name in `herald.cpp` and remains
+  unbuilt. The seam stays available and unspent.
+- **Dropping the herald from the Shield entirely.** Then nothing wakes the
+  receiver or selects STRM BOX, and casting to a cold rack plays to a dark room.
+
+### What this does not settle
+
+The errands have **not been sent**. `herald armed -- 3 errand(s) on start (2
+command(s), 1 wait(s)), 0 on stop` is confirmed on the device with nothing
+playing, and no connection to the receiver was made. **The next cast to the Shield
+will power the receiver on and select STRM BOX for the first time.**
+
+
+---
+
+## D-061: a measured value belongs in one place, and `trim_ms` proved it by drifting
+
+**2026-08-11.** Found by auditing the README and wiki, not by anything failing.
+Issue 265.
+
+### What happened
+
+`gatekeeper.toml` has read `trim_ms = -30.0` since 2026-08-10 and records in full
+how it got there. **Eleven published documents still said −90**, including the
+README, `CLAUDE.md`, the `AudioFrame` contract doc, and this wiki's front page in
+two places.
+
+Nobody guessed and no rule was broken. −90 was measured 2026-08-04 at 4K **29 Hz**
+RGB 10-bit. `docs/projector-evening.md` predicted at the time that "a large part of
+that −90 is about to stop being true", asked for one re-calibration afterwards, and
+expected −55 to −70. The re-measurement happened the same evening the link changed:
+bracketed late at 0 and early at −50, midpoint −25, taken as **−30** on the 5 ms
+grid, resolution about ±25 ms. Two refreshes of vsync'd present pipeline went from
+69 ms to 33 ms, which accounts for about 36 of the 60 ms move.
+
+**The prediction was about one resolution away from the result**, which is the
+system working.
+
+### The defect is where the number lives, not what it is
+
+`docs/calibrating-sync.md` already says a trim belongs to the whole rack and must
+be re-measured after changing the projector or the resolution. That rule was
+followed. What no rule covered is that the **result then has to travel back out**
+of `gatekeeper.toml` — which is **gitignored**, so it is simultaneously the source
+of truth and the one file nobody but the owner can read — into every document that
+quotes it.
+
+This is the same shape as issue 38, where the version lives in five places and
+nothing checks they agree. It is harder here, because CI cannot read the source.
+
+### The rule going forward
+
+**A measured value is quoted in one place and linked to from everywhere else.**
+`docs/calibrating-sync.md` is the home for the trim. Prose elsewhere should say
+what the number is *for* and point at it, rather than repeating a figure that goes
+stale silently.
+
+Not yet enforced, and issue 265 weighs the two candidate mechanisms — a doc test
+that greps, which would have to check against `gatekeeper.example.toml` and would
+therefore check the wrong thing, versus removing the duplication outright.
+
+### Corrected, and deliberately not corrected
+
+Corrected to −30 where a document states a *current* value: README, `CLAUDE.md`
+(twice, including the compositor argument that compares 0.06 ms of GPU time
+against the trim), `docs/audio-frame.md`, `docs/projectm.md` (and the figure
+derived from it: 51 + 90 ≈ 140 ms becomes 51 + 30 ≈ 80 ms), `docs/shield.md`, and
+this wiki's Home page.
+
+**Annotated rather than overwritten** where a document is the *record* of the
+2026-08-04 measurement: `docs/calibrating-sync.md` and `docs/projector-evening.md`.
+That measurement was correct for the rack it was made on. Overwriting it would
+destroy the evidence for the very lesson this entry exists to keep — that both
+numbers were right, and the refresh rate is part of the rack.
