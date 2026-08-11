@@ -3039,3 +3039,82 @@ round — "zero precision qualifiers" is *good news* under desktop GLSL and *fat
 under ES, and nothing in the audit distinguished those.
 
 Tracked as issue 215.
+
+---
+
+## D-049: M6 closed on the projector, and three things had to be fixed before the question could even be asked
+
+**Status:** **Accepted**
+**Date:** 2026-08-10 (session 12)
+**Closed by:** the owner, directly, on the projector.
+
+**M6's last exit criterion was "legible on a projector from a couch".** The card,
+the lyric line and the colophon's seven pages of licence text all read from his
+seat. That is the seventh milestone finished and leaves **M8 as the only one
+open**.
+
+**It is worth recording what had to happen first, because none of it was on any
+list and all three would have produced a confident wrong answer.**
+
+**There was no fullscreen mode.** Not a flag, not a config key, not a code path —
+`grep -rn fullscreen` over `tools/`, `src/` and `include/` returned nothing, and
+`[render]` defaults to 1280×720. The entire project targets a 4K projector and the
+player could only ever open a window on the desktop. Issue 219.
+
+**The desktop was 1920×1080 upscaled to a 4K signal.** Three sources disagreed and
+the disagreement was the finding: `Win32_VideoController` reported 3840×2160, the
+receiver's `IFV` reported a 4K signal, and SDL reported a 1920×1080 drawable at
+density 1.00. The first two describe the *output signal*; only SDL described what
+Holocron could actually draw into. **Judging text sharpness there would have
+answered a question about an upscale.**
+
+**The link was at 29 Hz, and for a reason that inverts.** It was carrying RGB
+10-bit, and 4K60 at 10-bit needs ~22.3 Gbps against HDMI 2.0's 18. The precision
+was buying nothing: Holocron renders into an **8-bit window** and `FinalPass`'s
+grain exists precisely to dither it. So the chain was spending half the frame rate
+on depth the renderer does not produce. Dropping to 8-bit RGB gave 4K **60 Hz**.
+Issue 211.
+
+**Then the trim had to be re-measured, and the first attempt used the wrong
+instrument — mine.** `--calibrate` was pointed at a music track, and the report
+that came back was *"less than helpful, I need something I can better identify"* —
+which is, almost verbatim, the failure `docs/calibrating-sync.md` already describes:
+dense material fires around four onsets a second and no listener can say which one
+a flash belonged to. The synthetic click track exists for exactly this and had been
+generated a week earlier. **The instrument was already right; the instruction was
+wrong.**
+
+Re-measured at 4K 60 Hz RGB 8-bit: bracketed late at 0 and early at −50, midpoint
+−25, recorded as **−30** on the 5 ms grid. That is a 60 ms move from the −90
+measured at 29 Hz. Two refreshes of vsync'd pipeline went from 69 ms to 33 ms,
+which accounts for about 36 of it; the remainder is plausibly the projector
+processing 4K60 8-bit faster than 4K30 10-bit, and is **not separately measured**.
+
+**And bloom had never been on.** `bloom`, `bloom_threshold`, `vignette` and
+`safe_area` are live `[render]` keys that `gatekeeper.example.toml` did not
+mention. Bloom is what the `GL_RGBA16F` layers were *for* — crystals exceed 1.0
+before their vignette and bloom is the pass that does something with the part above
+white — and following the documented config could not have turned it on.
+
+### The lesson, which is not about any of those bugs
+
+**Every one of the three display faults was silent, and two of them looked
+healthy.** A 1080p render upscaled to 4K produces no error. A link at 29 Hz
+produces no error. A window that is not fullscreen produces no error. All three
+present as "the picture is a bit soft", which is the easiest thing in the world to
+blame on the projector.
+
+The player now prints `window WxH logical, WxH pixels, density D` on open, because
+those three failures are not distinguishable from each other — or from a correct
+run — without the numbers. **A judgement instrument needs to state its own
+calibration**, and this one could not.
+
+### What the same evening also confirmed, incidentally
+
+The ES shader conversion (#215) ran a **full track at 4K 60 Hz with bloom on**,
+11,929 frames, zero GL errors — the first real workload on it rather than a
+200-frame smoke test. `duel` measured **10.92 ms/frame at 4K**, inside the 16.7 ms
+budget. Crossfades measured 401–417 ms against a 400 ms target. `storm` composited
+three layers at 4K. Bit-perfect WASAPI exclusive held throughout with **zero
+silence padded mid-track**, and the lapped-read counter added by #198 stayed at
+zero across 18,694 analysis frames — its first real-world reading.
