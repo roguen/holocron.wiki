@@ -3014,3 +3014,94 @@ no step for the README.
 reported 293 tests against 544, listed five of eight milestones as "planned" when
 seven are finished, and stated that the compositor, projectM and the on-screen UI
 were not done.
+
+---
+
+## Session 15 — 2026-08-11 — the Companion port, and a Windows bug found behind it
+
+**Agent work:** roughly 2h10m wall clock, measured from the first `adb` call to
+the tag being pushed. **Owner's time: 15 minutes** — one interruption, the
+session's opening instruction, which carried a decision request and an amendment
+instruction together. Batched, as the convention rewards.
+
+`v0.8.8` tagged. Three PRs — [#257](https://github.com/roguen/holocron/pull/257),
+[#258](https://github.com/roguen/holocron/pull/258),
+[#259](https://github.com/roguen/holocron/pull/259). Issue 247 closed.
+**548 tests on Windows, 549 on Linux**, up from 544.
+
+### Most of the time went on establishing the fault, and that was the right split
+
+Roughly an hour of the two went on measurement before a line was written, because
+the issue itself asked for it: *"establish whether the port is in use or the bind
+is refused before writing anything."* The answer refuted the issue's own
+hypothesis. Nothing on the Shield holds 32500 — not Plex Media Server, which is
+running, and not `com.plexapp.android`, the Plex *player* app, which was launched
+deliberately to check because Plex players are what use that port.
+
+The port binds there today and `/control` answers in **2.5 ms**. So the report was
+real and the suspect was innocent, and **the occupant on the day cannot be named
+because nothing logged it** — which turned out to be the actual defect.
+
+### The bug that was not the one filed
+
+Chasing "is this port genuinely in use" led to cpp-httplib's default socket
+options, which are `SO_REUSEPORT` where defined and `SO_REUSEADDR` otherwise —
+both the *sharing* pair. Two `holocron.exe` were started on the rack against the
+same config: netstat listed **both** as LISTENING on `0.0.0.0:32500`, and **20 of
+20 requests went to the first**, while the second printed a control-page URL,
+announced itself over GDM under the same machine identifier, and served nothing.
+Live on Windows, not Android. **D-058.**
+
+### The control run corrected this session's own work, twice
+
+The first three new tests were written believing they proved the socket options
+mattered. **Commenting the options out and rebuilding left all three passing** —
+the probe moves the server before httplib is ever asked. A fourth test was written
+to isolate them, and the comment on the first now says what it does and does not
+cover.
+
+That fourth test then **failed on Windows** asserting `EADDRINUSE`, because
+Windows answers `WSAEACCES` — which is Windows saying the port is held
+*exclusively*, and is only reachable when the holder really did set the option.
+The surprising code was the confirmation. It now asserts *refused* rather than an
+errno.
+
+Both are the same habit as the last three sessions: **establish the control before
+believing a difference.**
+
+### The M8 audio criterion was rewritten, on the owner's instruction
+
+Not deferred back to him this time — he instructed *"rewrite the D-053 criteria to
+match the ideal capabilities achievable on the target hardware."* The Roadmap's
+third M8 criterion is now four testable parts: one rate conversion and it is
+Holocron's own rather than AudioFlinger's, honest `is_bit_perfect()` reporting,
+playback position from the device rate (issue 240, certain rather than conditional
+on this box), and `trim_ms` measured on the Shield's own chain. Bit-perfection is
+explicitly not required.
+
+### Documentation drift, again, and worse than expected
+
+`CLAUDE.md` still opened its status table with **`v0.6.1`**, six releases back, and
+its M8 row said "packaging not started" and "the player links but has not run" —
+both untrue since `v0.8.5`. `README.md` reported **544** tests and stated in two
+places that the Companion port does not bind on the Shield. The wiki's `Home`
+reported **492** tests, a row that had already been corrected once for being stale.
+
+**That row has now been wrong twice.** It says so, and says to check `ctest`.
+
+### What was NOT done, and must not be read as done
+
+- **Nothing has ever been cast to the Shield.** No Plex token, and the Android
+  HTTPS client has never made a real request.
+- **Issue 126's volume slider has still not touched the amplifier.**
+- The occupant of 32500 on the day is not identified and cannot be.
+- Holocron still cannot be exited from the Shield: BACK does nothing, HOME
+  backgrounds it with the socket bound and serving. Measured; left for issue 242.
+
+### Device handling
+
+The Shield was woken with a key event three times and put back to sleep each time,
+with the app force-stopped. **The receiver was never commanded** — every player run
+was `--no-herald` or headless. `always_finish_activities` was set to test an
+Activity-destroy path and restored. The Plex player app was launched to check
+whether it binds 32500 and force-stopped afterwards.

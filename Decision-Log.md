@@ -3837,3 +3837,129 @@ file was unchanged. One block printed rather than two.
 On the Shield: provisioned with the derived UUID and relaunched, and the "no
 machine identifier yet" line is **absent** — which is the proof, because had the
 file not been read the run would have generated one and said so.
+
+---
+
+## D-058: the Companion port is exclusive, says why it failed, and moves rather than giving up
+
+**2026-08-11.** Issue 247, closed in `v0.8.8`. Three decisions in one place,
+because they are the same decision seen from three sides: **a port has to be
+genuinely held before "in use" means anything, the reason has to survive to the
+reader, and losing it must not lose the control surface.**
+
+### The filed diagnosis was wrong, and establishing that came first
+
+The issue reported that the port would not bind on the Shield, every launch, and
+named the Shield's own Plex Media Server as the obvious suspect. It is not, and
+neither is anything else on the device:
+
+| question | answer |
+|---|---|
+| Is anything listening on 32500? | **No.** `netstat -tlnp` on the device, repeatedly, over a day. |
+| Does Plex Media Server hold it? | **No.** `com.plexapp.mediaserver.smb:service` runs as a foreground service and binds nothing in the 32xxx range. |
+| Does the Plex **player** app hold it? | **No.** `com.plexapp.android` was launched deliberately to check — Plex *players* are what use 32500 — and it listens on nothing. |
+| Does it bind today? | **Yes.** `0.0.0.0:32500` LISTEN, `/control` answers **HTTP 200 in 2.5 ms** from the rack. |
+| In use, or not permitted? | **In use.** Holding it with `nc -l -p 32500` reproduces the reported message byte for byte. |
+| Was it the permission? | **No.** The app uid is in `gid 3003`, `AID_INET`. |
+
+So the port is free on that Shield and the report was still real. **The occupant
+on the day cannot be named after the fact, because nothing logged it.** That is
+the whole lesson: a message that collapses two faults sent a session hunting a
+media server that was never holding anything.
+
+### "In use" was not a true statement on either platform
+
+cpp-httplib's `default_socket_options` sets **`SO_REUSEPORT`** wherever it is
+defined and `SO_REUSEADDR` otherwise. Both are the *sharing* options.
+
+**Measured on the rack before any code changed:** two `holocron.exe` started
+against the same config, netstat listed **both** as LISTENING on `0.0.0.0:32500`,
+and **20 of 20 requests went to the first**. The second printed `Companion on TCP
+32500`, printed a control-page URL, announced itself over GDM under the same
+machine identifier, and served nothing. **A deaf player reporting success**, and
+it was live on Windows, not Android.
+
+Holocron now sets its own: **`SO_EXCLUSIVEADDRUSE` on Windows, `SO_REUSEADDR` and
+deliberately not `SO_REUSEPORT` on POSIX.** On POSIX that pair still permits
+rebinding a port in TIME_WAIT — which a restart needs — while refusing a second
+live listener.
+
+### The probe runs BEFORE the bind, and that ordering is not stylistic
+
+`Server::bind_to_port` returns only true or false, and on the way out
+`create_socket` runs `close()` on the failed socket and `freeaddrinfo()` through a
+scope guard — so `errno` at the call site is whatever the cleanup left. Holocron
+therefore does its own one-socket bind to learn the cause.
+
+It does it **first**, not after a failure, because `bind_to_port` sets an internal
+`is_decommissioned` flag when the bind fails and `bind_internal` returns −1 for
+ever afterwards. **One failed bind makes the `Server` object permanently
+unbindable**, so a fallback attempted on it fails for a reason that has nothing to
+do with the port. Asking first is what makes recovery possible at all.
+
+The remaining race — the probe says free and the bind still fails — is reported as
+a hard failure rather than retried. A loop there would hide a port being fought
+over.
+
+### The port moves rather than the control surface disappearing
+
+Nothing on the other side ever assumes the number: clients use the port announced
+over GDM and published in the connection on the account. So a port that cannot be
+had is recoverable — and **on Android it has to be**, because the Companion port
+carries the only control surface a device with no keyboard has (D-045). Refusing
+to start would cost the crystal switch, the colophon, the A/V trim and the volume
+slider together.
+
+**Verified on the Shield with 32500 held:** `Address already in use (98)`, moved to
+**45857**, announced 45857 over GDM, and `/control` on 45857 answered **HTTP 200 in
+2.5 ms** from the rack. A clean launch still takes 32500.
+
+### The bound port was reaching nothing
+
+Found while fixing the above. `CompanionServer::start` updated **its own copy** of
+the device, while `start_discovery` took the device by const reference and handed
+the untouched original to GDM. With `[plex] port = 0` — which the tests use and a
+user may reasonably set — **GDM announced port 0** to every controller on the LAN,
+and `http://<ip>:0` went to the account as the published connection. The bound
+port is now written back before either.
+
+### Rejected
+
+- **Making the port configurable**, which is what the issue proposed. `[plex]
+  port` already existed and was already live. The proposal was right about the
+  shape and wrong about the cause.
+- **A `[plex] port_fallback` boolean to turn the move off.** The port is announced
+  rather than assumed, so there is nothing for a user to keep stable, and a switch
+  nobody sets is a path that rots. Revisit if a firewall rule or a port forward
+  ever needs pinning — setting `[plex] port` already does that, and the log names
+  the port actually taken.
+- **Leaving Windows on `SO_REUSEADDR`** to avoid the TIME_WAIT restart risk. That
+  risk is real and was **measured rather than argued**: a test restarts a listener
+  on the same port immediately after serving requests, so accepted sockets really
+  are in TIME_WAIT. It rebinds.
+- **Reading `errno` after `bind_to_port`.** It is clobbered; see above.
+
+### Two things the control run caught, and one is a correction to this work
+
+Three of the four new tests **pass with the exclusive socket options removed**,
+because the probe moves the server before httplib is ever asked. The first draft
+of the first test claimed the opposite in its own comment. A fourth test was added
+that impersonates a second program with exactly httplib's options and requires the
+kernel to refuse; only that one goes red, and the comment now says so.
+
+And that fourth test asserted `EADDRINUSE` and **failed on Windows**, which
+answers **`WSAEACCES`** instead. That is Windows saying the port is held
+*exclusively* rather than merely held — reachable only when the holder really did
+set `SO_EXCLUSIVEADDRUSE`, so the surprising code is itself the confirmation the
+option took. The test now asserts *refused* rather than an errno; asserting one
+made it a Windows test that happened to compile on Linux.
+
+### Left open deliberately
+
+**Holocron cannot be exited from the Shield.** BACK does nothing and HOME
+backgrounds it with the socket still bound and serving — measured, the process
+survived and `netstat` still showed the listener. It is freed only when Android
+reclaims the process. `scripts/android-apk.sh install` runs `adb install -r` with
+no `force-stop`, so a rapid install-and-launch cycle races the package manager's
+kill against the new process's bind. That is the most plausible occupant on the
+day, and it belongs to the lifecycle work in issue 242.
