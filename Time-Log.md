@@ -2253,3 +2253,156 @@ against forty-one rewrites is the real ratio, and it is better to know that now.
 One claim in the audit was **wrong** and was caught by checking: it said the 13
 `#version` test fixtures are compiled by CI. Nothing in the suite compiles a
 shader — there is no GL context in it.
+
+---
+
+## Session 12
+
+### Session 12, first block: two bugs, and a spec table read the hard way
+
+| | |
+|---|---|
+| **Wall clock** | **~80 min** |
+| **Your time** | **0 min** — no interruptions; the block ran on the standing instruction. |
+| **Background compute** | **none.** No agents and no workflows. |
+| **Output** | 492 → **504 tests** · #202 and #198 fixed and merged · **D-047** |
+
+### Both bugs were the same bug wearing different clothes
+
+They were filed separately and turned out to share a shape: **a value that says
+something is wrong, and a caller with nowhere to put it.**
+
+In #202 the auto-advance derived everything from `session.active()`, and the
+recovery branch for a track that would not open called `session.stop()` — which
+makes `active()` false, so the condition that would have retried could never
+become true again. In #198 `FrameHistory::select` reports a lapped read *after*
+it has already overwritten the caller's frame, and `select_frame` returned
+`void`, so there was nothing to report it with.
+
+Both fixes are the same move: **give the fact somewhere to live that outlives the
+thing that produced it.** `QueueWalk` holds "the album wants another track"
+across a `stop()`; `LastGood<T>` holds "what is safely on screen" across a
+rejected copy. Neither could have been fixed by propagating a bool alone — in
+#198 specifically, because the object receiving the copy and the object being
+drawn were the same object, and a return value has nothing to protect there.
+
+### The one that shares a design choice with M7
+
+#202's issue text predicted its fix would touch M7's stop hook, and it did. The
+herald was asked `session.active()`, and under that predicate a run of unplayable
+tracks reads as a **stop**: each attempt leaves the session inactive and each can
+cost a connect timeout, so three or four in a row exceed the 2.5 s settle window.
+It would have latched a falling edge and run the `on_stop` errands — powering the
+receiver down between two tracks of the same album, and back up when one finally
+opened. A stop caused by a failure and a stop caused by the album ending are
+different events; only the second should run an errand.
+
+### A green test that had checked nothing, caught by breaking it on purpose
+
+The contention test for #198 was written against the same 64-slot ring the file
+already used, and it **passed** with the fix removed. No lap had ever occurred.
+Measured over runs of 200,000 frames:
+
+| ring | payload | reads | rejected | torn if the bool is ignored |
+|---|---|---|---|---|
+| 64 slots | 24 B | ~100k | 1–4 | 0–1 |
+| 128 slots | 10 KB | ~147k | 0–2 | 0 |
+| **8 slots** | **4 KB** | ~108k | ~85k | **222–4068** |
+| 4 slots | 4 KB | ~100k | ~95k | ~25k |
+
+Shrinking the ring to 8 reaches in microseconds the same event the player would
+need a 1.37-second stall for. It now also requires that rejections happened, so
+it cannot be green having checked nothing. Red three times out of three with the
+fix removed.
+
+**8 and not 4** because `N * sizeof(T) + N * 8` has to land on a 64-byte boundary
+or the `alignas(64)` member pads the struct and MSVC's C4324 fails the build
+under `/WX`. A test constant chosen by an alignment rule is worth a comment.
+
+### Do not read a spec table out of extracted text
+
+The M8 question — is `GL_RGBA16F` colour-renderable on ES — is answered by one
+table in the OpenGL ES 3.2 specification, and getting it out of the PDF took
+three attempts of which **two produced confident wrong answers**. The checkmarks
+are a `wasy10` glyph that text extraction drops entirely. A pass that counted
+trailing whitespace and a pass that paired each row with the marks below it both
+looked plausible; the second said `R8_SNORM` is colour-renderable, which is false.
+
+**Rendering the page to a PNG and looking at it** settled it in one step. The
+same habit that found the colophon's ghost image, and the same lesson: when the
+thing being checked is visual, look at it.
+
+The answer, with the control rows that prove the reading: `RGBA16F` is CR, TF,
+Req. rend. and Req. tex.; `RGB16F` is texture-only; `R32F` is renderable but not
+filterable. Those last two are known asymmetries and they come out correct.
+
+### An ES driver on the desk, with no Shield and no Android build
+
+ANGLE ships inside Edge. Loading its `libEGL.dll` and `libGLESv2.dll` by name
+gives a real OpenGL ES context on this machine — ES 3.0 on the D3D11 backend,
+ES 3.1 on Vulkan — and all four properties D-036 depends on hold on both:
+colour-renderable, values above 1.0 surviving, blending, and linear filtering
+above 1.0. That is the loopback-listener trick again: **stand up a real peer
+rather than reason about an absent one.**
+
+The nuance worth keeping: at ES 3.0 and 3.1 those properties come from
+`GL_EXT_color_buffer_float`, an extension. Only at 3.2 are they core. The runtime
+framebuffer-completeness check stays, and its fallback is now load-bearing.
+
+---
+
+### Session 12, second block: the receiver answered
+
+| | |
+|---|---|
+| **Wall clock** | **~40 min** |
+| **Your time** | **30 min** — two interruptions: "the receiver is on the network now and a firmware update has been done", and one batched authorisation for the write commands, whose answer also revealed the Shield is on STRM BOX. |
+| **Background compute** | **none.** |
+| **Output** | **M7 DONE, 3 of 3** · **D-048** · 1 instrumentation defect fixed |
+
+### Finding it took the same sweep that proved it absent
+
+A TCP connect sweep of the /24 on port 60128 — the same instrument that found
+nothing in session 11 — answered from `192.168.68.128`. `NRIQSTN` identified it:
+ONKYO **TX-RZ720**, firmware `1142-1020-3070-0011-0000`.
+
+**It was found in `LMD80` — Dolby PLII Movie.** That is M7's own premise observed
+rather than assumed: LPCM carries no flag to select a listening mode, so the unit
+sits in whatever it was last left in, and it had been left in matrixed surround.
+
+### The wrong-header failure, confirmed by accident
+
+The first probe had a PowerShell operator-precedence bug that wrote `01 00 00 00`
+into the data-size field. The receiver returned **nothing at all** — no error, no
+close, silence. That is exactly what `eiscp.hpp` warns a wrong header size
+produces, and it is indistinguishable from a receiver that is switched off. The
+comment was written from reasoning; it is now observed.
+
+### Ask the receiver, do not consult a table
+
+`NRIQSTN` carries a `<selectorlist>` naming every input on the actual unit. The
+example config's golden `SLI05` was right — `05` is PC. **More usefully, `11` is
+STRM BOX, and that is where the Shield is**, which is how M8's target was found to
+be in the rack at all. A published code table would have got PC right by luck and
+would have said nothing about the Shield.
+
+### Two numbers side by side that invited a wrong conclusion
+
+The first real run printed "herald armed — 4 errand(s)" and "herald ran 3
+errand(s)". Nothing was lost: `kWait` returns before the counter. But counting
+waits would be worse — an absent receiver would then still report 1, and the
+number would stop meaning "something reached the amplifier". So the arming line
+now breaks its total down the way the summary counts it. Same class of defect as
+the silence counter that cried wolf, found the same way: by reading the output of
+a real run.
+
+### What M7 still does not cover, and both need the owner
+
+**`PWR01` from standby.** The receiver was already on, so the command succeeded
+as a no-op. It also depends on *Setup → Hardware → Power Management → Network
+Standby → On*.
+
+**Audio over HDMI in Direct.** `IFAQSTN` reports `ANALOG,,,,Direct,2.0 ch,` with
+nothing playing. That is either the idle report or the PC input's audio being
+assigned to the analog jack, and the two are not distinguishable without putting
+sound into the theatre at volume 81 unannounced.

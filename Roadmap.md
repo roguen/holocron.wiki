@@ -8,10 +8,11 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.6.0`. **Five milestones are finished — M5, M3, M4, M1 and M2.** M1 and M2 both
+`v0.7.0`. **Six milestones are finished — M5, M3, M4, M1, M2 and M7.** M1 and M2 both
 closed on 2026-08-10, M1 after ten sessions of its last two criteria sitting
-untouched and M2 by the owner authorising it once the code was done. **M6 is the
-only one in progress**, at 3 of 4.
+untouched and M2 by the owner authorising it once the code was done. **M7 closed 2026-08-10** when the receiver
+went on the network for the first time. **M6 is the only one in progress**, at 3
+of 4, and what is left there is a judgement rather than a task.
 
 | | Milestone | State | Shipped as | What is actually left |
 |---|---|---|---|---|
@@ -21,8 +22,8 @@ only one in progress**, at 3 of 4.
 | ☑ | **M4** · projectM | **DONE** | `v0.4.0` | — |
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☐ | **M6** · On-screen UI | **3 of 4** | — | the about panel is built (the colophon), and building it found that `THIRD-PARTY-NOTICES.md` carried no copyright notice for anything. Criterion 1 amended 2026-08-10 (**D-045**): the phone IS the control surface. **One left, and it is not a task**: legibility on the projector, which only the owner can judge. |
-| ☐ | **M7** · eISCP receiver hook | **3 of 3 BUILT** | — | all three criteria met in code and verified against a loopback listener carrying the exact golden bytes. **Not ticked**: nothing has been confirmed against the receiver, which has no network cable in it. One evening and a cable away. |
-| ☐ | **M8** · Android TV | **IN SCOPE, started 2026-08-10** | — | **no longer "possible, not committed"** — the owner put it in official scope. The one that matters for the room: the theatre stops needing the PC powered on. |
+| ☑ | **M7** · eISCP receiver hook | **DONE — 3 of 3** | `v0.7.0` | closed 2026-08-10. The receiver went on the network and the herald drove it: ONKYO TX-RZ720 at `192.168.68.128`, `SLI11 → SLI05` and `LMD80 → LMD01` read back, and the player reporting 3 commands sent and 0 failed. **It was found in `LMD80`, Dolby PLII Movie** — the milestone's own premise, observed. **D-048.** Two things still need the owner: `PWR01` from standby, and audio over HDMI in Direct. |
+| ☐ | **M8** · Android TV | **IN SCOPE, 2 unknowns settled** | — | shaders port unchanged (**D-046**) and **the float layers port too** (**D-047**): `GL_RGBA16F` is colour-renderable *and required-renderable* in ES 3.2 core, confirmed in the spec table and measured on two real ES drivers. The Shield is in the rack on the receiver's STRM BOX input, at `192.168.68.38`. **The work left is the ~41 DSA call sites**, which have no ES equivalent at any version. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
 
@@ -363,11 +364,11 @@ screen are displays: they answer a question without accepting an answer.
 
 ---
 
-## M7 · eISCP receiver hook — ☐ 3 of 3 BUILT, awaiting the receiver
+## M7 · eISCP receiver hook — ☑ DONE at `v0.7.0`, all 3
 
 **Exit criteria**
 
-- [x] Onkyo eISCP over TCP 60128: power on, input select, listening mode — *built 2026-08-10. Verified end to end against a loopback listener: three separate connections carrying exactly the golden bytes the unit tests pin — `!1PWR01`, `!1SLI05`, `!1LMD01`. **Not yet confirmed against the receiver**, which has no network cable in it.*
+- [x] Onkyo eISCP over TCP 60128: power on, input select, listening mode — *built 2026-08-10. Verified end to end against a loopback listener: three separate connections carrying exactly the golden bytes the unit tests pin — `!1PWR01`, `!1SLI05`, `!1LMD01`. **Confirmed against the receiver 2026-08-10** — ONKYO TX-RZ720 at `192.168.68.128`, firmware `1142-1020-3070-0011-0000`. `SLI11 → SLI05` and `LMD80 → LMD01` read back from fresh connections, and the player itself reported 3 commands sent and 0 failed. The input codes came out of the unit's own `NRIQSTN` `<selectorlist>` rather than a published table — `05` is PC and `11` is STRM BOX, which is where the Shield turned out to be. **Two gaps remain and both need the owner**: `PWR01` was a no-op because the receiver was already on, and audio over HDMI in Direct is unverified. See D-048.*
 - [x] Isolated and disable-able; a failure here never blocks playback — *everything runs on a worker thread and `observe()` only takes a lock and returns. Bounded non-blocking connect, because a receiver that is off does not refuse — it ignores, and the OS default is ~21 s. **Two ways this could have killed the player, both closed**: `MSG_NOSIGNAL` on every send, since a write to a closed peer raises SIGPIPE whose default disposition terminates — this is the first stream socket the project owns — and `catch(...)` around the worker, since an exception escaping a `std::thread` is `std::terminate`. Measured by a test that keeps calling `observe()` while the worker is stuck on an unroutable address. `--no-herald`, and empty lists are the off switch.*
 - [x] Generalized as a run-on-start/stop facility, so a Home Assistant webhook can replace it without touching anything else — *an errand is a **URI**, so replacing eISCP is an edit to a value rather than a change of shape: `on_start = ["http://.../api/webhook/holocron_start"]`. No new key, no second section, no rebuild. `http` is refused **by name** with a message saying the shape is right and only the encoder is missing, rather than being accepted and silently ignored.*
 

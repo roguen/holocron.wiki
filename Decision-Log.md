@@ -2812,3 +2812,127 @@ are "compiled by the CI shader tests", so an ES port would fail CI until they we
 updated. **Nothing in the suite compiles a shader** — there is no GL context in it,
 and the fixtures are strings fed to the loader, which never touches GL. The
 fixtures can be left alone.
+
+---
+
+## D-047: `GL_RGBA16F` layers port to the Shield — ES 3.2 makes them core, and two real ES drivers agree
+
+**Status:** **Accepted**
+**Date:** 2026-08-10 (session 12)
+**Settles:** the question the whole of M3 rests on. D-036 chose float layers, and
+the Roadmap flagged that if `GL_RGBA16F` were not colour-renderable on ES the
+compositor would need a different format on the Shield.
+
+**Decision: keep `GL_RGBA16F`. It is guaranteed by OpenGL ES 3.2 itself, which is
+what the Shield reports.**
+
+**Read out of the specification, not recalled.** `es_spec_3.2.pdf` (May 5, 2022),
+table 8.10, "Sized internal color formats", page 162:
+
+| Format | CR | TF | Req. rend. | Req. tex. |
+|---|---|---|---|---|
+| `RGBA16F` | ✓ | ✓ | ✓ | ✓ |
+| `RGB16F` | | ✓ | | ✓ |
+| `R32F` | ✓ | | ✓ | ✓ |
+
+`RGBA16F` is colour-renderable, texture-filterable, **and required-renderable** —
+so a conforming ES 3.2 driver may not decline it. `RGB16F` on the same page is
+texture-only and `R32F` is renderable but not filterable, which is what says the
+column reading is right rather than wishful: those two are known asymmetries and
+they come out correct.
+
+**Getting this from the PDF took three attempts and the first two were wrong**,
+which is worth recording because the failure was silent. The checkmarks are a
+`wasy10` glyph that text extraction drops entirely; a first pass counted trailing
+whitespace and a second paired each row with the marks below it. The second pass
+produced "`R8_SNORM` is colour-renderable", which is false, and would have been
+believed if the control rows had not been checked. **What settled it was rendering
+the page to a PNG and looking at it** — the same habit that found the colophon's
+ghost image. Do not read a spec table out of extracted text.
+
+**Two real ES drivers were also measured, because a spec table is not a driver.**
+There is no Shield build yet, so the probe ran against ANGLE — which ships with
+Edge — on the RX 6800, at ES 3.0 on the D3D11 backend and ES 3.1 on the Vulkan
+backend. All four properties D-036 actually depends on hold on both:
+
+| | |
+|---|---|
+| colour-renderable | FBO with an `RGBA16F` attachment reports `GL_FRAMEBUFFER_COMPLETE` |
+| values above 1.0 survive | cleared to 2.5 / 0.25 / −0.5, read back 2.500 / 0.250 / −0.500 |
+| blends | `GL_ONE, GL_ONE` over a 1.5 clear with a 2.0 draw gives 3.500 |
+| filters linearly above 1.0 | the seam between 4.0 and 0.0 samples as 2.000 |
+
+**One nuance that matters and is easy to miss.** At ES 3.0 and 3.1 those
+properties come from `GL_EXT_color_buffer_float`, an *extension* — present on both
+ANGLE backends, but not guaranteed. Only at 3.2 are they core. So the runtime
+check stays: `render_target.cpp` already calls `glCheckNamedFramebufferStatus` and
+the player already falls back to `--no-compositor` when a float framebuffer cannot
+be allocated. That fallback is now load-bearing for any ES 3.0/3.1 device rather
+than being theoretical.
+
+**Rejected: a `GL_R11F_G11F_B10F` or 8-bit fallback layer.** It would have been
+the answer if the format were not renderable, and it costs the alpha channel the
+compositor's blend modes need. There is nothing to fall back *from*.
+
+**Not verified on the Shield itself.** It is on the network — `192.168.68.38`,
+answering Google Cast, named `SHIELD` — but ADB is not enabled, so nothing has
+queried its driver. The check is `adb shell dumpsys SurfaceFlinger` once Developer
+options and network debugging are on; what it must show is `GL_EXT_color_buffer_float`
+in the extension list, or an ES version of 3.2. **The prediction is on record here
+before the measurement**, which is the point of writing it down.
+
+---
+
+## D-048: M7 is confirmed against the receiver, and the input codes came from the receiver rather than a table
+
+**Status:** **Accepted**
+**Date:** 2026-08-10 (session 12)
+**Settles:** M7's only open qualifier — every criterion was met in code and
+verified against a loopback listener, and nothing had ever reached the amplifier.
+
+**The receiver went on the network and the herald drove it.** ONKYO **TX-RZ720**
+at `192.168.68.128`, firmware `1142-1020-3070-0011-0000`, identified by its own
+`NRIQSTN` reply. Found by sweeping TCP 60128 across the /24, which is also how it
+was established a month earlier that nothing was there.
+
+| | |
+|---|---|
+| Framing | `PWRQSTN`, `MVLQSTN`, `SLIQSTN`, `LMDQSTN`, `NRIQSTN` all answered the exact header `eiscp.hpp` builds |
+| Commands act | `SLI11 → SLI05` and `LMD80 → LMD01`, read back over fresh connections |
+| The player | a real `[herald]` section: **3 commands sent, 0 failed** |
+
+**The receiver was found in `LMD80` — Dolby PLII Movie — which is exactly the
+state M7 exists to fix.** LPCM carries no flag to select a listening mode, so the
+unit sits in whatever it was last left in, and it had been left in a matrixed
+surround mode. That is the milestone's premise, observed rather than assumed.
+
+**Decision: read input codes out of `NRIQSTN`, never out of a table.** The reply
+carries a `<selectorlist>` naming every selector on the actual unit:
+
+```
+02 GAME    11 STRM BOX    05 PC     03 AUX    25 AM    24 FM
+23 CD      12 TV          22 PHONO  2b NET    2e BLUETOOTH   80 Source
+```
+
+The example config's golden `SLI05` was right — `05` is PC and that is where
+Holocron's HDMI goes. **`11` is STRM BOX and that is where the Shield goes**,
+which is how M8's target was found to be in the rack at all. A published code
+table would have got PC right by luck; it would not have said which input the
+Shield was on.
+
+**An accidental confirmation worth keeping.** The first probe was written with a
+PowerShell operator-precedence bug that put `01 00 00 00` in the data-size field.
+The receiver returned **nothing at all** — no error, no close, silence — which is
+precisely what `eiscp.hpp` warns a wrong header size produces, and it is
+indistinguishable from a receiver that is switched off. The header comment was
+written from reasoning; it is now observed.
+
+**Still not verified, and both need the owner:**
+
+- **`PWR01` waking the unit from standby.** It was already on, so the command
+  succeeded as a no-op. This also depends on *Setup → Hardware → Power Management
+  → Network Standby → On*.
+- **Audio over HDMI in Direct.** `IFAQSTN` reports `ANALOG,,,,Direct,2.0 ch,`
+  with nothing playing. That is either the idle report or the PC input's audio
+  being assigned to the analog jack, and the two are not distinguishable without
+  putting sound into the theatre.
