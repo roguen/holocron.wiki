@@ -3248,3 +3248,57 @@ The herald has **still never sent an errand**. Casting during the config-key tes
 would have fired `PWR01`/`SLI11` at a real amplifier for the first time, which is
 the owner's to schedule rather than a side effect of a test — so the debug facet
 was verified by the *absence* of the crystal and vault log lines instead.
+
+
+### Session 15, part five — M8's audio criterion, two parts built and one disproved
+
+**Owner's time: a further 15 minutes** — one interruption, "build the audio
+criterion". **Agent work: roughly 1h15m.** Two PRs,
+[#274](https://github.com/roguen/holocron/pull/274) and
+[#275](https://github.com/roguen/holocron/pull/275). **553 tests on Windows, 554
+on Linux.** Issue 240 fixed. No version bump.
+
+**Two of the four parts are built, one is closed by measurement, and one is the
+owner's.** D-063.
+
+The built ones: `is_bit_perfect()` moved onto the `AudioSink` interface with a
+default of false — it had lived only on `WasapiSink` and the session asked only
+the WASAPI branches, so every SDL platform answered correctly *because nothing
+had set the flag* — and `bit_perfect_note()` beside it, so the verdict comes with
+a reason. Plus issue 240: `played_us` divided device frames by the source rate.
+
+**The one that was disproved was one I wrote this morning**, and it was wrong
+twice: its premise (that opening at 44.1 kHz causes two rate conversions — it
+causes one) and its means (open at the mixer's native rate — the sink cannot
+learn what that is). The measurement is now a permanent log line: `device 44100
+Hz, platform default 44100 Hz`, while `dumpsys` shows the mixer at 48000.
+
+### The thing found by testing rather than by building
+
+**The audio report was unreachable on the platform it was written for.** It
+prints when a device opens, and the startup report only runs when a track was
+named on the command line — which an Activity launch never does. So on the Shield
+the backend, the period and the bit-perfect verdict had never been printed at
+all. "Reports honestly" is not satisfied by a report nobody on that platform can
+see.
+
+That was found by casting and looking for the line, not by reading the code.
+
+### Fifth correction of the day, and the pattern is stable
+
+Every one has been an inference from real evidence that stopped one measurement
+short — a ten-second watch that needed fifteen, an audio policy read instead of a
+`dumpsys` of the running track, a documented claim trusted instead of asked of
+the server, a shader's colour attributed to album art without opening the shader,
+and today's criterion written from arithmetic rather than from a `printf`.
+
+None was a missing control in the earlier sense. The generalisation that fits all
+five: **when a claim would be cheap to check directly, checking it indirectly is
+not thrift.**
+
+### Device handling
+
+The herald was **temporarily blanked** in the Shield's config for the measurement
+run and restored afterwards, confirmed by `herald armed -- 3 errand(s)`. Firing
+`PWR01` and `SLI11` at a real amplifier is not something a measurement should do
+as a side effect.

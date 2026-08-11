@@ -424,15 +424,39 @@ it said, why it could not be met, and what replaced it.
   exactly how good.** *Replaces "audio out at native rate without resampling by
   the OS", which is unachievable here and not because of any code. Four parts,
   all testable:*
-  - [ ] *Exactly **one** rate conversion in the chain, and it is Holocron's own
-    rather than AudioFlinger's — the device opened at the mixer's native 48 kHz
-    16-bit so nothing below Holocron converts again. Two conversions is the
-    failure to avoid, and it is what opening at 44.1 kHz produces.*
-  - [ ] *`is_bit_perfect()` answers **false** on the Shield and says why. The
-    machinery exists — `WasapiSink` already computes it from what was actually
-    negotiated, and the player prints it every run. Honest reporting is the
-    criterion; bit-perfection is not available to be reported.*
-  - [x] *Playback position correct. **This criterion was written on 2026-08-11
+  - [x] *~~Exactly one rate conversion, and it is Holocron's own rather than
+    AudioFlinger's — the device opened at the mixer's native 48 kHz.~~
+    **AMENDED 2026-08-11, and this sub-criterion was wrong twice over.** Its
+    premise was that the current path does TWO conversions; it does one, by
+    AudioFlinger, because SDL opens the AudioTrack at the source rate. And its
+    means are unreachable: opening at the mixer's rate requires knowing it, and
+    the sink cannot. Measured on the device and now printed on every run —
+    `device 44100 Hz, platform default 44100 Hz` — while `dumpsys
+    media.audio_flinger` shows the mixer at 48000. SDL reports what the
+    AudioTrack was opened at, not what runs beneath it. Reaching 48000 would mean
+    hardcoding it, wrong on any device that differs, or a second backend on
+    AAudio, which **D-053** already rejected. **What replaces it is the honest
+    reporting below**: the conversion is unavoidable, Holocron cannot see it, and
+    the player says so.*
+  - [x] *`is_bit_perfect()` answers **false** on the Shield and says why. **Met
+    2026-08-11.** It is on the `AudioSink` interface now and defaults to false,
+    because it used to live only on `WasapiSink` and the session asked only the
+    WASAPI branches — so every SDL platform answered "not bit-perfect" because
+    nothing had set the flag, which is right by omission. `bit_perfect_note()`
+    sits beside it. And the report was **unreachable on a television**: it is
+    printed when a device opens, and the startup report only runs when a track
+    was named on the command line, which an Activity launch never does. On the
+    Shield, mid-cast:*
+
+    ```
+    holocron:   audio sdl3, 882 frames per period, not bit-perfect
+    holocron:   every Android mixer output is 48 kHz 16-bit and the NDK exposes no direct path
+    ```
+  - [x] *Playback position correct. **Fixed 2026-08-11, issue 240.** `played_us`
+    divided device frames by the SOURCE rate while `SinkClock` documents its own
+    units as device frames. Live on WASAPI shared mode — 8.8% fast, about 21
+    seconds over four minutes, on the progress bar reported to Plexamp, the
+    trim's target and the seek position. **This criterion was written on 2026-08-11
     asserting issue 240 would fire here, "certain rather than conditional", and
     that was wrong.** Measured on the device the same day: **39.98 s reported
     against 40.02 s of wall clock.** `dumpsys media.audio_flinger` says why —

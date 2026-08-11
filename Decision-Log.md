@@ -4297,3 +4297,101 @@ asleep and there is no wake-up to save.
 On the Shield, mid-cast: the timeline advanced **15520 ms over ~15 s** of being
 backgrounded, and `pause` then `play` from a controller both took effect while it
 was. Returning to the foreground resumed drawing with nothing in logcat.
+
+
+---
+
+## D-063: Holocron cannot see what Android does below the AudioTrack, so it says so instead
+
+**2026-08-11.** M8's audio criterion. Two of its four parts were built, one is
+closed by measurement rather than built, and one belongs to the owner.
+
+### The sub-criterion that was wrong, and how
+
+It read: *"exactly one rate conversion in the chain, and it is Holocron's own
+rather than AudioFlinger's — the device opened at the mixer's native 48 kHz
+16-bit. Two conversions is the failure to avoid, and it is what opening at
+44.1 kHz produces."*
+
+**Wrong on the premise.** Opening at 44.1 kHz does not produce two conversions.
+SDL opens the AudioTrack at the source rate, AudioFlinger resamples once, and
+that is one. The question was never how many, only who does it — which is a much
+weaker claim than the criterion made.
+
+**Wrong on the means.** Opening at the mixer's rate requires knowing the mixer's
+rate, and this sink cannot learn it. Measured, and now printed on every run:
+
+```
+holocron:   device 44100 Hz, platform default 44100 Hz
+```
+
+while `dumpsys media.audio_flinger` shows the mixer at **48000**. `SDL_GetAudio
+DeviceFormat` reports the rate the AudioTrack was opened at, not the rate
+underneath it. Reaching 48000 would mean hardcoding it — wrong on any device that
+differs — or a second audio backend on AAudio, which D-053 already weighed and
+rejected for buying latency rather than bit-perfection.
+
+**Both errors are mine, from earlier the same day**, and both had the same shape:
+a confident inference from real evidence that stopped one measurement short. The
+measurement was one `printf` away and is now permanent.
+
+### What replaces it
+
+**The platform converts, Holocron cannot see it, and the player says so.** That is
+the honest form, and it is what the other two parts deliver.
+
+`is_bit_perfect()` moved onto the `AudioSink` interface with a default of
+**false**. It had lived only on `WasapiSink`, and `PlaybackSession` asked only the
+two WASAPI branches — so every platform on the SDL path answered "not
+bit-perfect" because nothing had ever set the flag. **The right answer reached by
+omission**, which survives exactly until the omission changes.
+
+`bit_perfect_note()` sits beside it, because "not bit-perfect" alone is a fact
+with no next step and the reasons lead different places: a shared mixer is worth
+a settings change, and a platform whose every output is 48 kHz 16-bit is worth
+accepting rather than chasing.
+
+### The report was unreachable on the platform it was written for
+
+Found while testing it. The audio report is printed when a device opens, and the
+startup report only runs when a **track was named on the command line** — which
+an Activity launch never does. So on the Shield the backend, the period and the
+verdict had never been said at all.
+
+*"The player reports honestly"* is not satisfied by a report nobody on that
+platform can see. It is now printed where a cast opens the device too.
+
+### Issue 240, and why the earlier prediction about it was wrong
+
+`played_us` divided device frames by the **source** rate. `SinkClock` documents
+its own units — *"Reported in DEVICE frames... so that dividing by
+`format().sample_rate` yields seconds"* — and the call site used the other
+number. Live on WASAPI shared mode: 8.8% fast, about 21 seconds over a
+four-minute track, on the progress bar reported to Plexamp, the trim's target and
+the seek position.
+
+The Roadmap claimed on 2026-08-11 that this was *certain* on the Shield. It is
+not, and the reason is the same fact this whole entry turns on: SDL's device rate
+IS the source rate there, because the resampling happens below the frame counter.
+**"The OS resamples" and "the frame counter is at the OS rate" are different
+claims**, and only the second one makes this fire.
+
+### What is left, and it is not code
+
+`trim_ms` measured on the Shield's own chain, with `--calibrate` on the
+projector. A judgement made by a person in the room, like every other trim this
+project has recorded.
+
+### Rejected
+
+- **Hardcoding 48000 for Android.** It is the right answer for this Shield and an
+  invented one for anything else. A number that is right by coincidence is worse
+  than a number that is absent.
+- **An AAudio backend to reach a DIRECT output.** D-053's rejection stands and
+  this adds nothing to it: the NDK exposes no DIRECT flag, so the road ends in a
+  JNI `AudioTrack` on an output the framework does not offer.
+- **Routing playback through FFmpeg's `swresample`.** It would put the conversion
+  where Holocron can see it, at the cost of restructuring the PCM path and the
+  frame accounting `played_us` depends on — for a quality difference between two
+  competent resamplers that nobody has measured and that would be inaudible at
+  44.1 to 48. Revisit only if somebody measures one.
