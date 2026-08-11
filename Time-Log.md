@@ -2855,3 +2855,25 @@ produce — so it was left as the owner had it. Every run after that used
 Installing the Android SDK required accepting Google's SDK licence
 non-interactively. That is part of the install he authorised, and it is recorded
 here rather than left implicit.
+
+### And then something actually ran on the Shield
+
+Unplanned, and the largest single result of the session. With the NDK and the
+`arm64-android` dependency tree both present anyway, configuring the real build
+cost one command — and **the whole project built and linked**: 56 targets, both
+executables, no source changes beyond the platform layer and the ES header.
+
+`holocron-analyze` needs no window, no GL context and no audio device. Pushed over
+ADB, it ran, and against the same generated tone as the Windows build it agreed:
+**21,802 of 21,996 CSV cells bit-identical**, 182 inside the golden file's own
+5e-4 tolerance, and all 12 exceedances differing by exactly one printed ULP on
+values between 1.6e-5 and 1.8e-3.
+
+That is M1's entire spine — decode, resample, FFT, bands, envelopes, onsets,
+tempo, BS.1770 loudness — confirmed on the target hardware, on the first attempt.
+
+The lesson worth keeping is about sequencing rather than code: the toolchain was
+installed to give three `#ifdef` branches a compiler, and having it made a
+question nobody had scheduled cheap enough to just answer. "Nothing has ever run
+on the Shield" had been true for the whole milestone and stopped being true
+because the prerequisites for something else were already sitting there.

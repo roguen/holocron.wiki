@@ -446,6 +446,23 @@ no code. Every translation unit in `src/` cross-compiles for
 `aarch64-linux-android30` in CI, and the whole dependency set builds for
 `arm64-android` in 17 minutes — so the toolchain is not the risk.
 
+**AND SOMETHING HAS RUN ON THE SHIELD, 2026-08-11.** The whole project configures,
+builds and links for `arm64-android` — 56 targets, both executables, no source
+changes beyond the platform layer and the ES header. `holocron-analyze` needs no
+window, no GL context and no audio device, so it went over ADB and ran.
+
+Against the same generated tone through Windows/MSVC and Tegra/clang, 468 frames
+of 47 fields: **21,802 of 21,996 CSV cells bit-identical (99.12%)**, 182 inside
+the golden file's own 5e-4 tolerance, and **all 12 exceedances differ by exactly
+1.0e-6** — one unit in the last decimal the CSV prints, on values between 1.6e-5
+and 1.8e-3. No real disagreements; the summary lines match to the digit.
+
+So FFmpeg decode, the resampler, the FFT, the band split, the envelopes, the onset
+detector, the tempo estimator and BS.1770 loudness all agree across two compilers
+and two architectures. **That is M1's whole spine confirmed on the target.** The
+player links too and has not been run — it exports `main`, and an Android
+application needs a shared object exporting `SDL_main`.
+
 **Packaging and provisioning have not started, and that is most of what is left.**
 An adversarial audit on 2026-08-11 found seven hard blockers, all filed:
 
