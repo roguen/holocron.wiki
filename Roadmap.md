@@ -8,11 +8,17 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.8.3`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
+`v0.8.4`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
 closed on 2026-08-10, M1 after ten sessions of its last two criteria sitting
 untouched and M2 by the owner authorising it once the code was done. **M7 closed 2026-08-10** when the receiver
-went on the network for the first time. **M6 is the only one in progress**, at 3
-of 4, and what is left there is a judgement rather than a task.
+went on the network for the first time, and **M6 closed the same day** on the
+projector — this paragraph said it was the only one in progress at 3 of 4 for a
+while after its own table said otherwise.
+
+**M8 is the only one in progress.** Its rendering half is finished; its platform
+layer is about a third done; packaging has not started. One of its three exit
+criteria needs the owner to amend it, because the Shield's audio hardware makes it
+unachievable in code — see the M8 section.
 
 | | Milestone | State | Shipped as | What is actually left |
 |---|---|---|---|---|
@@ -90,9 +96,9 @@ compositor, archives, bloom, the lyric display and the whole of projectM were
 verified by screenshot, measurement and CI on the desk. Two milestones' worth of
 picture is waiting for one evening in the theatre.
 
-**M6 is at 3 of 4. M7 and M8 both started on 2026-08-10**, when the owner
-un-deprioritised the receiver hook and moved Android TV from "possible, not
-committed" into official scope. M8 is the one that matters for the room — the
+**M7 and M8 both started on 2026-08-10**, when the owner un-deprioritised the
+receiver hook and moved Android TV from "possible, not committed" into official
+scope. M7 closed the same day. M8 is the one that matters for the room — the
 Shield, so the theatre does not need the PC powered on.
 
 **Open:** #116 (PNG art needs zlib, which the FFmpeg feature list excludes — moot
