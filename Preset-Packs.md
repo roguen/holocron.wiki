@@ -1,12 +1,27 @@
-> **Scope.** MilkDrop preset rendering **landed at M4**, via libprojectM 4.1.7. The
-> licensing reasoning behind "presets are not vendored" is encoded in `.gitignore`, the
-> README and `THIRD-PARTY-NOTICES.md`, and the same reasoning runs in the *opposite*
-> direction for first-party crystals — which is easy to miss until a vault has fifty of
-> them in it.
+> ## Read this first: the whole rule is one sentence
 >
-> Written when the repository was pre-M1 and had no build system, and updated when the
-> dependency actually arrived. The three things it asked to be recorded at that moment
-> are answered below, and **one of them contradicts the packager**.
+> **A licence matters when a file goes into the repository. Presets never go into the
+> repository.**
+>
+> If you are running Holocron and want to watch MilkDrop presets: **download a pack,
+> point `gatekeeper.toml` at it, done.** There is nothing on this page you need to think
+> about. Copyright controls *copying and distributing*, not *using* — pointing a
+> visualizer at preset files on your own disk is ordinary use, and it is what MilkDrop and
+> Winamp users have done for twenty years.
+>
+> **This page is about one specific mistake**: committing a pack into this public
+> repository, which would make the project redistribute tens of thousands of files it has
+> no right to. That risk is already closed by `.gitignore` and by the config pointing
+> outside the tree. Nothing you do on your own machine can trip it.
+>
+> **Rewritten 2026-08-10** because it did not read that way. It read as a warning to the
+> user, and the owner said so: *"I feel we are getting caught up on a non-existent
+> licensing issue again. I am not intending to distribute or otherwise make money off of
+> this project."* He was right. The caution was aimed at the wrong person.
+>
+> **Scope.** MilkDrop preset rendering **landed at M4**, via libprojectM 4.1.7. The same
+> reasoning runs in the *opposite* direction for first-party crystals, which is the part
+> that actually needs care — see the table below.
 
 ---
 
@@ -25,8 +40,18 @@ whole basis of this page.
 | Licence | GPL-3.0-or-later, same as the project | someone else's, usually unstated |
 
 The vault is first-party source and is as much the product of this project as the engine
-is. The preset packs are somebody else's work that Holocron can *play*. Those are
-different legal situations and they get different treatment on disk.
+is. The preset packs are somebody else's work that Holocron can *play*.
+
+**That difference is the only thing on this page that matters, and it cuts sharply:**
+
+| | goes in the repo? | does its licence need thought? |
+|---|---|---|
+| **Crystal** | yes, always — it *is* the product | **Yes, genuinely.** A Shadertoy port is CC BY-NC-SA by default: non-commercial and share-alike, which is incompatible with GPL-3.0. See issues 10 and 14. |
+| **Preset** | never | **No.** It is a file on somebody's disk that the program reads. |
+
+So a crystal needs real thought before it is committed, and a preset needs none before it
+is played. Everything below is detail on the second half; the first half is where the
+attention actually belongs.
 
 ---
 
@@ -74,10 +99,11 @@ the project's own licence statement untrue. Keeping the tree first-party is what
 
 ---
 
-## What you may do with a pack you obtained yourself
+## What you may do with a pack you obtained yourself — anything
 
-None of the above restricts the person running Holocron. The constraint is on
-**redistribution by this project**, not on use.
+**None of the above restricts the person running Holocron, at all.** The constraint is on
+**redistribution by this project**, and there is no version of using presets privately
+that engages it.
 
 If you have a preset pack on your own machine — downloaded, installed by your distro,
 copied out of an old Winamp install — pointing Holocron at it and enjoying it is entirely
