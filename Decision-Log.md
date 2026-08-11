@@ -3429,3 +3429,174 @@ and what its real maximum is.
 
 Sending commands to somebody's amplifier unattended, at night, is not a thing to
 do to prove a feature works.
+
+---
+
+## D-053: on Android the audio sink is `SdlSink`, and the question that framed it was the wrong shape
+
+**2026-08-11.** M8's platform layer. The question handed over was *"decide whether
+`SdlSink` is a shorter road than a WASAPI equivalent, because that shapes
+everything after it."*
+
+**It is, and by zero lines — but not for the reason the question implies.** The
+premise underneath it is that AAudio is the Android analogue of WASAPI exclusive
+mode. Measured on the Shield with `dumpsys media.audio_policy`, which prints the
+device's own `/vendor/etc/audio_policy_configuration_nv.xml`, that premise is
+false.
+
+| output | flags | format | rates |
+|---|---|---|---|
+| `primary_output` | PRIMARY | PCM_16 | **48000 only** |
+| `primary_output_fast` | PRIMARY, FAST | PCM_16 | 48000 only |
+| `primary_output_deep_buffer` | PRIMARY, DEEP_BUFFER | PCM_16 | 48000 only |
+| `fast_output` | FAST | PCM_16 | 48000 only |
+| `deep_buffer` | DEEP_BUFFER | PCM_16 | 48000 only |
+| `compressed_offload` | DIRECT, COMPRESS_OFFLOAD | MP3 / AAC | 44100, 48000 |
+| `multichannel` | **DIRECT** | PCM_16, PCM_24_PACKED | 8000–192000, incl. 44100 |
+| `passthrough` | **DIRECT** | dynamic | dynamic |
+| `hra` | **DIRECT** | PCM_24_PACKED, PCM_FLOAT | 88200, 96000, 176400, 192000 |
+
+**Every mixer output on this device is 48 kHz, 16-bit.** Every output that carries
+44.1 kHz is `AUDIO_OUTPUT_FLAG_DIRECT`, and the NDK exposes no DIRECT flag —
+AAudio has no such concept, and its `EXCLUSIVE` sharing mode means exclusive
+access to an MMAP endpoint, not a bypassed mixer.
+
+So a native AAudio backend would buy a genuine hardware clock
+(`AAudioStream_getTimestamp` is exactly `SinkClock`'s correlated pair, where
+`SdlSink`'s is derived and says so) and lower latency, and it would **not** buy
+bit-perfection — the one thing `WasapiSink` exists for. On this device a 44.1 kHz
+FLAC is resampled to 48 kHz and requantised to 16-bit whichever of SDL, AAudio or
+OpenSL ES is underneath.
+
+**Decision: `SdlSink`, with no new code.** `WasapiSink::available()` already
+returns false off Windows and `PlaybackSession` already falls through, so nothing
+above the sink changes and the player already reports `not bit-perfect`. The
+interface designed at D-022 and O-001 did its job — swapping the backend was
+already a runtime choice.
+
+**Rejected: a native AAudio sink now.** For the clock, which the analysis tap
+genuinely wants — `FrameHistory` places the tap by position and a derived clock is
+a worse instrument. Revisit **after** something has run on the Shield and the
+jitter has been observed. Writing it first optimises a picture that does not exist
+on that device yet.
+
+**Rejected: a JNI `AudioTrack` on a DIRECT output.** This is the only road to
+bit-perfection on Android and it is genuinely unproven: a plain 44.1 kHz stereo
+request will be routed to the mixer, because the policy engine reaches for a
+DIRECT output only when no mixer output can serve the format. Whether stereo 44.1
+can be forced onto `multichannel` at all is unverified. If bit-perfect output on
+the Shield turns out to matter, this is the entry to reopen — and it should be
+decided on its own terms rather than smuggled in as "the AAudio port".
+
+**The honest consequence, stated rather than buried: the Shield will not be
+bit-perfect.** D-004's promise holds on the rack and does not hold there. That is
+a property of the device rather than of this code, and `is_bit_perfect()` reports
+it truthfully — which is exactly why that was made a question a caller can ask
+rather than a claim the sink makes silently.
+
+---
+
+## D-054: the Android branches are behind a compiler, not behind an `#ifdef` nobody compiles
+
+**2026-08-11.** `render_text` and `https_client` each became a third branch in a
+file that already had two, and the reason given for that arrangement — in
+`text_render.cpp`'s own header — is that Linux CI still *reads* the file even
+though it takes the other branch.
+
+**That argument only holds for a branch some compiler compiles.** Nothing in this
+project builds for Android, so `#elif defined(__ANDROID__)` would have been the
+exact thing the project has a rule against, written on `--no-compositor` and again
+on the DSA port at D-051: a path nothing can reach on purpose is a path nobody
+finds out is broken.
+
+**Decision: `scripts/android-check.sh` plus a CI job.** It cross-compiles every
+translation unit in `src/` for `aarch64-linux-android30` with NDK clang under the
+project's own warning set, and it is nearly free — GitHub's ubuntu runners ship an
+NDK, so there is no download step.
+
+**No hand-maintained file list**, because a list rots silently: the next platform
+file is added, nobody adds it to the list, and the check goes on passing while
+covering less. It walks `src/`, skips what needs a dependency it cannot find,
+**prints what it skipped**, and **fails if a file carrying an `__ANDROID__` branch
+was among the skipped** — the one outcome that would make it worthless.
+
+**Rejected: per-platform translation units selected by CMake** —
+`src/platform/windows/…`, `src/platform/android/…`. Tidier to read, and it
+destroys the property the current arrangement was built for: Linux CI would
+compile only the generic file and never see `wasapi_sink.cpp` again. The project
+has already recorded what that second compiler catches that MSVC does not.
+
+**It went red on its second commit and was right to.** `window.cpp` gained an
+Android branch, the runner had no SDL3, so it was skipped — and the guard refused
+to pass. That is the anti-rot rule firing within an hour of being written rather
+than in six months.
+
+**What it says, and what it must not be read as saying**, both printed in its own
+output: every name the code uses exists in ES 3.2 core; nothing links, packages or
+runs.
+
+---
+
+## D-055: Android gets the NDK's ES header, not a second glad configuration
+
+**2026-08-11.** Issue 237, and it is a correction to something D-051 left implied.
+The DSA port made every call site bind-based and the render half of M8 was
+recorded as done. That was true of the *calls* and not of **how GL's declarations
+arrive**.
+
+`vcpkg.json` pinned glad to the feature `gl-api-45`, and a vcpkg feature is not
+triplet-dependent — so installing the same manifest for `arm64-android` generated
+the **desktop OpenGL 4.5 loader**. Measured against a real `arm64-android`
+install: `GL_VERSION_4_5`, `gladLoadGLLoader` and three `glCreateTextures`
+declarations, on a device that reports direct state access absent under both ARB
+and EXT names.
+
+**Every one of those declarations compiles on Android.** The render library
+cross-compiled without a single error against that header, and every entry point
+in it would have been null at load time. A compile check could not have caught it;
+only running it could, and nothing has run.
+
+**Decision: `src/render/gl_api.hpp` — `<GLES3/gl32.h>` on Android,
+`<glad/glad.h>` elsewhere.** On Android there is nothing to load: ES entry points
+are exported by the vendor's `libGLESv3.so` and link like any other library
+function. So Android gets the platform's own header and library, which is what
+every Android application does.
+
+**There are no `#ifdef`s in any calling file and there must not be.** Eleven
+include sites change by one line each. The only real conditionals are the context
+request — ES 3.2 rather than 4.5 core — and a loader that returns immediately.
+That single body of code is what D-051 bought.
+
+**Rejected: asking vcpkg for `gles2-api-32` as well.** The port offers it, so it
+was genuinely available. It changes the loader's *name* too —
+`gladLoadGLLoader` becomes `gladLoadGLES2Loader` — so the source changes
+regardless, and it would make which symbols exist depend on which features
+resolved for which triplet. A build-configuration difference surfacing as a
+source-level symbol difference is the harder thing to reason about, not the
+easier one.
+
+**Compiling against the real ES header immediately found two things the desktop
+one had hidden**, and that is the payoff rather than a footnote:
+
+- `APIENTRY` is not defined by the Khronos ES headers; they spell it
+  `GL_APIENTRY`. One declaration needs it — the `KHR_debug` callback.
+- **`GL_BGR` does not exist in OpenGL ES at any version**, and `--shot` read
+  straight into the BMP's byte order with it. That is the mechanism this project
+  verifies the renderer with, so it would have been lost on the one platform with
+  no monitor to check against.
+
+**The first verification of the `GL_BGR` fix was worthless, and the lesson is the
+old one.** Comparing `--shot` output before and after came back bit-identical — on
+a frame that was entirely black, which is identical whatever the byte order. A
+measurement is only as good as the thing it is judged against. Redone against
+`pulse` at 4K with the noise floor established first:
+
+| | |
+|---|---|
+| same binary twice | max channel delta **253** over 56.7% of bytes |
+| before versus after | max channel delta **2** over 33.0% of bytes |
+
+`pulse` is animated, so two runs land at different phases and that floor is the
+honest scale. The phase-robust check is the per-channel mean over the whole 4K
+frame, where a swapped R and B would be unmissable: B=22.04 G=17.62 R=14.45
+before, B=22.01 G=17.61 R=14.48 after, against 0.56 of run-to-run variation on R.

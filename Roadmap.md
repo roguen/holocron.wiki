@@ -23,7 +23,7 @@ of 4, and what is left there is a judgement rather than a task.
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☑ | **M6** · On-screen UI | **DONE — 4 of 4, one amended** | `v0.8.0` | closed 2026-08-10 by the owner, on the projector. The last criterion was a judgement and not a task: legibility from the couch. Criterion 1 was amended earlier the same day (**D-045**: the phone IS the control surface). |
 | ☑ | **M7** · eISCP receiver hook | **DONE — 3 of 3** | `v0.7.0` | closed 2026-08-10. The receiver went on the network and the herald drove it: ONKYO TX-RZ720 at `192.168.68.128`, `SLI11 → SLI05` and `LMD80 → LMD01` read back, and the player reporting 3 commands sent and 0 failed. **It was found in `LMD80`, Dolby PLII Movie** — the milestone's own premise, observed. **D-048.** Two things still need the owner: `PWR01` from standby, and audio over HDMI in Direct. |
-| ☐ | **M8** · Android TV | **IN SCOPE, 2 unknowns settled** | — | shaders port unchanged (**D-046**) and **the float layers port too** (**D-047**): `GL_RGBA16F` is colour-renderable *and required-renderable* in ES 3.2 core, confirmed in the spec table and measured on two real ES drivers. The Shield is in the rack on the receiver's STRM BOX input, at `192.168.68.38`. **The DSA port is DONE** at `v0.8.2` — 43 call sites, one bind-based path rather than an `#ifdef`, verified by rendering three scenes before and after: the debug facet is bit-identical and the two animated ones differ by max channel delta 1, which the same binary run twice also produces (**D-051**). **What is left is the platform layer** — `render_text` and `WasapiSink` are both behind `_WIN32` and neither is a rendering problem — plus an actual Android build. |
+| ☐ | **M8** · Android TV | **IN SCOPE. Rendering done, platform layer a third done, packaging not started** | — | **The rendering half is finished**: the DSA port at `v0.8.2` (**D-051**) and now the header it compiles against (**D-055**) — glad pinned to `gl-api-45` generated the *desktop* loader for the Android triplet, which compiled perfectly and would have been null on an ES driver (issue 237). 61 GL commands and 57 enums then checked against Khronos' `gl.xml` for ES ≤ 3.2; one enum missing, `GL_BGR` in `--shot`, fixed. **The platform layer:** `render_text` and `https_client` reach Android through JNI, and **the audio sink needed no code at all** — every mixer output on the Shield is 48 kHz 16-bit and every 44.1 kHz output is `DIRECT`, which the NDK does not expose, so AAudio would buy a clock and not bit-perfection (**D-053**). Every TU in `src/` cross-compiles for `aarch64-linux-android30` in CI (**D-054**). **What is left is mostly packaging**: no APK, Activity, manifest or `SDL_main`; FFmpeg for `arm64-android` has **no TLS**, so a cast would play silence (239); the account path is a **fourth** Windows-only file (241); config and vault are cwd-relative and cwd is `/` (242). **Criterion 3 needs amending** — see below. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
 
@@ -388,7 +388,29 @@ theater does not need the PC powered on.
 
 - [ ] Runs on the Shield as a Plex cast target, playing and drawing
 - [ ] Crystals from the vault render unchanged, or the format's ES differences are documented
-- [ ] Audio out at native rate without resampling by the OS
+- [ ] ~~Audio out at native rate without resampling by the OS~~ — **needs amending, see below**
+
+### The third criterion cannot be met on this device, and that is a measurement
+
+**2026-08-11, D-053.** "Audio out at native rate without resampling by the OS" was
+written before anyone had read the Shield's audio policy. Read now with
+`dumpsys media.audio_policy`, from the device's own
+`/vendor/etc/audio_policy_configuration_nv.xml`: **every mixer output on the
+Shield is 48 kHz, 16-bit.** Every output that carries 44.1 kHz is
+`AUDIO_OUTPUT_FLAG_DIRECT`, and the NDK exposes no DIRECT flag at all — AAudio has
+no such concept, and its `EXCLUSIVE` mode means exclusive access to an MMAP
+endpoint, not a bypassed mixer.
+
+So a 44.1 kHz FLAC — most music — is resampled to 48 kHz and requantised to 16-bit
+whichever of SDL, AAudio or OpenSL ES is underneath. The criterion as written is
+not a thing this project can deliver on this hardware by writing code.
+
+**The owner's call, and it is deliberately not made here.** Either amend the
+criterion to something like *"the player reports honestly whether output is
+bit-perfect, and it is not on the Shield"*, or keep it and accept that M8 stays
+open on a hardware property. The only road to bit-perfection found is a JNI
+`AudioTrack` forced onto a DIRECT output, which is unproven and may not be
+reachable for stereo 44.1 at all.
 
 **Why it is after M5 and not instead of it.** The Plex Companion work is pure
 networking — GDM on UDP 32410–32414, capability advertisement, an HTTP endpoint —
@@ -401,6 +423,42 @@ projector, so the whole use case works end to end before any porting begins.
 **What ports and what does not.** The `AudioFrame` contract, the analysis stage,
 the crystal format, the vault, hot reload and all of M5 carry over. `WasapiSink`,
 the GL 4.5 core window and the CMake/vcpkg build do not.
+
+### Where it actually stands, 2026-08-11
+
+**The rendering half is finished.** The DSA port at `v0.8.2` (D-051), and now the
+header it compiles against (D-055): Android takes the NDK's `<GLES3/gl32.h>`
+rather than glad, because glad pinned to `gl-api-45` generated the *desktop*
+loader for the Android triplet — which compiled perfectly and would have resolved
+every entry point to null. 61 GL commands and 57 enums were then checked against
+Khronos' own `gl.xml` for the ES ≤ 3.2 feature set; one enum was missing, `GL_BGR`
+in the screenshot path, and it is fixed.
+
+**The platform layer is about a third finished** (D-053, D-054). `render_text` and
+`https_client` have Android implementations through JNI, and the audio sink needed
+no code. Every translation unit in `src/` cross-compiles for
+`aarch64-linux-android30` in CI, and the whole dependency set builds for
+`arm64-android` in 17 minutes — so the toolchain is not the risk.
+
+**Packaging and provisioning have not started, and that is most of what is left.**
+An adversarial audit on 2026-08-11 found seven hard blockers, all filed:
+
+| | | |
+|---|---|---|
+| No APK, Activity, manifest or packaging | the manifest is load-bearing — no `INTERNET` permission means `socket()` returns `EACCES` | [242](https://github.com/roguen/holocron/issues/242) |
+| The player exports `main`, SDLActivity needs a `.so` exporting `SDL_main` | vcpkg does not install SDL's Java side; the sources are in the port's buildtree | [242](https://github.com/roguen/holocron/issues/242) |
+| **FFmpeg for `arm64-android` has no TLS at all** | `CONFIG_HTTPS_PROTOCOL 0`, measured. FFmpeg opens the Plex stream, so **a cast would walk the album in silence** | [239](https://github.com/roguen/holocron/issues/239) |
+| The account path is a **fourth** Windows-only file with its own WinHTTP client | without it the device never appears in a controller's list | [241](https://github.com/roguen/holocron/issues/241) |
+| Nothing calls `set_java_vm` | so both new Android subsystems return `kUnsupported` | [242](https://github.com/roguen/holocron/issues/242) |
+| Config and vault are cwd-relative and cwd is `/`; APK assets are not a filesystem | losing the config loses `trim_ms`, the token, the identity and the vault | [242](https://github.com/roguen/holocron/issues/242) |
+| An Activity launch passes no argv, and thirteen load-bearing flags have no config key | `--link` prints a token to a terminal for a human to paste | [242](https://github.com/roguen/holocron/issues/242) |
+
+**Two live bugs fell out of the audit and neither is Android's:** `played_us`
+divides device frames by the source sample rate, which is 8.8% fast on any
+resampling device ([240](https://github.com/roguen/holocron/issues/240)); and
+`docs/cutting-crystals.md` handed authors `#version 450 core`, so any crystal cut
+by following the project's own instructions failed on the Shield
+([243](https://github.com/roguen/holocron/issues/243), fixed).
 
 **AND THE TRIM MOSTLY PORTS, which was not obvious.** Noted by the owner
 2026-08-09: both the PC and the Shield reach the same projector through the same
@@ -423,11 +481,20 @@ resolution and colour depth — the projector's processing is format-dependent, 
 the display half is only shared if the format is. Detail in
 [Theater-and-Signal-Chain](Theater-and-Signal-Chain).
 
-**The ES question is the real unknown.** Crystals are `#version 450 core` GLSL
-with no precision qualifiers. GLSL ES needs both changed. Whether that is a shim
-at load time or a vault-wide edit is undecided, and it is the one thing here that
-could reach back into the crystal format — which is why it is written down now
-rather than discovered later.
+**The ES question was the real unknown, and it is answered.** This paragraph used
+to read "crystals are `#version 450 core` GLSL with no precision qualifiers …
+whether that is a shim at load time or a vault-wide edit is undecided". It was a
+vault-wide edit, at issue 215: all 14 shaders are now `#version 300 es` with
+`precision highp float;`, and desktop GL has accepted ES shaders since 4.3, so one
+source compiles on both. The crystal format did not have to change.
+
+What it did reach into was the **authoring guide**, and that was missed for
+months: `docs/cutting-crystals.md` went on handing authors `#version 450 core`, so
+any crystal cut by following the project's own normative instructions compiled on
+the RX 6800 and failed on the Shield. Fixed 2026-08-11, issue 243. The template
+now also carries `precision highp sampler2D;`, which is the one that fails
+silently — a `sampler2D` defaults to `lowp`, the float line does not cover it, and
+a `lowp` sampler clamps around ±2 with no error, no warning and nothing in a log.
 
 **Assumes:** M5 is done, and M2's visual language is settled enough that a
 vault-wide GLSL change would not be rewriting crystals nobody had committed to.
