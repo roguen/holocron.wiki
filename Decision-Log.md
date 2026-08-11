@@ -3847,25 +3847,49 @@ because they are the same decision seen from three sides: **a port has to be
 genuinely held before "in use" means anything, the reason has to survive to the
 reader, and losing it must not lose the control surface.**
 
-### The filed diagnosis was wrong, and establishing that came first
+### CORRECTED THE SAME DAY: the occupant is the Plex PLAYER app
 
-The issue reported that the port would not bind on the Shield, every launch, and
-named the Shield's own Plex Media Server as the obvious suspect. It is not, and
-neither is anything else on the device:
+**This section is left standing with its error visible, because the error is the
+more useful half.** It originally read "the filed diagnosis was wrong" and
+concluded that nothing on the Shield holds 32500. Hours later, on the first cast
+attempt, the port was taken — and the new message named the cause.
+
+**`com.plexapp.android` 10.30.8.4222, uid 10088**, read out of `/proc/net/tcp6`
+because `netstat` will not name a socket owned by another uid. It is that app's
+**only** listening socket. Force-stopping it frees 32500; relaunching it rebinds
+after about **fifteen seconds**. The check that produced the wrong answer gave it
+ten, and "I looked and it was not there" became "it is not there" without the gap
+being noticed — the same mistake the rest of this log keeps warning about, made
+while writing the warning.
+
+So issue 247's instinct was right and its component was wrong: **the Plex player
+app, not Plex Media Server.** The consequence is larger than a correction — that
+app is normally resident on this box, so **on a Shield with Plex installed
+Holocron cannot reliably have 32500 at all.** The fallback below is the only
+reason the control page exists there, rather than the defensive nicety it is
+written up as.
+
+**It also made the bound-port plumbing load-bearing.** On the first real cast the
+Shield had been pushed onto 36599, and that is the port it registered with
+plex.tv. Without that fix it would have published 32500 — held by the Plex app —
+and every cast would have been delivered to the wrong process.
+
+### What was established before any code was written, and still stands
 
 | question | answer |
 |---|---|
 | Is anything listening on 32500? | **No.** `netstat -tlnp` on the device, repeatedly, over a day. |
 | Does Plex Media Server hold it? | **No.** `com.plexapp.mediaserver.smb:service` runs as a foreground service and binds nothing in the 32xxx range. |
-| Does the Plex **player** app hold it? | **No.** `com.plexapp.android` was launched deliberately to check — Plex *players* are what use 32500 — and it listens on nothing. |
+| Does the Plex **player** app hold it? | **YES** — see the correction above. This row said "No" for a few hours. |
 | Does it bind today? | **Yes.** `0.0.0.0:32500` LISTEN, `/control` answers **HTTP 200 in 2.5 ms** from the rack. |
 | In use, or not permitted? | **In use.** Holding it with `nc -l -p 32500` reproduces the reported message byte for byte. |
 | Was it the permission? | **No.** The app uid is in `gid 3003`, `AID_INET`. |
 
-So the port is free on that Shield and the report was still real. **The occupant
-on the day cannot be named after the fact, because nothing logged it.** That is
-the whole lesson: a message that collapses two faults sent a session hunting a
-media server that was never holding anything.
+The occupant on the day of the *report* still cannot be named, because nothing
+logged it — but the occupant on the day of the *fix* was named in one line by the
+new message, which is the whole point. A message that collapses two faults and
+names no owner sent a session hunting a media server that was never holding
+anything.
 
 ### "In use" was not a true statement on either platform
 
@@ -3963,3 +3987,74 @@ reclaims the process. `scripts/android-apk.sh install` runs `adb install -r` wit
 no `force-stop`, so a rapid install-and-launch cycle races the package manager's
 kill against the new process's bind. That is the most plausible occupant on the
 day, and it belongs to the lifecycle work in issue 242.
+
+
+---
+
+## D-059: a Plex token is bound to the client identifier it was linked with, and is not portable
+
+**2026-08-11.** Established while getting the Shield onto the account, and it
+overturns a claim `CLAUDE.md` has carried since M5.
+
+### The claim that was wrong
+
+> **Device with `provides=player`** — Created by *any* authenticated request
+> carrying the full `X-Plex-*` header set
+
+**It is not.** Measured: `GET /api/v2/user` against plex.tv with a valid account
+token and the complete header set — product, client identifier, device, platform,
+`provides=player,pubsub-player`, version, device name, token — returns **200 and
+creates nothing** when the identifier has never been linked. Four requests across
+two endpoints, re-checked after a delay: the device never appeared in
+`/devices.xml`, which stayed at 26 entries.
+
+The device record is created by the **PIN exchange**, bound to the
+`X-Plex-Client-Identifier` sent at link time. The original observation was almost
+certainly made with the identifier that *had* been linked, so the side effect was
+attributed to the wrong request.
+
+### What it cost, and the shape of the failure
+
+The owner authorised copying the rack's token to the Shield rather than running
+the PIN flow, on a recommendation that was mine and was wrong. The token copied
+fine, the app read it, and **two HTTPS requests to plex.tv succeeded and parsed**
+— which is a real result, because it is the first proof the Android JNI HTTPS
+client works against a live server. Registration then failed at the third step
+with *"this device is not on the account after registering it"*, which reads like
+a bug in Holocron and is not.
+
+### The way through, which needs no argv on the target
+
+`--link` does not have to run on the device being linked. Give it a config
+carrying the **target's** machine identifier:
+
+```toml
+[plex]
+machine_identifier = "<the target's UUID>"
+```
+
+`holocron --link --config that.toml` prints a click-through URL — `strong=true`,
+so the code is in the link and there is nothing to type — and the token it issues
+is bound to the target. Push that token to the target's `gatekeeper.toml`.
+
+**This matters most exactly where it is least convenient.** An Android TV has no
+keyboard, no shell and no argv, so "run `--link` on the device" was the blocker
+this was expected to require work to remove. It does not: the flow is portable
+because the identifier is a parameter rather than a property of the machine.
+
+Confirmed end to end. The account then lists the device, its `platform` corrected
+from `Windows` to **Android** by the Shield's own first registration, and it
+appears in `/api/v2/resources` — the list controllers actually read — with the
+connection at the port actually bound.
+
+### Rejected
+
+- **Building a no-argv `--link` route on the Shield first** — a control-page
+  button, or a config key. It is still the right thing for a shipped app and
+  belongs with issue 242, but doing it first would have meant debugging a new UI
+  path and an unproven network stack at the same time. The same reasoning D-029
+  used to do the Plex protocol on Windows before Android.
+- **Treating the copied token as a bug in `register_player`.** The log said the
+  device was not on the account, which was literally true and correctly reported.
+  The instinct to go and fix the code was wrong; the measurement was to ask
+  plex.tv what it thought, from a second machine.

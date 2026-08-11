@@ -3105,3 +3105,47 @@ with the app force-stopped. **The receiver was never commanded** — every playe
 was `--no-herald` or headless. `always_finish_activities` was set to test an
 Activity-destroy path and restored. The Plex player app was launched to check
 whether it binds 32500 and force-stopped afterwards.
+
+
+### Session 15, continued — the first cast to the Shield, and three of my own claims corrected
+
+**Owner's time: a further 15 minutes** — one interruption (*"copy the token
+across and try a cast"*), plus about a minute of it spent clicking a link.
+**Agent work: roughly another 1h15m.** Two more PRs,
+[#260](https://github.com/roguen/holocron/pull/260) and
+[#261](https://github.com/roguen/holocron/pull/261). No version bump: no code
+changed.
+
+**HOLOCRON HAS BEEN CAST TO ON THE NVIDIA SHIELD.** A 44.1 kHz 16-bit FLAC
+streamed from `Garage67-NAS` over HTTPS, position advancing **39.98 s against
+40.02 s of wall clock**, `drift` drawing at 3840×2160 tinted from the track's
+palette. That is M8's first exit criterion met, and the first proof FFmpeg's
+Android TLS works against a real server rather than against a config header.
+
+### Three claims corrected, all of them made by me earlier the same day
+
+- **The Plex player app DOES hold 32500.** `v0.8.8` shipped saying nothing on
+  the Shield holds it. `com.plexapp.android`, uid 10088, out of
+  `/proc/net/tcp6` — and it rebinds about **fifteen** seconds after launch, where
+  the check that produced the wrong answer gave it ten. D-058 corrected in place
+  with the error left visible.
+- **A Plex token is not portable between devices.** The recommendation to copy
+  the rack's token was mine and was wrong; the device record comes from the PIN
+  exchange, bound to the identifier used at link time. D-059.
+- **Issue 240 does not fire on the Shield.** The M8 audio criterion written that
+  morning asserted a timeline running 8.8% fast, "certain rather than
+  conditional". Measured correct instead. Holocron's AudioTrack runs at 44.1 kHz
+  float and AudioFlinger resamples *below* the frame counter.
+
+**The pattern in all three is the same and it is not the same as the earlier
+habit.** These were not missing controls — each was a confident inference from
+real evidence that stopped one measurement short. Ten seconds of watching instead
+of twenty. An audio policy read instead of a `dumpsys` of the running track. A
+documented claim trusted instead of asked of the server. The fix is not "measure
+more", it is **ask what would have to be true, and go and check that**.
+
+**What the corrections did NOT change:** the `v0.8.8` code is unaltered and every
+number in it still holds. If anything the fix matters more than its own commit
+message claimed — the Plex app is normally resident, so on this box the fallback
+is the only reason the control page works, and the bound-port plumbing is why the
+first cast reached the right process at all.

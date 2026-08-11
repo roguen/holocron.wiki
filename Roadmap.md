@@ -18,9 +18,11 @@ while after its own table said otherwise.
 **M8 is the only one in progress, and Holocron now runs on the Shield.** Its
 rendering half, its platform layer and its packaging are all finished: a crystal
 draws there, the licence panel is legible, FFmpeg has TLS and the Plex account
-path is portable. What is left is **provisioning** — getting a token onto the
-device — plus argv, assets and lifecycle. The Companion port closed in `v0.8.8`
-(247, D-058), and the control page answers on the device.
+path is portable. **It has been cast to** as of 2026-08-11 — a FLAC over HTTPS
+from the NAS, playing in real time with the crystal driven by it. What is left is
+argv, APK assets, the multicast lock and lifecycle handling (242). The Companion
+port closed in `v0.8.8` (247, D-058), and the token came from `--link` run on the
+rack carrying the Shield's identifier (D-059).
 
 Its third exit criterion **was rewritten on 2026-08-11, on the owner's
 instruction**, because the Shield's audio hardware made the original unachievable
@@ -35,7 +37,7 @@ in code — see the M8 section.
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☑ | **M6** · On-screen UI | **DONE — 4 of 4, one amended** | `v0.8.0` | closed 2026-08-10 by the owner, on the projector. The last criterion was a judgement and not a task: legibility from the couch. Criterion 1 was amended earlier the same day (**D-045**: the phone IS the control surface). |
 | ☑ | **M7** · eISCP receiver hook | **DONE — 3 of 3** | `v0.7.0` | closed 2026-08-10. The receiver went on the network and the herald drove it: ONKYO TX-RZ720 at `192.168.68.128`, `SLI11 → SLI05` and `LMD80 → LMD01` read back, and the player reporting 3 commands sent and 0 failed. **It was found in `LMD80`, Dolby PLII Movie** — the milestone's own premise, observed. **D-048.** Two things still need the owner: `PWR01` from standby, and audio over HDMI in Direct. |
-| ☐ | **M8** · Android TV | **IN PROGRESS. It runs on the Shield; what is left is provisioning** | — | **Rendering:** the DSA port at `v0.8.2` (**D-051**) and the ES header at `v0.8.4` (**D-055**) — glad pinned to `gl-api-45` generated the *desktop* loader for the Android triplet, which compiled perfectly and would have been null on an ES driver (237). All 61 GL commands and 57 enums then checked against Khronos' `gl.xml` for ES ≤ 3.2; one missing, `GL_BGR`, fixed. **Platform layer:** `render_text` and `https_client` through JNI, and **the audio sink needed no code at all** (**D-053**). **Packaging** at `v0.8.5` (**D-056**): a shared library, an Activity, and a sixty-line APK script with no Gradle. **It draws there** — ES 3.2 on Tegra, `RGBA16F` compositing, a crystal on screen, hot reload, and the colophon legible at 3840×2160. `v0.8.6` gave FFmpeg TLS (239) and made the account path portable (241); `v0.8.7` made the machine identifier stick (248, **D-057**). `v0.8.8` fixed the Companion port (247) — and **the filed diagnosis was wrong**: nothing on the Shield holds 32500, and neither Plex Media Server nor the Plex player app binds it. The control page answers on the device in **HTTP 200 in 2.5 ms** (**D-058**). **What is left:** no Plex token on the device, no argv or assets, no `MulticastLock`, no lifecycle handling (242). **Criterion 3 was rewritten on the owner's instruction 2026-08-11** — see below. |
+| ☐ | **M8** · Android TV | **IN PROGRESS. It runs on the Shield; what is left is provisioning** | — | **Rendering:** the DSA port at `v0.8.2` (**D-051**) and the ES header at `v0.8.4` (**D-055**) — glad pinned to `gl-api-45` generated the *desktop* loader for the Android triplet, which compiled perfectly and would have been null on an ES driver (237). All 61 GL commands and 57 enums then checked against Khronos' `gl.xml` for ES ≤ 3.2; one missing, `GL_BGR`, fixed. **Platform layer:** `render_text` and `https_client` through JNI, and **the audio sink needed no code at all** (**D-053**). **Packaging** at `v0.8.5` (**D-056**): a shared library, an Activity, and a sixty-line APK script with no Gradle. **It draws there** — ES 3.2 on Tegra, `RGBA16F` compositing, a crystal on screen, hot reload, and the colophon legible at 3840×2160. `v0.8.6` gave FFmpeg TLS (239) and made the account path portable (241); `v0.8.7` made the machine identifier stick (248, **D-057**). `v0.8.8` fixed the Companion port (247). The filed diagnosis was **half right** — it is `com.plexapp.android`, the Plex PLAYER app, not Plex Media Server, and on a Shield with Plex installed Holocron cannot reliably have 32500 at all (**D-058**). **AND IT HAS BEEN CAST TO, 2026-08-11**: a FLAC over HTTPS from the NAS, playing in real time, `drift` driven by it. The token needed `--link` run on the rack with the Shield's identifier — **D-059**. **What is left:** no Plex token on the device, no argv or assets, no `MulticastLock`, no lifecycle handling (242). **Criterion 3 was rewritten on the owner's instruction 2026-08-11** — see below. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
 
@@ -400,11 +402,14 @@ theater does not need the PC powered on.
 2026-08-11**, to match what the hardware can actually deliver. See below for what
 it said, why it could not be met, and what replaced it.
 
-- [ ] **Runs on the Shield as a Plex cast target, playing and drawing.** *Drawing
-  is done and measured; **nothing has ever been cast to it**. It has no Plex
-  token and the Android HTTPS client has never made a real request. The Companion
-  port half of this closed in `v0.8.8` (247) — the control page answers on the
-  device in **HTTP 200 in 2.5 ms**, measured from the rack.*
+- [x] **Runs on the Shield as a Plex cast target, playing and drawing.** *Met
+  2026-08-11. A 44.1 kHz FLAC streamed from the NAS **over HTTPS**, position
+  advancing **39.98 s against 40.02 s of wall clock**, `drift` drawing at
+  3840×2160 tinted from the track's palette. The device is in
+  `/api/v2/resources` with `platform` Android and the connection at the port
+  actually bound. Also the first proof FFmpeg's Android TLS (239) works against a
+  real server. The token had to come from `--link` run on the rack carrying the
+  Shield's identifier — **D-059**, a token is not portable between devices.*
 - [x] **Crystals from the vault render unchanged, or the format's ES differences
   are documented.** *Met 2026-08-11. `drift` was opened from the device's own
   vault, six uniforms bound, compositing one `RGBA16F` layer, and hot reload
@@ -423,9 +428,17 @@ it said, why it could not be met, and what replaced it.
     machinery exists — `WasapiSink` already computes it from what was actually
     negotiated, and the player prints it every run. Honest reporting is the
     criterion; bit-perfection is not available to be reported.*
-  - [ ] *Playback position derived from the **device** rate, not the source rate
-    — issue 240. Not a nicety here: on the Shield the two always differ, so a
-    cast would report the timeline **8.8% fast** on every 44.1 kHz track.*
+  - [x] *Playback position correct. **This criterion was written on 2026-08-11
+    asserting issue 240 would fire here, "certain rather than conditional", and
+    that was wrong.** Measured on the device the same day: **39.98 s reported
+    against 40.02 s of wall clock.** `dumpsys media.audio_flinger` says why —
+    Holocron's own AudioTrack runs at `SRate 44100`, format `PCM_FLOAT`, and
+    AudioFlinger resamples to 48 kHz and requantises to 16-bit **below** the
+    frame counter SDL reports. The device rate SDL sees IS the source rate, so
+    the division is right. "The OS resamples" and "the frame counter is at the OS
+    rate" are different claims, and only the second makes 240 fire. It remains a
+    real bug on any sink that opens at a rate different from the source's —
+    WASAPI shared mode still does.*
   - [ ] *`trim_ms` measured on the Shield's own chain with `--calibrate`. The
     rack's −30 belongs to the PC's path and says nothing about this one.*
 
@@ -459,11 +472,15 @@ already uses for the analysis tap — and AudioFlinger passes the buffer through
 untouched. **One conversion by the better resampler is strictly available**, and
 is the difference between meeting this criterion and merely surviving it.
 
-The rest is honesty and arithmetic. `is_bit_perfect()` already exists and is
-computed from what was actually negotiated rather than claimed; it must answer
-false here. And `played_us` must divide by the **device** rate, because on this
-device the source and device rates are never equal — the one platform where issue
-240 is certain rather than conditional.
+The rest is honesty. `is_bit_perfect()` already exists and is computed from what
+was actually negotiated rather than claimed; it must answer false here, and
+D-053's conclusion is now **observed** rather than derived — the mixer output is
+48 kHz 16-bit and Holocron's track feeds it 44.1 kHz float.
+
+*(This paragraph also claimed issue 240 was certain on this device. It is not;
+see the criterion above. The claim was made from the audio policy without
+checking what rate the AudioTrack actually opened at, which was one `dumpsys`
+away.)*
 
 **Explicitly not required:** bit-perfect output. The only road to it found is a
 JNI `AudioTrack` forced onto a DIRECT output, which is unproven, may not be
