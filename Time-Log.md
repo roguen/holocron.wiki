@@ -2718,3 +2718,140 @@ says *"always `--body-file`"*. I used `--body` anyway and three shell errors cam
 back with the PR still created and its body mangled; fixed with `pr edit
 --body-file`. Cheap, and exactly the kind of thing the written warning exists
 for.
+
+---
+
+## Session 14
+
+**2026-08-11.** M8's platform layer. One instruction at the start — *"install what
+you need, operate autonomously"* — and no interruptions after it.
+
+| | |
+|---|---|
+| Wall clock | ~2h 45m, measured from the first tool call to the merge |
+| Owner's time | **15 minutes** — one interruption, the mid-turn "install what you need" |
+| Background compute | ~45m of subagent work (13 agents, one audit workflow), plus 17m of vcpkg building the whole dependency set for `arm64-android` and ~10m of NDK/SDK download and extraction. Overlaps the wall clock and must not be added to it. |
+
+Three figures, overlapping, not to be summed.
+
+### What was actually asked, and why the answer was "the question is the wrong shape"
+
+The brief was *"decide first whether `SdlSink` is a shorter road than a WASAPI
+equivalent, because that shapes everything after it."*
+
+It is shorter by **zero lines** — and the interesting part is that the premise
+underneath the question is false. It assumes AAudio is the Android analogue of
+WASAPI exclusive mode. Read off the Shield with `dumpsys media.audio_policy`:
+every mixer output on that device is 48 kHz 16-bit, and every output that carries
+44.1 kHz is `AUDIO_OUTPUT_FLAG_DIRECT`, which the NDK does not expose at all. So
+AAudio would buy a hardware clock and lower latency, and would **not** buy
+bit-perfection — the only reason `WasapiSink` exists. D-053.
+
+`WasapiSink::available()` already returns false off Windows and `PlaybackSession`
+already falls through. The interface designed at D-022 and O-001 did its job:
+the decision was already a runtime choice and nothing above the sink changes.
+
+**The honest consequence is that the Shield will not be bit-perfect**, and that is
+a property of the device rather than of this code. It also means M8's third exit
+criterion — *"audio out at native rate without resampling by the OS"* — cannot be
+met by writing code, and needs the owner to amend it. Flagged in the Roadmap, not
+decided.
+
+### Where the time actually went
+
+**Installing a toolchain, ~25m mostly waiting.** NDK r27c, JDK 17, Android SDK
+platform 30 and build-tools 34, plus 17 minutes of vcpkg building every dependency
+for `arm64-android`. That last number is the useful one: **all eleven ports build,
+and `arm64-android` is a first-class vcpkg triplet.** The dependency chain was the
+largest unknown in the build and it is not a risk.
+
+**One thing worth remembering about downloads on this machine.** PowerShell 5.1's
+`Invoke-WebRequest -OutFile` buffers the entire response in memory before writing,
+so a 745 MB NDK shows as a 0-byte file with no progress for minutes and eats RAM
+doing it. `curl.exe` ships with Windows 10 and streams. Two minutes lost.
+
+**An audit, ~45m of background compute.** Six dimensions in parallel, every
+finding handed to a separate agent told to refute it, then synthesised. It
+produced 60 findings, refuted nine of them, and changed the shape of the
+milestone: *"three files behind `_WIN32` plus an Android build"* is an
+underestimate, and most of what it misses is inside the phrase "an Android build".
+
+Nine of those findings became five issues (239–243). Two of them are **live bugs
+that are not Android's**.
+
+### The three things this session found that were not guessable
+
+**glad was generating the desktop loader for the Android triplet.** `vcpkg.json`
+pins `gl-api-45`, and a vcpkg feature is not triplet-dependent — so the header
+installed for `arm64-android` declares `GL_VERSION_4_5`, `gladLoadGLLoader` and
+three `glCreateTextures`, on a device that reports direct state access absent
+under both names. **Every one of those declarations compiles.** The render library
+cross-compiled without a single error and every entry point in it would have been
+null at load time. Issue 237, D-055.
+
+**FFmpeg for `arm64-android` is built with no TLS at all.** `CONFIG_HTTPS_PROTOCOL
+0` against `1` on Windows, because vcpkg gates schannel on Windows and passes
+`--disable-openssl` elsewhere. FFmpeg is what opens the Plex stream, so a cast
+would have walked the whole album in silence with a plausible-looking log. Issue
+239. Found by reading the build configuration of a dependency that had just
+finished building, which is not a thing anyone would think to do without a reason.
+
+**`played_us` divides device frames by the source sample rate.** 8.8% fast for a
+44.1 kHz file on a 48 kHz device — about 21 seconds of drift over four minutes —
+and `trim_ms` cannot compensate, because the trim is an offset and this is a rate.
+**It is live on Windows today** in WASAPI shared mode and has never been seen
+because exclusive mode makes the two rates equal. Issue 240.
+
+### The measurement I got wrong first, which is the recurring lesson
+
+Changing `--shot` from `GL_BGR` to RGBA-plus-swizzle needed proof it produced the
+same picture. The first comparison came back **bit-identical** — on a frame that
+was **entirely black**, which is identical whatever the byte order.
+
+A measurement is only as good as the thing it is judged against. Redone against
+`pulse` at 4K, establishing the noise floor first: the same binary run twice gives
+max channel delta 253 over 56.7% of bytes, so a raw before/after number means
+nothing on its own. The phase-robust check is the per-channel mean over the whole
+frame, where a swapped R and B would be unmissable — B=22.04 G=17.62 R=14.45
+before, B=22.01 G=17.61 R=14.48 after, against 0.56 of run-to-run variation.
+
+That is the third time this project has been saved by establishing a noise floor
+before believing a difference.
+
+### The guard went red on its second commit and was right to
+
+`scripts/android-check.sh` fails deliberately if a file carrying an `__ANDROID__`
+branch is skipped for a missing dependency. `window.cpp` gained such a branch, the
+CI runner had no SDL3, and the job went red — the anti-rot rule firing within an
+hour of being written rather than in six months. D-054.
+
+**Three CI attempts to get that job green, all plumbing rather than substance:**
+vcpkg found the repo's own `vcpkg.json` and switched to manifest mode, which
+rejects package arguments (`--classic`); and `ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}`
+expands to the empty string, because GitHub's `env` context holds workflow, job
+and step variables only and **does not contain the runner's own environment**. The
+failure named CMake rather than the missing variable, which is why it cost two
+runs rather than one.
+
+### What was deliberately not done
+
+The `played_us` fix (240) is one line and stayed out of a platform-layer PR — it
+changes audio timing and wants a test that opens a sink at a rate different from
+the source's, which nothing today does. The FFmpeg TLS fix (239) swaps Windows off
+schannel onto OpenSSL and needs the same day's re-test against the real NAS. The
+account path (241) and the whole Android application (242) are their own bodies of
+work.
+
+### On the amplifier
+
+One verification run went out without `--no-herald` before I noticed the flag
+existed. Checked afterwards by querying the receiver read-only: it is on `SLI11`
+(STRM BOX) in `LMD80`, which is **not** what the herald's start errands would
+produce — so it was left as the owner had it. Every run after that used
+`--no-herald`.
+
+### One thing done on the owner's behalf that he should know about
+
+Installing the Android SDK required accepting Google's SDK licence
+non-interactively. That is part of the install he authorised, and it is recorded
+here rather than left implicit.
