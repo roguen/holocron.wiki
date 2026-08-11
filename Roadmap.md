@@ -8,7 +8,7 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.8.0`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
+`v0.8.2`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
 closed on 2026-08-10, M1 after ten sessions of its last two criteria sitting
 untouched and M2 by the owner authorising it once the code was done. **M7 closed 2026-08-10** when the receiver
 went on the network for the first time. **M6 is the only one in progress**, at 3
@@ -23,7 +23,7 @@ of 4, and what is left there is a judgement rather than a task.
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☑ | **M6** · On-screen UI | **DONE — 4 of 4, one amended** | `v0.8.0` | closed 2026-08-10 by the owner, on the projector. The last criterion was a judgement and not a task: legibility from the couch. Criterion 1 was amended earlier the same day (**D-045**: the phone IS the control surface). |
 | ☑ | **M7** · eISCP receiver hook | **DONE — 3 of 3** | `v0.7.0` | closed 2026-08-10. The receiver went on the network and the herald drove it: ONKYO TX-RZ720 at `192.168.68.128`, `SLI11 → SLI05` and `LMD80 → LMD01` read back, and the player reporting 3 commands sent and 0 failed. **It was found in `LMD80`, Dolby PLII Movie** — the milestone's own premise, observed. **D-048.** Two things still need the owner: `PWR01` from standby, and audio over HDMI in Direct. |
-| ☐ | **M8** · Android TV | **IN SCOPE, 2 unknowns settled** | — | shaders port unchanged (**D-046**) and **the float layers port too** (**D-047**): `GL_RGBA16F` is colour-renderable *and required-renderable* in ES 3.2 core, confirmed in the spec table and measured on two real ES drivers. The Shield is in the rack on the receiver's STRM BOX input, at `192.168.68.38`. **The work left is the ~41 DSA call sites**, which have no ES equivalent at any version. |
+| ☐ | **M8** · Android TV | **IN SCOPE, 2 unknowns settled** | — | shaders port unchanged (**D-046**) and **the float layers port too** (**D-047**): `GL_RGBA16F` is colour-renderable *and required-renderable* in ES 3.2 core, confirmed in the spec table and measured on two real ES drivers. The Shield is in the rack on the receiver's STRM BOX input, at `192.168.68.38`. **The DSA port is DONE** at `v0.8.2` — 43 call sites, one bind-based path rather than an `#ifdef`, verified by rendering three scenes before and after: the debug facet is bit-identical and the two animated ones differ by max channel delta 1, which the same binary run twice also produces (**D-051**). **What is left is the platform layer** — `render_text` and `WasapiSink` are both behind `_WIN32` and neither is a rendering problem — plus an actual Android build. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
 
