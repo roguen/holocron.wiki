@@ -2660,3 +2660,61 @@ Verifying it also means moving the volume on a real amplifier in the house,
 which is not an unattended-at-2am activity. The design is written up in a
 comment on the issue, with a recommendation; the code after that decision is
 small.
+
+### Session 13, third block: the phone's volume slider
+
+| | |
+|---|---|
+| **Wall clock** | **~55 min** |
+| **Your time** | **15 min** — one interruption, and it was the decision that unblocked this: *"parameterised template is fine, go with that."* Followed by *"operate autonomously. use your own recommendations."* |
+| **Background compute** | **none.** |
+| **Output** | 534 → **544 tests** · **`v0.8.3`** tagged and released · PRs #234, #235, #236 · **D-052** · issue #126 built and left open on purpose |
+
+The block began by declining to build this and writing the design up instead —
+the format question was genuinely the owner's, and the answer came back in one
+line. That is the batching rule working: one interruption, one decision, and the
+rest of the block ran on it.
+
+### The safety call I made without being asked
+
+`volume_max` is required and has no default. Plex's slider is 0–100 and eISCP's
+`MVL` is hex, so a pass-through sends `MVL64` at the top of the slider — full
+output on a theater amplifier, into a room, possibly at night, from a phone in
+somebody's pocket.
+
+No ceiling is safe on every rack, so the choice was between demanding one and
+guessing one, **and the obvious guess is the amplifier's own maximum.** Demanding
+it makes the feature not work until it is configured, which is annoying exactly
+once, against a failure that is instantaneous and physically unpleasant.
+
+Proven to fail by removing it: `volume_max` then sits at its −1 default and the
+clamp arithmetic underflows to 18446744073709551615 — which is the failure mode
+in the shape you would least want to meet on hardware.
+
+### A deadlock caught by writing the test that names it
+
+`controllable` claims `volume` from a **separate** flag from "what was last
+sent". The first version derived the capability from the last value: no slider
+appeared on the phone, so no command arrived, so no level was ever sent, so the
+capability never appeared. Capability is known at startup; the last value is not.
+They looked like one fact and are two.
+
+### Verified without touching the amplifier
+
+Driven against `192.0.2.50` — TEST-NET-1, guaranteed unroutable. That covers the
+arming line, the cooldown, the refusal with no ceiling, and the coalescing:
+**five slider values produced two connection attempts**, against a measured 44
+commands per drag.
+
+**Issue 126 is deliberately left open.** The code is done; the thing the issue is
+about — that the slider changes the volume in the room — needs the unit, and
+sending commands to somebody's amplifier unattended at night is not a way to
+prove a feature works.
+
+### And I walked into a trap my own handoff warns about
+
+Backticks inside `gh pr create --body "..."` are executed by bash. The handoff
+says *"always `--body-file`"*. I used `--body` anyway and three shell errors came
+back with the PR still created and its body mangled; fixed with `pr edit
+--body-file`. Cheap, and exactly the kind of thing the written warning exists
+for.

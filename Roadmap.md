@@ -8,7 +8,7 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.8.2`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
+`v0.8.3`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
 closed on 2026-08-10, M1 after ten sessions of its last two criteria sitting
 untouched and M2 by the owner authorising it once the code was done. **M7 closed 2026-08-10** when the receiver
 went on the network for the first time. **M6 is the only one in progress**, at 3
