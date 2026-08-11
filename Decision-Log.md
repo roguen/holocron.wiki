@@ -3118,3 +3118,117 @@ budget. Crossfades measured 401–417 ms against a 400 ms target. `storm` compos
 three layers at 4K. Bit-perfect WASAPI exclusive held throughout with **zero
 silence padded mid-track**, and the lapped-read counter added by #198 stayed at
 zero across 18,694 analysis frames — its first real-world reading.
+
+---
+
+## D-050: the vault is re-read while the player runs, and follow-new defaults off
+
+**2026-08-10.** Issue 214, asked for by the owner: *"I plan on making
+enhancements/changes to visualizations and adding new ones all the time. If we are
+not already doing so, architect in a way that will allow me to add these without
+making a completely new code deployment to the machine."*
+
+Designed by a nine-agent panel — three independent architectures, four adversarial
+reviews, one synthesis — and built to that design in the order the issue set out.
+
+### What was actually missing, stated once
+
+Editing a crystal already needed no restart and never had: `CrystalWatch` is on by
+default in every mode. **`scan_vault` ran once, at startup, and nothing re-read the
+directory afterwards.** A crystal that did not exist when the process started could
+not be reached until it restarted. That was the whole gap; everything else was
+consequence.
+
+### The decisions
+
+**Poll the directory off-thread, against the one vault the player is already
+configured with.** No second vault, no upload endpoint, no shared secret, no new
+config key. `--vault` already points anywhere.
+
+**`.frag` is stamped as well as `.toml`, and this is the one that is not
+guessable.** `scan_vault` keys off manifests alone, so watching only `.toml` looks
+right. It is wrong in exactly the case the feature exists for: a crystal arrives as
+a **pair**, so the listing would settle the instant the manifest landed, the
+re-scan would run while the shader was still being written, and the author's reward
+for copying a working crystal in would be an error message about it.
+
+**A look that fails yields nothing, never an empty listing.** Adoption is
+wholesale, so reporting a blinked network share as a change would take every
+crystal off the phone and leave the arrow keys nowhere to go, on a machine nobody
+is sitting at. A genuinely empty directory is a successful look at zero files and
+is still reported — deleting the last crystal is a real thing to do.
+
+**`current` becomes `kNoCurrent`, not 0, when its entry goes.** The vault is sorted
+by display name, so an index into a rebuilt list is not a reference to anything.
+Falling back to the first entry would leave the picture right and every description
+of it wrong — the same failure #216 already cost a fix for. It is re-anchored on
+`(stem, kind)`, kept alongside rather than derived, so it survives a crystal being
+deleted and put back.
+
+**The generation is bumped only when the entry sequence differs.** Every crystal
+button carries the generation of the list it was rendered from, and a POST whose
+generation no longer matches is refused rather than obeyed against the wrong list.
+Bumping on every re-scan instead would invalidate the page on every ordinary shader
+save — the feature meant to make the vault easier to use would make it unusable
+during the one activity it exists to support.
+
+**Follow new arrivals defaults OFF.** The owner left this open with a
+recommendation; the recommendation stands. An author copying a crystal in wants to
+see it and pays one tap. A listener gets the visualization replaced mid-track by
+something nobody asked for, which is disruptive and unexplainable to everyone else
+in the room. A missed switch costs a tap; an unwanted one costs the moment.
+
+**The rejected alternative, recorded because it is the better answer if the toggle
+turns out to be switched on at the start of every authoring session:** follow only
+while nothing is playing, derived from `session.active()` — the same predicate the
+herald reads. ON for authoring and OFF for listening, with no toggle at all.
+Rejected as the *default* because it makes the behaviour conditional on invisible
+state, and "why did it switch that time and not this time" is a worse question than
+"why didn't it switch".
+
+**Remote ingress waits for M8**, on the owner's instruction. No write endpoint
+ships, so there is no shared secret, no filename grammar, no Windows
+reserved-device-name table and no CSRF exposure beyond one POST whose worst effect
+is a directory re-scan.
+
+### The toast, which no individual design had
+
+All three architectures routed the only build-failure signal to `stderr` and
+nothing else — a terminal on a fourth device. **That these were independently
+missed three times is the strongest signal the review produced.** From the vault's
+own seat three states are indistinguishable: the save was not noticed yet, it was
+noticed and did not compile, and it compiled and changed nothing visible. Two of
+those are bugs in the shader and one is a bug in the player.
+
+Two seconds, top-left, amber on failure. Drawn **last**, over the colophon and the
+card, because suppressing it behind whichever panel happens to be open is the same
+defect coming back in through the draw order. Not gated by `--overlay`: an off
+switch for the diagnostic channel is an off switch for knowing the player works.
+
+### Two defects found by rendering a frame and looking at it
+
+Both read as working in the log, and neither would have been caught any other way.
+
+**The first line of a build log is the shader's absolute PATH**, not the error —
+`crystal_facet.cpp` prefixes the driver's infolog with a header naming the file, in
+three places, all ending in a colon. Taking it literally produced a toast that was
+a truncated path with the error off the end of it: not a worse message than
+nothing, but one that *looks* like the diagnostic while containing none of it.
+
+**`VaultEntry.name` held a whole path under `--crystal`.** `vault.hpp` has always
+said `name` is "what a person should ever be shown". The success toast read
+`reloaded C:\Users\...\vault\pulse`. Fixing it at the source also fixed the phone's
+crystal list and the "already on X" line.
+
+### What it does not solve, so nobody assumes it does
+
+It does not hot-reload code — a new `AudioFrame` field, blend mode or binding name
+still means a build. It does not validate GLSL: a crystal that parses and does not
+compile appears in the list and fails on switch. And **a half-written manifest still
+loads successfully and wrongly**, with no error and no problem reported — defect S3
+from the review, recorded rather than closed.
+
+The scanner's shutdown is bounded but not instant. `stop_` is re-checked
+immediately before the scan, so no new scan starts after a quit is requested, but
+one already in flight on a dead network path must finish; `std::filesystem` offers
+no cancellable walk. The default vault is a local directory.
