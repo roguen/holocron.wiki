@@ -8,17 +8,21 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.8.4`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
+`v0.8.7`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
 closed on 2026-08-10, M1 after ten sessions of its last two criteria sitting
 untouched and M2 by the owner authorising it once the code was done. **M7 closed 2026-08-10** when the receiver
 went on the network for the first time, and **M6 closed the same day** on the
 projector — this paragraph said it was the only one in progress at 3 of 4 for a
 while after its own table said otherwise.
 
-**M8 is the only one in progress.** Its rendering half is finished; its platform
-layer is about a third done; packaging has not started. One of its three exit
-criteria needs the owner to amend it, because the Shield's audio hardware makes it
-unachievable in code — see the M8 section.
+**M8 is the only one in progress, and Holocron now runs on the Shield.** Its
+rendering half, its platform layer and its packaging are all finished: a crystal
+draws there, the licence panel is legible, FFmpeg has TLS and the Plex account
+path is portable. What is left is **provisioning** — getting a token onto the
+device and making the Companion port bind — plus argv, assets and lifecycle.
+
+One of its three exit criteria needs the owner to amend it, because the Shield's
+audio hardware makes it unachievable in code — see the M8 section.
 
 | | Milestone | State | Shipped as | What is actually left |
 |---|---|---|---|---|
@@ -29,7 +33,7 @@ unachievable in code — see the M8 section.
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☑ | **M6** · On-screen UI | **DONE — 4 of 4, one amended** | `v0.8.0` | closed 2026-08-10 by the owner, on the projector. The last criterion was a judgement and not a task: legibility from the couch. Criterion 1 was amended earlier the same day (**D-045**: the phone IS the control surface). |
 | ☑ | **M7** · eISCP receiver hook | **DONE — 3 of 3** | `v0.7.0` | closed 2026-08-10. The receiver went on the network and the herald drove it: ONKYO TX-RZ720 at `192.168.68.128`, `SLI11 → SLI05` and `LMD80 → LMD01` read back, and the player reporting 3 commands sent and 0 failed. **It was found in `LMD80`, Dolby PLII Movie** — the milestone's own premise, observed. **D-048.** Two things still need the owner: `PWR01` from standby, and audio over HDMI in Direct. |
-| ☐ | **M8** · Android TV | **IN SCOPE. Rendering done, platform layer a third done, packaging not started** | — | **The rendering half is finished**: the DSA port at `v0.8.2` (**D-051**) and now the header it compiles against (**D-055**) — glad pinned to `gl-api-45` generated the *desktop* loader for the Android triplet, which compiled perfectly and would have been null on an ES driver (issue 237). 61 GL commands and 57 enums then checked against Khronos' `gl.xml` for ES ≤ 3.2; one enum missing, `GL_BGR` in `--shot`, fixed. **The platform layer:** `render_text` and `https_client` reach Android through JNI, and **the audio sink needed no code at all** — every mixer output on the Shield is 48 kHz 16-bit and every 44.1 kHz output is `DIRECT`, which the NDK does not expose, so AAudio would buy a clock and not bit-perfection (**D-053**). Every TU in `src/` cross-compiles for `aarch64-linux-android30` in CI (**D-054**). **What is left is mostly packaging**: no APK, Activity, manifest or `SDL_main`; FFmpeg for `arm64-android` has **no TLS**, so a cast would play silence (239); the account path is a **fourth** Windows-only file (241); config and vault are cwd-relative and cwd is `/` (242). **Criterion 3 needs amending** — see below. |
+| ☐ | **M8** · Android TV | **IN PROGRESS. It runs on the Shield; what is left is provisioning** | — | **Rendering:** the DSA port at `v0.8.2` (**D-051**) and the ES header at `v0.8.4` (**D-055**) — glad pinned to `gl-api-45` generated the *desktop* loader for the Android triplet, which compiled perfectly and would have been null on an ES driver (237). All 61 GL commands and 57 enums then checked against Khronos' `gl.xml` for ES ≤ 3.2; one missing, `GL_BGR`, fixed. **Platform layer:** `render_text` and `https_client` through JNI, and **the audio sink needed no code at all** (**D-053**). **Packaging** at `v0.8.5` (**D-056**): a shared library, an Activity, and a sixty-line APK script with no Gradle. **It draws there** — ES 3.2 on Tegra, `RGBA16F` compositing, a crystal on screen, hot reload, and the colophon legible at 3840×2160. `v0.8.6` gave FFmpeg TLS (239) and made the account path portable (241); `v0.8.7` made the machine identifier stick (248, **D-057**). **What is left:** no Plex token on the device, the Companion port will not bind there (247), no argv or assets, no `MulticastLock`, no lifecycle handling (242). **Criterion 3 needs amending** — see below. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
 

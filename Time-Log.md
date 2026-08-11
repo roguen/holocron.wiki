@@ -2943,3 +2943,74 @@ like an app crashing on launch.
 It was woken with a key event for the duration of the test, then put back to
 sleep, and the app stopped. The receiver was never commanded. The state it was
 found in is the state it was left in.
+
+### Provisioning, and the identifier question the owner asked
+
+Three more releases in the same session: `v0.8.5` the application, `v0.8.6` the
+two provisioning blockers, `v0.8.7` the identifier.
+
+**Issue 239 was fixed more narrowly than the issue proposed, and that is the
+useful part.** The issue said to add `openssl` to the FFmpeg feature list and
+warned this would swap Windows off schannel onto OpenSSL, requiring the Windows
+cast path to be re-tested the same day. vcpkg supports a platform expression on a
+*feature*, so it is requested only where schannel is unavailable — Windows
+resolves to exactly the feature set it already had and needs no re-test at all.
+
+Verified on the device, and **the first run of that test lied.** It reported
+"protocol not found" after the fix, which would have been a serious finding. The
+`adb push` that placed the binary had no `MSYS_NO_PATHCONV`, so the device path
+was rewritten and the four-hour-old pre-OpenSSL binary was still sitting there —
+confirmed by listing it: same path, old size, old timestamp. That trap is written
+in this project's own handoff and was walked into anyway.
+
+**Issue 241 had a second cause nobody had noticed.** Routing `plex_link.cpp`
+through the shared HTTPS client was the obvious half. The other half is
+`local_address_towards`, which was a stub returning nothing off Windows — and the
+caller prints "cannot work out this machine's LAN address" and **returns before
+`register_player` is reached**. Fixing the client alone would have left the device
+unregistered with an identical-looking symptom.
+
+### The identifier, and a question that was worth asking
+
+The owner asked what the Shield's UUID was. The honest answer was that it did not
+have one: nothing had saved it, so every launch generated a fresh value.
+
+He then asked whether the MAC address could be used, and the answer is no on this
+platform — `WifiInfo.getMacAddress()` has returned a constant since Android 6,
+`/sys/class/net` is closed to apps from API 24, and `Build.getSerial()` needs a
+privileged permission from API 29. **`adb shell` can read all three and the app
+cannot**, which is the kind of distinction that would have produced a wrong answer
+if it had been checked from the wrong context.
+
+`ANDROID_ID` was chosen instead and the Shield's identifier derived from it as an
+RFC 4122 UUIDv5. Worth recording: `ANDROID_ID` printed as **fifteen** hex
+characters because Android drops leading zeros, so anyone re-deriving the value
+without zero-padding to sixteen gets a different UUID.
+
+**The derivation is deliberately not in the code.** Persistence is what makes an
+identifier stable, not the source it was first drawn from — so a hash in the
+binary to re-derive something written down on first run buys nothing, and would
+add a crypto implementation to a project that has acquired none.
+
+Issue 248 turned out to have a dangerous half nobody had looked at. The duplicate
+"paste this" message was the symptom; the defect was that `device_from` was called
+twice and generated a different UUID each time, so the identifier **announced over
+GDM** was not the one **reported to the server** — the exact mismatch that makes a
+controller drop a player from its list.
+
+### The skills were renamed and one of them was wrong
+
+`/land` became `/force-meld` and `/handoff` became `/force-bond`, on the owner's
+instruction, as Jedi Force techniques.
+
+`force-meld` was not only renamed. It told the reader to reset `development` onto
+`main` and force-push after every release — a step that is blocked by the
+permission classifier and that orphans every open feature branch. Ten releases
+have gone out with a merge commit instead, and the skill now says so. It also had
+three version locations against the current five, milestones stopping at M7, and
+no step for the README.
+
+**Which mattered, because the README had drifted further than any other file.** It
+reported 293 tests against 544, listed five of eight milestones as "planned" when
+seven are finished, and stated that the compositor, projectM and the on-screen UI
+were not done.
