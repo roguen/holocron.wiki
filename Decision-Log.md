@@ -3730,3 +3730,110 @@ The controlled comparison took two minutes and stopped a bug report that would
 have sent somebody into the ES pixel path looking for a fault that was not there.
 A measurement is only as good as the thing it is judged against — the same lesson
 as D-055's all-black frame, in the same session.
+
+---
+
+## D-057: the machine identifier is remembered in a file beside the config, not written back into it
+
+**2026-08-11.** Issue 248, and the provisioning half of issue 242. The owner asked
+the question that forced it: *"we want something that isn't going to change
+right?"*
+
+### Two defects, and the second was the dangerous one
+
+`device_from(cfg)` was called twice in an ordinary launch, and with no identifier
+in the config **each call generated a different UUID**. The visible symptom was
+the "paste this into gatekeeper.toml" block printed twice with two different
+values.
+
+The real defect is that the identifier **announced over GDM** was then not the one
+**reported to the server** on a progress update — and this project has already
+paid for that class of mismatch once. `CLAUDE.md` records it: a controller that
+sees two identifiers concludes it reached a *different* player and drops the
+entry, which looks like the device appearing in the cast list and vanishing a
+second later.
+
+There is one device. There is one identifier. `device_identity` now reads it off
+the device already built.
+
+### The paste instruction could not be followed on the target
+
+The old message told the reader to put the value in `gatekeeper.toml`. **An
+Android TV has no keyboard, no editor and no shell**, so on the platform M8 exists
+for that instruction was unfollowable — and until it was followed, every launch
+was a new device on the account. A first run on the Shield could never become a
+stable one.
+
+### Chosen: a sidecar file. Rejected: writing the key back into gatekeeper.toml
+
+Writing the key back is the obvious move and it means rewriting the config.
+toml++ can parse and re-serialize, and doing so **destroys every comment and all
+the hand formatting** — and comments surviving is one of the two reasons this
+project chose TOML over JSON at all, recorded in `vcpkg.json`'s own dependency
+note. A program that silently reformats a file the owner hand-edits is a worse
+bargain than a second small file.
+
+It is also the honest category. The identifier is not a preference anybody
+chooses; it is an **identity the program was assigned and must not lose**. The
+config says what the user wants; the sidecar says what the program is.
+
+**`gatekeeper.toml` still wins when it carries the key.** An explicit setting beats
+a remembered one, which is what keeps it possible to move an identity between
+machines by hand.
+
+**The unwritable case keeps the old paste message**, because that is the case it
+was always right for: on a read-only location a human really is the only way the
+value survives, and the instruction is then correct advice rather than an
+impossible one.
+
+### Rejected: the MAC address
+
+Asked for first, and it is not usable on the target:
+
+| | |
+|---|---|
+| `WifiInfo.getMacAddress()` | returns the constant `02:00:00:00:00:00` since Android 6 |
+| `/sys/class/net/*/address` | closed to ordinary apps from API 24 |
+| `Build.getSerial()` | needs a privileged permission from API 29 |
+
+`adb shell` can read all three and **the app cannot** — a distinction worth
+keeping, because checking from a shell would have said the opposite. Even where a
+MAC is readable it is not stable in the way the question wanted: Ethernet and
+Wi-Fi differ, and Wi-Fi randomises per network.
+
+### Chosen for the Shield's own value: derived from ANDROID_ID, once
+
+On the owner's instruction, and it is a better answer than random because it is
+reproducible:
+
+| | |
+|---|---|
+| `ANDROID_ID` | `25f900934982994` — **15** hex characters; Android drops leading zeros |
+| padded to 64 bits | `025f900934982994` |
+| UUIDv5, RFC 4122 | SHA-1 over the standard DNS namespace plus that string, with the version and variant nibbles stamped |
+| **result** | **`47347feb-bcef-5b22-9f0a-ba9c615c87e4`** |
+
+The padding is recorded because anyone re-deriving it without padding gets a
+different answer.
+
+**The derivation is NOT in the code, and that is the decision rather than an
+omission.** Persistence is what makes the identifier stable — not the source it
+was first drawn from. Putting SHA-1 in the binary to re-derive a value that is
+written down on the first run buys nothing, and it would add a hash
+implementation to a project that has deliberately acquired no crypto dependency.
+
+`ANDROID_ID` has one caveat that persistence neutralises: it is scoped to the
+app's **signing key**, so a debug-signed APK and a release-signed one give
+different values and would quietly create a second device on the account. Derived
+once and then written down, that cannot happen — which is the whole argument for
+the sidecar restated from the other end.
+
+### Verified
+
+Windows, empty directory: run one generated and saved
+`500dde30-cd7f-4e5b-8fd6-0338b293a79b` and said so; run two was silent and the
+file was unchanged. One block printed rather than two.
+
+On the Shield: provisioned with the derived UUID and relaunched, and the "no
+machine identifier yet" line is **absent** — which is the proof, because had the
+file not been read the run would have generated one and said so.
