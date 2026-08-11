@@ -2590,3 +2590,73 @@ read it" were the same return value and completely different facts.
 Three fixes were then **proven to fail** by breaking them on purpose, which is
 how the vault-wipe was measured rather than argued: four crystals to one during a
 blip, and it stays at one.
+
+### Session 13, second block: M8's render work, and issue 199
+
+| | |
+|---|---|
+| **Wall clock** | **~95 min** |
+| **Your time** | **0 min** — no interruptions. |
+| **Background compute** | **none.** |
+| **Output** | 529 → **534 tests** · **`v0.8.2`** tagged and released · PRs #230, #231, #232, #233 · issue #199 closed · **D-051** |
+
+**M8's largest single body of render work is done.** 43 DSA call sites, one
+bind-based path rather than an `#ifdef`. What is left of M8 is the platform
+layer — `render_text` and `WasapiSink`, neither a rendering problem — plus an
+actual Android build.
+
+### Establishing the noise floor was the whole method
+
+No unit test in this project touches GL, so the port was checked by rendering
+three scenes from the pre-port sources and again from the ported ones. The debug
+facet came back **bit-identical**. The two animated scenes differed by max
+channel delta 1.
+
+**That number means nothing on its own**, and the temptation is to wave it away
+as "close enough". So the same binary was run twice: **max delta 1 over 5.758%
+of bytes**, against 5.669% for pre-port versus ported. Identical. The difference
+is the animation clock landing a fraction of a millisecond apart, amplified by
+the grain the final pass dithers with on purpose.
+
+That is the green control line from the stereo probe, applied again: *a
+measurement that cannot distinguish its own noise from its subject is not a
+measurement.* Without the second run there was no honest way to say whether ±1
+was jitter or a real difference.
+
+### A test that failed and was right to
+
+Issue 199's payoff case drove a **square wave**, on the assumption that
+smoothing reduces direction reversals. It does not. A one-pole envelope always
+moves toward its input, so it reverses when the input **crosses** it rather than
+when the input reverses — and against a strict alternation every sample is a
+crossing. Measured: **197 reversals either way.**
+
+Rewritten against jitter on a slow swell, which is the shape real spectral flux
+has and the shape the issue's own measurement was taken on: reversals fall from
+178 to 94 over 400 frames, and the mean step falls by better than **five to
+one**. Both are now asserted, because the reversal count alone understates the
+feature — jitter around a slowly moving level crosses the envelope about half
+the time whatever the constant is. What collapses is the size of each move,
+which is the part an eye sees.
+
+### One process mistake worth recording
+
+A speculative `git rebase --root --onto` to squash two commits left a detached
+HEAD carrying three files instead of ten. Nothing was lost — the branch pointer
+never moved and the reflog had everything — but it cost a rebuild and a careful
+five minutes of reading state. `git reset --soft HEAD~2` was the whole job and
+was what I used the second time.
+
+### Issue 126 was NOT built, deliberately
+
+M7 supplies most of the answer, as the issue predicted, but not all of it.
+**Every errand today is a constant** — `eiscp://host/PWR01` is complete the
+moment it is read — and that is exactly what makes "an errand is a URI" work. A
+volume command carries a number that only exists when the slider moves, so it
+needs either a parameterised template or a typed volume target, and that is a
+change to the shape of a shipped config format.
+
+Verifying it also means moving the volume on a real amplifier in the house,
+which is not an unattended-at-2am activity. The design is written up in a
+comment on the issue, with a recommendation; the code after that decision is
+small.
