@@ -2936,3 +2936,46 @@ written from reasoning; it is now observed.
   with nothing playing. That is either the idle report or the PC input's audio
   being assigned to the analog jack, and the two are not distinguishable without
   putting sound into the theatre.
+
+### D-047 CONFIRMED on the Shield, 2026-08-10, hours after it was written
+
+The prediction above was recorded before the measurement, and both halves held.
+
+Reached over ADB once the owner enabled network debugging. `dumpsys SurfaceFlinger`
+on the device:
+
+```
+EGL implementation : 1.5
+GLES: NVIDIA Corporation, NVIDIA Tegra, OpenGL ES 3.2 NVIDIA 495.00
+```
+
+**OpenGL ES 3.2** — so the core guarantee in the table above applies and needs no
+extension. And the extension is there anyway:
+
+| | |
+|---|---|
+| `GL_EXT_color_buffer_float` | **present** |
+| `GL_EXT_color_buffer_half_float` | **present** |
+| `GL_OES_texture_half_float_linear` | **present** |
+| `GL_EXT_float_blend` | **present** |
+| `GL_KHR_debug` | **present** — the debug callback survives the port |
+| `GL_EXT_disjoint_timer_query` | **present** — GPU timings can be re-measured on the device |
+| `GL_ARB_direct_state_access` | **absent** |
+| `GL_EXT_direct_state_access` | **absent** |
+
+Belt and braces on the float layers: core at 3.2 *and* the extension present, so
+`GL_RGBA16F` layers survive the port with no fallback exercised. **The compositor
+does not need a non-float path.**
+
+**The two absences are the confirmation that matters more.** Direct state access is
+not there under either name, at any version — which is what makes the ~41 DSA call
+sites the actual body of M8's render work rather than a suspicion. Nothing else
+found so far is load-bearing.
+
+Device: `SHIELD Android TV`, product `mdarcy` (Shield TV Pro), Android 11, SDK 30,
+board `tegra`. It is on the receiver's STRM BOX input, at `192.168.68.38`.
+
+`GL_EXT_disjoint_timer_query` is worth noting for a reason beyond completeness: the
+0.06 ms compositor figure and `duel`'s 8.10 ms are RX 6800 numbers that D-047 warns
+not to carry over, and this extension is what will let them be re-measured on the
+device rather than estimated.
