@@ -3347,3 +3347,85 @@ beside it no longer implements.
 The **platform layer** — `render_text` and `WasapiSink` are both behind `_WIN32`,
 and neither is a rendering problem — plus an actual Android build. `KHR_debug` is
 core in ES 3.2, so the debug callback survives.
+
+---
+
+## D-052: a herald errand may be a template, and a volume ceiling is mandatory
+
+**2026-08-11.** Issue 126, raised after the owner reached for the volume on his
+phone during a cast and nothing happened. **The owner chose the template shape**
+when it was put to him; the ceiling below is my recommendation, taken under the
+standing instruction to decide and record the alternative.
+
+### Why the format had to grow at all
+
+Every errand until now is a **constant**. `eiscp://192.0.2.50/PWR01` is a
+complete instruction the moment it is read out of `gatekeeper.toml`, and that is
+exactly what makes M7's third criterion true rather than claimed: replacing eISCP
+with a Home Assistant webhook is an edit to a *value*.
+
+A volume command is not a constant. It carries a number that only exists at the
+moment the slider moves.
+
+**Chosen: a parameterised template.** `on_volume = "eiscp://host/MVL{:02X}"`. It
+keeps one concept, and a webhook still substitutes into a query string.
+
+**Rejected: typed keys** — `volume_host`, `volume_port`, `volume_command`. Easier
+to validate, and it breaks the property the generality was for: a second shape
+means a webhook needs new *code* rather than a new value.
+
+**Three placeholders, not a format language.** `{}` decimal, `{:02X}` and
+`{:02x}` two hex digits. eISCP wants hex and a webhook wants decimal, which is
+the whole of the requirement; implementing printf would be answering a question
+nobody asked, and every extra spelling is one more thing that can be silently
+wrong in a config file. A brace this does not understand is **named** rather than
+passed through — passing it through would send `MVL{:2X}` to an amplifier.
+
+### The ceiling, which is the part that matters
+
+**`volume_max` is required and has no default.** Plex's slider is 0–100 and MVL
+is hex, so a naive pass-through sends `MVL64` at the top — full output on a
+theater amplifier, into a room, possibly at night, from a phone in somebody's
+pocket.
+
+There is no value that is safe on every rack, so the honest options were to
+demand one or to guess one, **and the obvious guess is the amplifier's own
+maximum** — the worst answer available. Demanding it makes the feature not work
+until it is configured, which is annoying exactly once, against a failure that is
+physically unpleasant and instantaneous.
+
+The unit's real ceiling is a property of the **unit**, often of its own setup
+menu, and must be read off it rather than a published table — D-048 again.
+
+### A deadlock caught before it shipped
+
+`controllable` claims `volume` from a **separate** flag from "what was last
+sent". The first version derived the capability from the last value: so no slider
+appeared on the phone, so no command arrived, so no level was ever sent, so the
+capability never appeared. **Capability is known at startup; the last value is
+not.** They looked like one fact and are two.
+
+### Reported as sent, not as applied
+
+The timeline's `volume` was a constant 100, which this issue flagged as a small
+lie once the receiver is driven. It now reports the last **commanded** level. The
+receiver can be turned up by its own remote at any moment and nothing here would
+know, so that is the most it can truthfully claim.
+
+### Verified without touching the amplifier, and the gap that leaves
+
+The end-to-end path was driven against **192.0.2.50 — TEST-NET-1, guaranteed
+unroutable**. That verified the arming line, the coalescing (**five slider values
+produced two connection attempts**, against a measured 44 commands per drag), the
+cooldown, and the refusal when no ceiling is set. The safety refusal was proven
+to fail by removing it: `volume_max` then sits at its −1 default and the clamp
+arithmetic underflows to 18446744073709551615.
+
+**Issue 126 is deliberately left OPEN.** The code is done; the thing the issue is
+about — that the slider changes the volume in the room — needs the unit. Two
+questions remain and both are the kind D-048 says not to take from a table:
+whether `MVL` on the TX-RZ720 is the two-hex-digit master volume this assumes,
+and what its real maximum is.
+
+Sending commands to somebody's amplifier unattended, at night, is not a thing to
+do to prove a feature works.
