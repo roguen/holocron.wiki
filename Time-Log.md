@@ -2406,3 +2406,128 @@ Standby → On*.
 nothing playing. That is either the idle report or the PC input's audio being
 assigned to the analog jack, and the two are not distinguishable without putting
 sound into the theatre at volume 81 unannounced.
+
+---
+
+### Session 12, third block: the projector evening, and three faults that had to be fixed before it could happen
+
+| | |
+|---|---|
+| **Wall clock** | **not measured.** Reported as unknown rather than derived — the two figures below are measured and should not be added to anything. |
+| **Your time** | **~135 min estimated** — nine turns ending with something to react to, at the 15-minute convention. Batched where possible; the receiver authorisation and the input question went in one interruption, and the three `#214` design questions in another. |
+| **Your bench time** | **separately, and it was the larger share of your evening**: the AMD colour-depth and resolution change, the trim calibration sit-down, the projector viewing itself, Network Standby on the receiver, and developer options on the Shield. The convention has no slot for this and it is not the same thing as reacting to a question. |
+| **Background compute** | **96 min across 17 agents, ~2.29M tokens** — two workflows. Measured from the runtime's own totals. |
+| **Output** | **`v0.8.0`** · **M6 DONE** · **M7 DONE** (`v0.7.0`) · 492 → **504 tests** · D-047, D-048, D-049 · 5 issues closed, 6 filed |
+
+### Three silent faults stood between eight releases and a judgement
+
+M6's last criterion was "legible on a projector from a couch". Answering it
+honestly required fixing three things first, none of which was on any list:
+
+**There was no fullscreen mode.** `grep -rn fullscreen` over `tools/`, `src/` and
+`include/` returned nothing. The whole project targets a 4K projector and the
+player could only ever open a 1280×720 window.
+
+**The desktop was 1920×1080 upscaled to a 4K signal.** Three sources disagreed:
+`Win32_VideoController` said 3840×2160, the receiver's `IFV` said a 4K signal, and
+SDL said a 1920×1080 drawable at density 1.00. **The first two describe the output
+signal; only SDL described what Holocron could draw into.** Judging text sharpness
+there would have answered a question about an upscale.
+
+**The link was at 29 Hz for a reason that inverts.** RGB 10-bit does not fit 4K60
+in HDMI 2.0's 18 Gbps. The precision bought nothing — the window is 8-bit and
+`FinalPass`'s grain exists to dither it — so the chain was spending half the frame
+rate on depth the renderer does not produce.
+
+All three present as *"the picture is a bit soft"*, which is the easiest thing in
+the world to blame on the projector. **The lesson is the instrument, not the
+bugs**: the window now prints `window WxH logical, WxH pixels, density D` on open,
+because a judgement instrument that cannot state its own calibration produces
+confident wrong answers. That is the same failure as the trim's first three
+attempts, in a different subsystem.
+
+### The trim's fourth wrong instrument, and it was mine
+
+`--calibrate` was pointed at a music track. The report back was *"less than
+helpful, I need something I can better identify"* — which is very nearly verbatim
+what `docs/calibrating-sync.md` already predicts: dense material fires around four
+onsets a second and no listener can say which one a flash belonged to.
+
+**The synthetic click track existed, was already generated, and the doc explaining
+why it exists was already written.** The instrument was right; the instruction was
+wrong. Re-measured at 4K 60 Hz: bracketed late at 0 and early at −50, **−30** on
+the 5 ms grid, against −90 at 29 Hz.
+
+---
+
+### Session 12, fourth block: projectM from nothing
+
+| | |
+|---|---|
+| **Output** | libprojectM 4.1.7 running · 9,795 presets · the mono question **answered by measurement** · 2 documents corrected |
+
+### The licensing caution was aimed at the wrong person
+
+The owner pushed back: *"I feel we are getting caught up on a non-existent
+licensing issue again. I am not intending to distribute or otherwise make money
+off of this project."* **He was right, and the wiki page was rewritten.**
+
+The rule is one sentence — *a licence matters when a file goes into the
+repository, and presets never do* — and the page had been reading as a warning to
+the user rather than a note about not committing them. Copyright controls copying
+and distributing, not using.
+
+What is worth keeping is the asymmetry the page now leads with: a **crystal** goes
+in the repo and its licence needs real thought (a Shadertoy port is CC BY-NC-SA,
+incompatible with GPL-3); a **preset** never does and needs none. The attention
+belonged on the first row and was on the second.
+
+### The pack's own licence file agrees with the analysis
+
+`presets-cream-of-the-crop/LICENSE.md`, verbatim: *"Milkdrop presets were, in
+almost all cases, not released under any specific license."* It states each author
+retains copyright and treats them as public domain **by practical assumption**,
+with a removal process. That is an admission plus an opt-out, not a grant — a real
+dedication is irrevocable and needs no opt-out. Fine to run. Not something a
+public repo can redistribute, which is what the rule always said.
+
+### The mono-scope question did not need the projector after all
+
+It was on the owner's list as a five-second look. It should not have been.
+
+From libprojectM's own source, `PCM.cpp`: when `channels == 1`,
+`m_inputBufferR[offset] = m_inputBufferL[offset]`. **Right is not silent — it is a
+byte-for-byte clone of left.** What that produces depends on what a preset reads,
+and one of the four classes is **invisible**: a preset reading both channels at
+*offset* indices still draws a complex figure, having silently become an
+autocorrelation figure rather than a stereo one. **Looking at the projector could
+have confirmed a problem but never ruled one out**, so the answer to a contract
+question would have rested on a false negative.
+
+`holocron-instruments/probe/holocron-stereo-probe.milk` settles it in one frame:
+a red trace at `x = 0.5 + (value1 - value2) * 400` and a green control at
+`x = 0.18 + value1 * 0.15`. Measured: **red spans 1 pixel, green spans 37.**
+Mono, with audio confirmed live.
+
+**The control is the whole design.** A straight red line alone means mono *or*
+silence — different bugs, different fixes. That is the same lesson as the density
+line and the click track, applied a third time: an instrument that cannot
+distinguish its own failure from its subject's is not an instrument.
+
+### Two corrections to things this project had already written down
+
+**`THIRD-PARTY-NOTICES.md` was wrong twice about libprojectM.** It said vcpkg's
+metadata was "a downstream packager's summary and is wrong here". Verified by
+installing the port: the `LGPL-2.1-only` **originates upstream** — the 4.1.7
+tarball's own `vcpkg.json` says it — and the other three terms
+(`MIT AND MIT-0 AND Apache-2.0`) are real, because the tree bundles
+`vendor/hlslparser` and `vendor/SOIL2`. **A more complete expression was dismissed
+as wrong in order to reject one term of it.** The conclusion, LGPL-2.1-or-later
+from the headers, was right and stands.
+
+**A short `--shot` run against this pack writes a pure black frame**, and I sent
+one out as evidence before checking it. The facet sorts by full path and starts at
+position 0, which in cream-of-the-crop is inside `! Transition` — a preset whose
+job is to fade to black. Measured: black at 500 frames, a normal picture at 900.
+The habit that catches this is already written down as *render to a file and look
+at it*; I rendered and did not look.
