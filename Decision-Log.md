@@ -2402,7 +2402,7 @@ overlap. Fed once per new analysis frame, detected by `frame_index`.
 It is single-producer, single-consumer and its consumer is already the audio
 callback. And a second tap on the decode side would be **uncorrected**: the decoder
 runs ahead of the speakers (51 ms, measured at issue 53) and the trim pulls the
-picture earlier still (−90 ms on this rack), so projectM would react about **140 ms**
+picture earlier still (−90 ms on this rack when this was written, −30 today, so about **80 ms** now — the conclusion is unchanged and the margin is still enormous), so projectM would react about **140 ms**
 away from every crystal on screen beside it. Taking the waveform off the frame
 `FrameHistory` has already selected by position puts projectM on the same clock as
 everything else for free — the whole apparatus issue 53 built, reused rather than
