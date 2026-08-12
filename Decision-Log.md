@@ -4549,3 +4549,104 @@ D-028 and D-035 above.
   buys the same thing for one line and no build step.
 - **Failing the build when a local `gatekeeper.toml` disagrees.** See above: a
   second rack has a different trim and is not wrong.
+
+
+---
+
+## D-065: a render cost is measured on the machine paying it, or it is not measured
+
+**2026-08-11.** Issues 283 and 288. Asked "what does a crystal cost on the
+Shield" and found there was no way to ask.
+
+### The instrument did not reach the platform it was needed on
+
+Every render figure in this project — the compositor's 0.06 ms, `duel` at 3.72 ms,
+the render-scale table — came from `--frames N` and the slope between two runs.
+That switch is **argv-only**, deliberately and with a written rationale, and an
+Android Activity launch passes no argv. So on the one platform whose performance
+was actually in doubt, the project's own instrument could not be run at all.
+
+The rationale for keeping `--frames` argv-only reads: *"On a device there IS a
+screen, and `adb exec-out screencap -p` is a better instrument than `--shot`."*
+True of `--shot`. **Not true of `--frames`, which was in the same sentence** — a
+screenshot says nothing about how long a frame took. Two switches with different
+purposes were grouped by how they are usually used together, and the grouping
+carried a decision the second one did not deserve.
+
+`[render] frame_report_seconds` is the replacement: mean and worst frame time
+over a window, naming the crystal, the layer size, the window and the scale. Off
+by default.
+
+**The WORST is printed beside the mean and that is not decoration.** The timer
+stops after the buffer swap, so with vsync on a healthy frame reads as the
+refresh interval however little work it did. A mean of 16.7 ms with a worst of
+16.7 ms is a budget being met; the same mean with a worst of 33 ms is not, and
+the mean alone cannot tell them apart.
+
+### What it found
+
+Shield, 1920×1080, `vsync = false`, steady state:
+
+| crystal | mean | worst | fps | of a 16.7 ms budget | rack |
+|---|---|---|---|---|---|
+| `pulse` | 5.56 ms | 13.70 | 180 | 33% | 0.25 ms |
+| `drift` | **14.59 ms** | 28.41 | 69 | **87%** | 0.73 ms |
+| `duel` | **120.97 ms** | 239.74 | **8.3** | 725% | 2.50 ms |
+| `storm` | **135.61 ms** | 135.83 | **7.4** | 812% | — |
+
+And the builds: `duel` **23,859 ms**, `storm` 16,437 ms, against 35 ms and 13 ms
+on the rack. Roughly **600×**, on the render thread.
+
+**The vault ships `storm` and `duel`.** They seed themselves out of the APK on
+first run, and auto-advance walks into them on a track boundary. The default
+vault on the default device contains two entries that cannot be watched.
+
+### The owner's report was right and the first diagnosis of it was wrong
+
+He reported *"switching the crystals has a significant delay, duel is
+particularly slow."* The first answer quoted crossfade timings — 409 to 660 ms
+against a nominal 400 — and called it unmeasured but plausible.
+
+**The crossfade begins after the build.** It was never what he was describing.
+The delay is a 24-second freeze, and the instrument that would have shown it did
+not exist yet. *When a symptom is reported, measure the thing named rather than
+the nearest thing already instrumented.*
+
+### A sampling window shorter than the thing being measured
+
+The first pass switched crystals every 22 seconds. `duel` takes 23.9 seconds to
+build, so the window closed before the build did and the report described the
+compile: mean 136 ms, worst 23,910 ms. Corrected figures held to three digits
+across eight and ten consecutive windows.
+
+Recorded because the wrong numbers looked entirely plausible — 136 ms is a bad
+frame time, not an absurd one, and nothing about the line said it was mostly
+setup.
+
+### Decided: 4K on the Shield is closed on a measurement
+
+`drift` is the cheapest crystal in the vault and is at **87% of a 16.7 ms budget
+at 1080p**, with a worst frame of 28.41 ms — it misses frames now, with nothing
+else on screen. Four times the pixels is not available at any price.
+
+So `ANativeWindow_setBuffersGeometry` via
+`SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER`, which is how games render above the
+launcher's resolution on this hardware and was the obvious next step, is **not
+worth investigating**. Issue 283 closes on a number rather than on a plan.
+
+### Rejected
+
+- **`ANativeWindow_setBuffersGeometry` for a 4K surface.** The route is real and
+  probably works. There is no headroom to use it. Revisit only if a frame at
+  1080p ever comes in far under budget.
+- **Shipping precompiled program binaries in the APK.** A program binary is
+  specific to the driver that produced it, so it would be invalid on any other
+  device or after any driver update. A runtime cache is the only portable form.
+- **Keeping `[render] scale` capped at 1.0.** The cap existed because the resolve
+  is a bilinear filter, which is the wrong one for supersampling — that argument
+  is about picture quality and it still stands, and the key now says so. Above
+  1.0 is documented as an instrument: on a device whose ROM caps the framebuffer
+  it is the only way to shade 8.3M pixels and find out what 4K would cost before
+  doing any work to reach it.
+- **Reporting only the mean.** See above; with vsync on it cannot distinguish a
+  met budget from a missed one.

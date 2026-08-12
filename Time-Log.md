@@ -3421,3 +3421,71 @@ config was edited once, to pin the Companion port to **32550** — below this
 kernel's ephemeral floor of 32768, which is why the previous ports (37489, 38229,
 46169) changed on every launch. The push was verified by reading the file back
 and confirming the herald section was untouched.
+
+### Session 16, continued — the measurement that changed the priorities
+
+Asked to take the resolution and switch-cost questions. Both were answered and
+the second one turned out to be much larger than the first.
+
+**The instrument had to be built before anything could be measured.** Every
+render figure this project has ever quoted came from `--frames N` and the slope
+between two runs, and that switch is argv-only, so it could not be run on
+Android at all. `[render] frame_report_seconds` is the replacement and
+`[render] scale` now reaches 2.0 as a measuring tool. Both are permanent. D-065.
+
+**What they found, on the Shield at 1080p with vsync off:** `pulse` 5.56 ms,
+`drift` 14.59 ms, `duel` **120.97 ms**, `storm` **135.61 ms**. `drift` is the
+cheapest crystal in the vault and is at **87% of a 16.7 ms budget**. `duel` and
+`storm` run at 8.3 and 7.4 fps, and both of them **ship in the APK**.
+
+**And `duel` takes 23,859 ms to compile on Tegra**, against 35 ms on the rack.
+On the render thread.
+
+### The owner's report was right; my first answer to it was not
+
+He said *"switching the crystals has a significant delay, duel is particularly
+slow."* I answered with crossfade timings — 409 to 660 ms — and called them
+numbers without a cause. **The crossfade begins after the build**, so I had
+measured the wrong thing and said so with figures, which is worse than saying
+nothing. Corrected in the same session, with the real number.
+
+The general form is worth keeping: **when a symptom is reported, measure the
+thing named rather than the nearest thing already instrumented.** The crossfade
+was instrumented and the build was not, and that is the only reason the wrong
+number was the one to hand.
+
+### And a second error, inside the measurement itself
+
+The first sweep switched crystals every 22 seconds. `duel` takes 23.9 seconds to
+build, so the sampling window closed before the build did and the report
+described the compile — mean 136 ms, worst 23,910 ms. **A sampling window
+shorter than the thing being measured reports the setup as the result**, and
+136 ms is a bad frame time rather than an absurd one, so nothing about it looked
+wrong. Caught by the worst-frame column, which is the reason that column exists.
+
+### `wm size reset` was a no-op, and the uptime settled the rest
+
+Asked to reset the display to 4K. The command did nothing, because it restores
+`ro.config.size_override` and on this ROM that value **is** `1920,1080`, set at
+boot from NVIDIA's `persist.vendor.sys.NV_DISPYRES=1080`.
+
+**The device has been up 18 days.** A read-only property set at boot therefore
+held that value through every screenshot and every cast anyone has taken on this
+Shield, including the one whose write-up said `drift` was "drawing at
+3840x2160". Three documents said 4K; all three were quoting the display mode.
+D-049 repeated on a second box, corrected in `v0.9.1`.
+
+**A claim about the past can sometimes be settled without any record of the
+past**, if something in the present could not have changed. That check cost one
+command.
+
+### Device handling
+
+The Shield's config was edited three times and restored to a verified backup:
+the Companion port pinned to **32550** — below this kernel's ephemeral floor of
+32768, which is why the previous ports changed every launch — then a probe
+config with `vsync = false` and a frame report, then back. Restoration was
+confirmed by reading the file off the device and checking the herald section and
+the pin were both intact.
+
+The herald was left **armed** throughout, on the owner's explicit instruction.
