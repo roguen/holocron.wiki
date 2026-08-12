@@ -3651,3 +3651,90 @@ caught the person who was writing about it at the time.
 - **The Shield has not been reinstalled** with the new name. The APK exists and
   is attached to the release; putting it on the device is the manual half that
   293 does not remove.
+
+### Session 16, part three — M8 closes, and 1.0.0
+
+**`v1.0.0`.** All eight milestones finished. The day started with seven done and
+M8 waiting on one measurement nobody could make on the device it was about.
+
+### The measurement, and the two bugs standing in front of it
+
+`trim_ms` on the Shield is **+260 ms** — clearly early at +220, clearly late at
++295, midpoint +257.5, taken as +260 on the 5 ms grid, resolution ±37.5 ms.
+
+**It does not port and it changes sign.** 290 ms from the rack's −30.
+`docs/shield.md` had predicted *"mostly DOES port, and is the exception"*,
+reasoning that a trim is a difference between the audio and display paths and
+both boxes reach the same projector through the same receiver. **The display
+half of that was right and the audio half was wrong**: `played_us` comes from
+SDL's frame counter, which sits above AudioFlinger's own buffering, so there is
+output latency the player cannot see and the picture reads as early.
+
+Two things had to be fixed before the owner could take it at all, and both were
+found by him trying:
+
+- **The beat instrument did not exist on the Shield.** `instruments/` was never
+  packaged into the APK, and the stem resolved against a working directory that
+  is `/` on Android. Two bugs stacked, either alone sufficient (294).
+- **The tuning page threw away the measurement it exists to produce.** He swept
+  five values and every one was discarded at the next restart; the Shield's
+  config had no `[audio]` table at all (295). Save, then Reset beside it (302).
+
+### The false start that produced the best correction of the day
+
+His first attempt swept −60 to +80 in 25 ms steps and he reported the trim as
+having no effect.
+
+**Measured afterwards, the trim was correct to the millisecond.** A diagnostic
+was added — the trim line now reports WHICH ANALYSIS FRAME it selected, not
+merely the value it was set to — and `target = played − trim` held exactly, with
+`target ÷ frame_index = 10.67 ms` at every sample, which is the analysis hop.
+
+What was wrong is that 140 ms of sweep is nowhere near far enough on that
+device, and 25 ms a press makes the distance unreachable by hand. The tool
+gained ±100 steps.
+
+**"The trim has no effect" and "the trim moved the selection and the eye could
+not see it" are different faults with identical symptoms**, and nothing printed
+could tell them apart — the old line reported the value it had been SET to,
+which was never in doubt.
+
+One real bug did fall out of it: the floor warning carried `headroom_ms > 0.0`,
+so a headroom of **exactly zero** — a completely clamped trim — printed as
+`(lead available: 0 ms)` as though nothing were wrong. That is in his log at
+−85, while he was trying to work out why the picture would not move.
+
+### 1.0.0, and why the count lost to the criterion
+
+Rule 4 counts milestones: M8 was the eighth, so `v0.10.0` was due, and that is
+what was cut first. The owner then asked the better question — *"it seems to me
+that we're running on both devices now. Haven't we reached v1.0?"*
+
+`1.0.0` had been reserved from the beginning for **"the first build that plays
+music and renders end to end, not for finishing any particular milestone"**. The
+same build now does that on both destinations, each cast to from Plexamp on the
+phone. The condition was not merely met, it had been met twice — and holding at
+`0.10.0` would have applied a rule the project wrote an explicit exception for.
+
+**A number that had been sitting there since before there was a player got
+claimed by the thing it was written for.**
+
+### What it ships with, named rather than hidden
+
+`duel` and `storm` are **mitigated, not fixed** — a per-crystal render scale of
+0.35 buys the frame budget and costs sharpness (288). The player can still
+invent an identity if launched from a directory with no config, and then never
+appear in Plexamp (308) — which is what happened to the PC entry today. Issue
+281 is still intermittent and undiagnosed. And **the phone's volume slider has
+still never reached the amplifier** (126): of the three things nobody had
+confirmed at the start of the day, the herald and the Plexamp cast are now both
+confirmed, and that one is not.
+
+### Device handling
+
+The rack player was stopped twice — once because it was running from the wrong
+directory with an invented identity, and once because a running `holocron.exe`
+holds the link target and the build fails with error 1168. The Shield was
+force-stopped and relaunched perhaps a dozen times. **The rack's herald fired
+once**, sending `PWR01`, `SLI05` and `LMD01`, which will have moved the receiver
+off STRM BOX and onto the PC input.
