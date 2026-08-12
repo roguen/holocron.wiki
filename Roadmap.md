@@ -8,7 +8,7 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.9.1`. **SEVEN milestones are finished — M1, M2, M3, M4, M5, M6 and M7.** Only
+`v0.9.2`. **SEVEN milestones are finished — M1, M2, M3, M4, M5, M6 and M7.** Only
 **M8** remains. M1 and M2 both closed 2026-08-10 — M1 after ten sessions of its
 last two criteria sitting untouched, M2 by the owner authorising it once the code
 was done. M7 closed the same day when the receiver went on the network for the
@@ -22,8 +22,23 @@ provisioning work (issue 242, **D-062**): it keeps playing and stays controllabl
 while backgrounded, GDM holds a `MulticastLock`, the vault ships inside the APK,
 and the argv-only switches that mattered got config keys.
 
+**M8 is no longer a milestone that ends with the Shield replacing the rack**
+(**D-066**, 2026-08-12). The owner asked whether the Shield will ever match the PC
+on visuals and on sound; it will not, and the three walls are measured — 20× on
+memory bandwidth, a ROM that caps the framebuffer at 1080p with no headroom to use
+more, and an audio policy putting every mixer output at 48 kHz 16-bit. **The two
+are two tiers**: the PC is the reference, the Shield is the convenience tier at
+about 10 W with the desktop off. That does not change any exit criterion below —
+it changes what finishing them means, and it is why **standing rule 5** now
+requires both destinations to be built for and deployed to on every release.
+`v0.9.2` is the first release to carry an artifact for either (issue 293 is the
+rest of it: CI does not package the APK).
+
 **What is left on M8 is the audio criterion below** — specifically, `trim_ms`
-measured on the Shield's own chain (issue 278). The criterion's wording was
+measured on the Shield's own chain (issue 278). `v0.9.2` unblocked that
+measurement: the beat instrument was not in the APK at all and the tuning page
+discarded every value swept on it (issues 294 and 295), so the calibration could
+not be performed on the device it is about, let alone kept. The criterion's wording was
 rewritten 2026-08-11 on the owner's instruction, because the original ("audio out
 at native rate without resampling by the OS") is not achievable on this hardware
 by writing code — see the M8 section for why.

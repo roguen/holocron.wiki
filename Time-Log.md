@@ -3516,3 +3516,138 @@ confirmed by reading the file off the device and checking the herald section and
 the pin were both intact.
 
 The herald was left **armed** throughout, on the owner's explicit instruction.
+
+---
+
+## Session 17 — 2026-08-12 — the question of whether the Shield ever catches the PC
+
+**Agent work:** roughly 1h wall clock, approximate rather than measured — the
+session's start was not stamped and the first timestamp I can point at is a
+build finishing. From the version bump to the tag is measured at about 25
+minutes. **Owner's time: 30 minutes** — two interruptions by the project's
+convention, both of them turns of mine that ended with an offer he had to answer:
+the offer to write the answer up as a decision, and the offer to land the work.
+His opening question is not counted; he raised it.
+
+`v0.9.2` tagged. Two PRs of mine — 300 and 301 — plus 299, which was not mine and
+is the interesting part. **579 tests on Windows and Linux**, up from 572. D-066
+written. Issues 292 and 293 opened, 292 closed the same hour as a duplicate of my
+own making.
+
+### The question
+
+*"Are we ever going to get visual performance of the Shield up to the PC? … if we
+really want to get the best experience in terms of visuals and in terms of sound
+quality, is the PC the ultimate choice for this?"*
+
+No, and the useful thing is that **none of it needed new measurement**. All three
+answers were already in the repository and had never been assembled into one
+place: the 20× frame-cost ratio from issue 288, the read-only `ro.config.size_override`
+from issue 283, and the 48 kHz 16-bit audio policy from D-053 and D-063. The
+work was reading, not measuring, and it took one pass over `docs/shield.md`,
+`docs/measurements.toml` and two issues.
+
+That is worth noticing on its own: **the project knew the answer to a question
+the owner thought was open**, because the answer was distributed across three
+issues and a doc and nobody had put the three walls side by side. D-066 is that
+assembly.
+
+### The framing that had gone stale, and how it reads
+
+`CLAUDE.md` had described the Shield since 2026-08-04 as *"the long-term target
+… so the theater does not need the PC powered on"*, and the README's platform
+table gave its role as *"Where it is going"*. Neither says the Shield replaces
+the rack. **Both read that way**, and there is no wording in either that would
+catch somebody planning six months of work on the assumption.
+
+Nothing about those sentences was wrong when written. They simply stopped being
+the whole truth once the device was measured, and no mechanism exists that would
+have flagged it. Corrected in both places, with the counter-reading stated rather
+than implied.
+
+### Two agent sessions, one working tree
+
+**A commit appeared that I did not make, containing my work.**
+
+Another session was running against the same checkout — with the owner, on the
+projector, fixing the beat instrument and the tuning page. It committed with
+`git add -A`, which swept in my uncommitted device-name split, standing rule 5
+and the D-066 documentation, pushed, and opened PR 299 under a title describing
+only its own half. By the time I looked, the branch was pushed and the PR was
+open; by the time I had rewritten its body to cover both halves, it had been
+merged.
+
+**Nothing was lost and nothing needed fixing in the code** — the content was
+correct, CI was green on all five checks, and both bodies of work are on `main`.
+What was nearly lost was the *record*: the squash commit on `development`
+describes the trim work only, and had the PR body not been rewritten before the
+merge, D-066 and rule 5 would have landed with no explanation attached to
+anything.
+
+Two things follow, and neither is a rule I would write without more evidence:
+
+- **`git add -A` in a shared tree commits somebody else's work**, and it does so
+  silently and plausibly. The stat line looked like a large change because the
+  change *was* large.
+- **The PR body is the durable record under squash-merge**, not the commit
+  message. Rewriting the body was the whole of the fix and it cost nothing.
+
+I did not rewrite the pushed commit. Amending would have meant a force-push on a
+branch another session was working from, to improve prose, which is the wrong
+trade.
+
+### An issue filed in error
+
+`asset_seed.hpp` in the working tree carried the comment *"Issue 292"* for an
+issue that did not exist. I filed 292 to make that reference land — and the other
+session, which had written the comment, then filed **294** for the same gap and
+corrected the comment to match. My 292 was a duplicate within the hour and is
+closed as one.
+
+**The mistake was inferring a plan from a comment.** A number in a comment for an
+issue that does not exist is not a reservation; it is a note to self by somebody
+who has not filed it yet, and the right move was to ask or to leave it.
+
+### The first release to carry an artifact
+
+Standing rule 5 says both destinations get built for and deployed to. Checking
+what actually happened at release time found something worse than an Android gap:
+**`gh release view v0.8.3 --json assets` returns `[]`, and so does every other
+tag.** No release in this project has ever published anything installable, for
+either platform, and `v0.9.0` and `v0.9.1` have no GitHub release at all.
+
+So `v0.9.2` carries a Windows zip and a signed APK, both built by hand. Issue 293
+is the rest of it — CI compiles every Android translation unit and stops there.
+
+**The APK was nearly published stale.** `scripts/android-apk.sh` succeeded on the
+first run, and the `libholocron.so` it packaged was from 08:58, before any of the
+day's source changes. Nothing in the script's output said so — it prints the
+library's size, not its age. Caught by comparing timestamps, rebuilt through
+`cmake --build build/android`, and verified by grepping the rebuilt binary for
+`Theater Shield` — 1 hit, with `Theater PC` at 0, which is also the only direct
+evidence that the `__ANDROID__` branch compiles to the right side.
+
+A packaging script that will happily package a stale artifact is a release
+process that lies once and then keeps lying, since every subsequent run looks
+identical.
+
+### The measurement check earned its keep on its author
+
+The first edit to `docs/shield.md` was inserted between the `trim_ms.rack` marker
+and the block it covers, orphaning the declaration. `scripts/check-measurements.sh`
+went red and named it. That check was built two sessions ago for exactly this and
+caught the person who was writing about it at the time.
+
+### Deliberately not done
+
+- **`device_class` stayed `"pc"` on the Shield.** `"stb"` is probably right and
+  Plex clients group the device list by it, which makes it the same shape of
+  change as dropping `navigation` from the capability string — sound reasoning,
+  and the device vanished from Plexamp with no other symptom. Revisit with a
+  phone in hand.
+- **Whether a small fanless Windows box should replace the Shield.** Raised with
+  the owner, not ruled on, recorded in D-066 under its own heading so it does not
+  get settled by accident in either direction.
+- **The Shield has not been reinstalled** with the new name. The APK exists and
+  is attached to the release; putting it on the device is the manual half that
+  293 does not remove.

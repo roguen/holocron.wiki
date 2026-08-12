@@ -6,10 +6,20 @@
 
 ## Current status
 
-**`v0.9.1`. It plays, it draws, and you cast to it from the phone — including from
+**`v0.9.2`. It plays, it draws, and you cast to it from the phone — including from
 the Shield.** **Seven** milestones are finished — M1, M2, M3, M4, M5, M6 and M7.
 Only **M8** remains, and its rendering, platform layer, packaging and provisioning
-are all done; what is left is one audio criterion. This line read "Pre-M1. Nothing
+are all done; what is left is one audio criterion.
+
+**There are two destinations now, and they are two tiers rather than one target
+converging** (**D-066**, 2026-08-12). The PC is the reference — 4K, every crystal,
+bit-perfect. The Shield is the convenience tier — 1080p, the cheaper crystals,
+48 kHz 16-bit — at about 10 W with the desktop off. The gap is measured and does
+not close: 20× on memory bandwidth, a ROM that caps the framebuffer, and an audio
+policy with no bit-perfect path. The two therefore announce **`Theater PC`** and
+**`Theater Shield`** while both keep the `Holocron` product identity, and
+**standing rule 5** now requires every release to be published for and deployed to
+both. This line read "Pre-M1. Nothing
 runs." until 2026-08-09, which had been wrong for months — check this line against
 [[Roadmap]] before trusting it again.
 
@@ -58,7 +68,7 @@ completed milestone, in the order they finish, not the milestone's own number.
 | **Crystals** | **M2 is DONE.** A crystal is `<stem>.frag` + `<stem>.toml`; the manifest binds uniforms to `AudioFrame` fields **by name**, validated at load. **Hot reload** — saving either file rebuilds it in place, a failed compile leaves the running crystal on screen, and `u_time` carries across. **The vault** — `--vault DIR` loads a directory and the arrow keys move through it, ordered by manifest name because `directory_iterator` order differs between platforms. **Per-uniform envelope overrides**: a binding may be a table, `{ bind = "spectral_centroid", attack = 0.05, decay = 0.25 }`, stepped on analysis hops rather than drawn frames so it means the same on any display. The last open question, the **visual language**, was the owner's judgement — he closed the milestone once he'd seen it. |
 | **Config** | `gatekeeper.toml` is read for the keys the player acts on — backend, `trim_ms`, window size, vsync, GL debug, vault path. Flags beat the file, the file beats the defaults. An unrecognised key is ignored in silence; a **live** key holding a bad value is fatal, because silently falling back would discard a measured trim with no diagnostic. |
 | **Performance** | **The Shield does not hold its 16.7 ms frame budget**, measured 2026-08-11 at 1920×1080 with vsync off: `pulse` 5.56 ms, `drift` 14.59 ms (87% of budget, worst frame 28.41 — it misses frames), `duel` 120.97 ms (8.3 fps), `storm` 135.61 ms (7.4 fps). `duel` also takes ~23.9 s to compile there (35 ms on the rack) on the render thread, which is what read as sluggish crystal switching. **4K is closed on this measurement** — no headroom for four times the pixels. See D-065, issue 288. |
-| **Version** | **`v0.9.1`**, tagged 2026-08-11. `main` is **protected**; work flows through `development`. Every measured value quoted in a document now has one committed record and a CI check that catches drift (issue 265, D-064). Full release history — including the Shield packaging, provisioning and first-Plexamp-cast work that got Holocron here — is in [[Roadmap]]'s M8 section and [[Decision-Log]] (D-053 through D-065); not repeated here. |
+| **Version** | **`v0.9.2`**, tagged 2026-08-12 — and the **first release to carry artifacts**: a Windows zip and a signed APK, one per destination, as standing rule 5 requires. They are attached by hand; CI does not build the APK yet, which is issue 293. `main` is **protected**; work flows through `development`. Every measured value quoted in a document now has one committed record and a CI check that catches drift (issue 265, D-064). Full release history — including the Shield packaging, provisioning and first-Plexamp-cast work that got Holocron here — is in [[Roadmap]]'s M8 section and [[Decision-Log]] (D-053 through D-066); not repeated here. |
 | **projectM** | **M4 IS DONE (`v0.4.0`).** MilkDrop presets through libprojectM 4.1.7, which is **neither linked nor shipped** — opened at runtime through its C API, 39 entry points resolved by name, no header in the tree and no vcpkg dependency (D-039). A machine without it runs one vault entry short, and that path is exercised on every CI run. projectM is a vault entry the arrow keys reach and a layer source an archive can name beside a crystal. It renders into the back buffer and is blitted into its layer, because `projectm_opengl_render_frame` binds framebuffer 0 itself (D-040) — **0.19 ms at 4K**. Audio comes from `AudioFrame::waveform` rather than a second PCM tap, so it shares the clock with every crystal (D-041). |
 | **Compositor** | **M3 IS DONE (`v0.3.0`).** All seven exit criteria, every figure measured on the rack. `GL_RGBA16F` layers owned by the `Compositor` rather than the facets (D-036), **0.06 ms per frame at 4K**. Seven blend modes. **Archives** — a saved facet stack with opacity bindable to an `AudioFrame` field. Crossfade on switch and auto-advance on the track. `[render] scale` decouples internal resolution (`duel` at 4K: 3.72 → 1.89 → 1.08 ms). A final pass with grain, vignette, safe-area mask and **bloom**, which is what the float layers were chosen for and costs 70 µs. |
 | **Plex** | **Casting works end to end.** Pick an album in Plexamp, cast it, and it plays — bit-perfect, auto-advancing through the queue, with pause, skip both ways, `skipTo`, seeking, a live progress bar, and the visuals coloured from the album art. Four things are needed to appear in a cast list and GDM is only the first (D-031). |
