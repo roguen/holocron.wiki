@@ -105,9 +105,10 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-064](#d-064-measured-values-get-a-committed-record-and-a-check-not-a-single-home) | measured values get a committed record and a check, not a single home | Accepted |
 | [D-065](#d-065-a-render-cost-is-measured-on-the-machine-paying-it-or-it-is-not-measured) | a render cost is measured on the machine paying it, or it is not measured | Accepted |
 | [D-066](#d-066-the-shield-and-the-pc-are-two-tiers-not-one-target-converging) | the Shield and the PC are two tiers, not one target converging | Accepted |
+| [D-067](#d-067-a-volume-ceiling-is-chosen-against-the-worst-reading-of-the-evidence-not-the-best) | a volume ceiling is chosen against the worst reading of the evidence, not the best | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
-| [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** — premise void, scope narrowed |
-| [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** — now live, has measurements |
+| [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Accepted** — the harness was built and is permanent |
+| [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Accepted** — it survives, and refusal is reported rather than hidden |
 | [O-004](#o-004-whether-a-band-index-has-a-fixed-meaning) | Whether a band index has a fixed meaning | **Accepted** — edges fixed as `constexpr` |
 | [O-005](#o-005-who-owns-time_seconds) | Who owns `time_seconds` | **Accepted** — render stamps a private copy |
 | [O-006](#o-006-which-opengl-version-holocron-targets) | Which OpenGL version Holocron targets | **Accepted** — 4.5 core |
@@ -1000,8 +1001,8 @@ negotiation in the same `open()` path.
 
 ## O-002: How M1 gets verified on a host with no audio path
 
-**Status:** **Open** — premise void, scope narrowed; **does not block M1** (see the session-2 update below)
-**Date:** 2026-08-01 · **Reframed:** 2026-08-01 (session 2)
+**Status:** **Accepted** — option 1 was built, and it outlived the problem it was proposed for
+**Date:** 2026-08-01 · **Reframed:** 2026-08-01 (session 2) · **Closed:** 2026-08-12
 
 **Context.** M1's debug facet exists to draw every field of `AudioFrame` so the numbers
 can be trusted before anything is built on them. But the only development machine today is
@@ -1047,12 +1048,37 @@ every dumped frame is deterministic.
 **The issue title is now misleading** and should be re-worded away from "a host with no
 audio path" toward what it is actually for: an offline, deterministic analysis harness.
 
+### Closed, 2026-08-12 — option 1, and it was never scaffolding
+
+`holocron-analyze` is that harness and it is permanent rather than temporary. The
+re-justification the update above asked for is what actually happened, and the
+evidence is stronger than the argument was:
+
+- **It found two bugs within minutes of existing**, both at the *start* of a
+  track, and both invisible to a unit-test suite that had only ever asserted on
+  steady state (#44).
+- **The golden file exists** — `tests/fixtures/analysis-golden.csv`, 750 frames of
+  a generated fixture, compared field by field against the harness's own CSV
+  writer so the golden guards real output rather than a second copy of it. That
+  was one of M1's last two exit criteria, closed 2026-08-10.
+- **It ran on the Shield**, which is the use nobody predicted. Against the same
+  tone through Windows/MSVC and Tegra/clang: 21,802 of 21,996 cells bit-identical,
+  182 inside the golden's own tolerance, and all 12 exceedances differing by
+  exactly one printed ULP. M1's whole spine confirmed on a second architecture,
+  with no window, no GL context and no audio device involved.
+
+**The argument generalised beyond audio**, which is the part worth carrying
+forward. `holocron --frames N --shot out.bmp` is the same escape hatch for the
+renderer, and it found two layout defects that no exit code could have shown: a
+facet that draws the wrong thing and one that draws the right thing are
+indistinguishable to a test that only checks whether the process exited cleanly.
+
 ---
 
 ## O-003: Whether bit-perfect at native rate survives Windows
 
-**Status:** **Open** — **live and blocking** since D-022; see the session-2 update below
-**Date:** 2026-08-01 · **Reframed:** 2026-08-01 (session 2)
+**Status:** **Accepted** — bit-perfect survives Windows, and a refusal is reported rather than hidden
+**Date:** 2026-08-01 · **Reframed:** 2026-08-01 (session 2) · **Closed:** 2026-08-12
 
 **Context.** `docs/audio-frame.md` §2 states unconditionally that the output path opens at
 the file's native rate and stays bit-perfect. On Linux and HDMI to the Onkyo, that holds.
@@ -1114,6 +1140,42 @@ the rate matrix re-run against the receiver, and only then a choice between shar
 fallback and in-process resampling. Note that the receiver must be powered on and on the
 correct input for its EDID — and therefore its advertised formats — to be the ones
 Windows sees, exactly as [[Theater-and-Signal-Chain]] warns.
+
+### Closed, 2026-08-12 — it survives, and the third option was the right one
+
+**The answer is yes, on this rack.** `WasapiSink` opens the theater HDMI endpoint
+in exclusive mode at **44.1 kHz**, bit-perfect, at a 160-frame period with no
+dropouts across a full track. Most of the library is 44.1 kHz rips, which is the
+case the entry was worried about, and it is the case that works.
+
+**Neither option on the table was taken.** The entry offered a choice between
+shared-mode fallback and in-process resampling — both of which silently change
+the samples — and #32 chose a third: **the sink reports `kRateUnavailable` and
+never resamples without saying so.** A sink that quietly resamples has broken §2's
+promise with no way for anyone to detect it, and the caller is the right place to
+decide what to do instead. `is_bit_perfect()` is a question that can be *asked*,
+computed from what was actually negotiated, and the player prints the answer every
+run.
+
+**§2 did get its platform qualifier**, which is the thing the entry said was
+needed most urgently — and it is now carried by the program rather than only by
+the prose. On the Shield the same mechanism reports `false` with a reason, which
+is D-063.
+
+**The exclusive-mode policy turned out to need two checkboxes, not one.** "Allow
+applications to take exclusive control" permits exclusive mode at all; "Give
+exclusive mode applications priority" lets it preempt a stream already running.
+With only the first ticked, `open()` returns `kDeviceBusy` whenever anything else
+is playing — which on a desktop is most of the time. That is why `open()` returns
+an error enum rather than a bool: "not permitted by policy" and "device busy" are
+different problems with different fixes, and **both were hit on this hardware, in
+that order**.
+
+**What is left is a footnote rather than a decision.** The rates *above* 44.1 on
+the theater HDMI endpoint remain unprobed. The one endpoint ever measured that way
+was S/PDIF and is not in the signal chain: it accepted 44.1, 48, 96 and 192 and
+refused 88.2 and 176.4. Nothing about the Onkyo should be inferred from it, and
+nothing depends on the answer today.
 
 ---
 

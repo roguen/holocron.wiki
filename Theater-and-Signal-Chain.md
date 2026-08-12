@@ -1,9 +1,11 @@
 > **Scope.** This page describes the physical system Holocron plays into: the rack,
 > the Onkyo receiver, the projector and speakers, the NAS, and — since M8 — an NVIDIA
-> Shield sharing the same receiver on a second input. Seven of eight milestones are
-> done and the setup below is confirmed against the real hardware rather than
-> designed on paper; see [Current status](https://github.com/roguen/holocron#current-status)
-> for what remains (M8's own audio trim, the one open item). It is written down
+> Shield sharing the same receiver on a second input. **All eight milestones are
+> done**, and everything below is confirmed against the real hardware rather than
+> designed on paper — including the two figures that are easiest to assume and were
+> wrong when assumed: the trim on each box, and the Shield's real framebuffer
+> resolution. See [Current status](https://github.com/roguen/holocron#current-status).
+> It is written down
 > because it is the kind of context that is obvious to the person standing in the
 > room and completely invisible six months later, and because several decisions in
 > the code only make sense once you know what is on the other end of the cable.
@@ -149,25 +151,44 @@ until the projector evening changed the link from 4K 29 Hz RGB 10-bit, and that
 60 ms move is the whole reason the format caveat below is load-bearing rather
 than a footnote. Both numbers were right for the link they were measured on.
 
-**As of 2026-08-12, this measurement is the only piece of M8 left open** (D-063).
-Rendering, the platform layer, packaging and provisioning are all done and the
-Shield has been cast to; what has not happened yet is running `--calibrate` on
-the Shield's own chain and reading a number back.
+**The Shield reads +260, measured 2026-08-12 on the projector.** Clearly early at
++220, clearly late at +295, midpoint +257.5, taken as +260 on the 5 ms grid, so
+about ±37.5 ms. Issue 278. That closed M8.
 
-So at M8:
+### What this section predicted, and how the measurement came out
 
-- **Do not throw the trim away and start from nothing.** −30 ms is the right
-  starting point, not a PC-specific number — provided the Shield negotiates the
-  same 4K 60 Hz 8-bit link. If it does not, the display half is not shared and
-  none of this argument applies.
-- **Re-measure because the audio half changed** — WASAPI exclusive mode at a
-  160-frame period becomes whatever Android's audio path does, and that is the
-  only term in the subtraction that should have moved.
-- **Treat a large departure from −30 as evidence about the Shield's audio
-  latency** rather than as a fresh calibration. If it comes back at, say, −80,
-  that is a claim that the Shield's output path sits ~50 ms further behind its
-  own clock than WASAPI does — a specific, checkable statement rather than a
-  mystery.
+The three bullets that used to sit here are kept below, because two of them were
+right and the one that was wrong was wrong by 290 milliseconds — which is a better
+lesson than either.
+
+- **"Do not throw the trim away and start from nothing; −30 is the right starting
+  point."** ✗ **Wrong.** The two numbers are not near each other and are not even
+  on the same side of zero. Starting from −30 and sweeping ±70, which is what was
+  actually tried first, covers none of the answer — see the false start below.
+- **"Re-measure because the audio half changed, and that is the only term that
+  should have moved."** ✓ **Right, and it is the whole story.** Same room, same
+  receiver, same projector: the display half of the subtraction really is shared.
+- **"Treat a large departure as evidence about the Shield's audio latency rather
+  than as a fresh calibration."** ✓ **Right, and this is what made the number
+  explainable instead of mysterious.** +260 against −30 says the Shield's output
+  path sits far further behind its own clock than WASAPI does, and there is a
+  mechanism for it: `played_us` comes from **SDL's frame counter**, which sits
+  *above* AudioFlinger's own buffering. There is output latency below it that the
+  player cannot see, so the sound arrives later than the clock claims and the
+  picture reads as early.
+
+The prediction that failed was the *magnitude*, not the method. `docs/shield.md`
+had written that the trim "mostly DOES port, and is the exception" precisely
+because both boxes reach the same projector through the same receiver. **The
+display half of that argument was right and the audio half was wrong.**
+
+**It cost a false start worth keeping.** The first attempt swept −60 to +80 in
+25 ms steps, saw nothing move, and was reported as the trim having no effect on
+the Shield. Measured afterwards, the trim was correct to the millisecond — the
+selected analysis frame tracked `target = played − trim` exactly — and 140 ms of
+sweep was simply nowhere near far enough. **A sweep shorter than the quantity
+being measured reports "no effect" and looks like a broken feature.** The tool
+gained ±100 ms steps as a result (issue 304).
 
 The 4K 29 Hz breakdown that used to sit here — roughly −88 ms of the −90 being
 display — was derived from the rated-lag arithmetic at that link and is not
@@ -455,10 +476,23 @@ now enabled and in daily use.
 - **The Shield is on the network, on the right input, and has been cast to.** GL ES 3.2,
   `192.168.68.38`, STRM BOX (input 11) — see [confirmed input and mode codes](#confirmed-input-and-mode-codes).
 
+- **The Shield's own round trip.** `trim_ms = +260` at 1920×1080 upscaled to a
+  4K 59.94 signal, measured 2026-08-12 — see
+  [the trim's two halves](#the-trim-has-two-halves-and-the-shield-changes-only-one-of-them).
+  This was M8's last open item and closing it closed the milestone.
+- **The volume slider reaches the amplifier.** Measured 2026-08-12 with nothing
+  playing, which is the safe way to test it: the unit went from **MVL 91 to 20 on
+  a single command** and tracked the slider exactly across four positions, each
+  read back with `MVLQSTN`. A deliberately fast burst of six concurrent values
+  also landed on the last one, so the coalescing keeps the newest.
+
 **Still open:**
 
-- **The Shield's own round trip.** M8's one remaining item (D-063): run `--calibrate`
-  on the Shield's chain and read a trim back, the same way the PC's `−30` was reached.
+- **What Plexamp actually sends at the top of its volume slider.** The owner
+  reports the slider topping out at half its travel; the player's arithmetic and
+  its coalescing are both measured correct, so the value arriving is the suspect
+  and nobody has captured one yet (issue 312). The Companion log now reports a
+  drag's highest value, which is the whole experiment.
 - **Whether the receiver applies the same processing to both inputs.** Lip-sync offsets
   and 4K/HDR handling are commonly per-input on Onkyo; Direct on both is assumed, not
   verified — see the two caveats under [the trim's two halves](#the-trim-has-two-halves-and-the-shield-changes-only-one-of-them).

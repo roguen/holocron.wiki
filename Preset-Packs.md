@@ -22,6 +22,13 @@
 > **Scope.** MilkDrop preset rendering **landed at M4**, via libprojectM 4.1.7. The same
 > reasoning runs in the *opposite* direction for first-party crystals, which is the part
 > that actually needs care — see the table below.
+>
+> **On the second destination, projectM is simply absent.** The runtime-loading
+> design (D-039) means that is not a failure mode: no libprojectM on the box, one
+> fewer entry in the vault, everything else unchanged. Nothing has been built or
+> tested to bring MilkDrop presets to the Shield, and given D-066's measured frame
+> budget there — where two of the four shipped crystals already miss it — that is
+> not an obvious thing to want.
 
 ---
 

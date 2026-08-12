@@ -46,7 +46,10 @@ are not issues — those are just work.
 `blocker` · `contract` (touches the frozen `AudioFrame` contract) · `legal` ·
 `chore` · `portability` · `documentation`
 
-**Milestones:** M1 through M7, matching the roadmap.
+**Milestones:** M1 through M8, matching the roadmap. All eight are closed, so a
+new issue normally carries none — the project is past construction and into
+refinement, and hanging fresh work on a finished milestone would make the
+milestone's own record untrue.
 
 ---
 
@@ -64,10 +67,16 @@ development (integration)
 feature branch  →  iterate until stable  →  PR
 ```
 
-**What is enforced:** pull request required, both CI checks required and strict,
-linear history, no force-push, no branch deletion, and `enforce_admins: true` —
-so it binds the owner as well. That last setting is the point. Protection that
+**What is enforced:** pull request required, the required checks green and up to
+date, linear history, no force-push, no branch deletion, and `enforce_admins: true`
+— so it binds the owner as well. That last setting is the point. Protection that
 an admin can walk around is documentation, not protection.
+
+The required set is four: **Contract headers compile**, **Repo hygiene (case +
+line endings)**, **Build and test (Windows)** and **Build and test (Linux)**. A
+fifth job, the Android cross-compile, runs on every PR and is deliberately not
+required — it proves every translation unit still builds for `aarch64`, which is
+worth knowing and is not worth blocking a documentation change on.
 
 **The bar for `main` is a full green test run on both platforms**, not merely a
 successful compile. `ctest` passes on Windows and on Linux, or it does not go in.
@@ -98,7 +107,18 @@ Merging straight to `main` would skip the only check that can see them.
 |---|---|
 | **patch** — `0.2.1` | Fixes within a milestone. |
 | **minor** — `0.3.0` | One per completed milestone. **The number counts milestones FINISHED, not the milestone's own number.** |
-| **major** — `1.0.0` | Reserved for the first build that plays music and renders end to end. Not tied to finishing any particular milestone. |
+| **major** — `1.0.0` | Was reserved for the first build that plays music and renders end to end, and not tied to finishing any particular milestone. **Taken 2026-08-12.** |
+
+**`1.0.0` was taken on the criterion, against the count, and that is the rule
+working as written.** By the milestone count M8 was the eighth finished milestone
+and `v0.10.0` was due; by the criterion the condition had been satisfied and the
+number was overdue. The owner's call, and the criterion is the older and more
+specific of the two.
+
+What settled it was the same build doing the whole job on **both** destinations —
+the rack and the Shield, each cast to from Plexamp on the phone, each playing and
+drawing. Note what it does not claim: not that the issue list is empty, and not
+that nothing is left to refine.
 
 **The mapping below was written assuming the milestones would be completed in
 order, and they were not.** M5 was taken first on purpose (D-029), so the
@@ -145,10 +165,18 @@ Mapping to the roadmap:
 | **`v0.7.0`** | **M7 finished — the sixth completed milestone.** The receiver went on the network and the herald drove it, confirmed end to end including a power-on that survives the receiver's post-wake re-initialisation. **The unit was found in `LMD80`, Dolby PLII Movie** — M7's own premise, observed. Two bugs fixed: one unplayable track could permanently stall an album, and the render loop could draw a frame `FrameHistory` had already reported as lapped. Also **D-047**: `GL_RGBA16F` is required-renderable in ES 3.2 core, confirmed on two real ES drivers. 492 → **504 tests**. |
 | **`v0.8.0`** | **M6 finished — the seventh completed milestone, and only M8 remains.** Its last criterion was a judgement, closed by the owner **on the projector** — the first time anything from `v0.3.0` through `v0.7.0` had been seen in the room it was built for. Three things had been silently wrong: no fullscreen mode at all, the desktop upscaled 1920×1080 to a 4K signal, and the link at 29 Hz to carry 10-bit the renderer never produces. Also every shader converted to GLSL ES 3.00 (#215), correcting D-046. 504 tests, zero GL errors on the freshly converted shaders. |
 
-*This table has not been extended past `v0.8.0`. Tags through `v0.9.1` exist —
-M8's Android platform, packaging and provisioning work — and are not yet
-summarised here; see `CLAUDE.md`'s M8 status and the [[Decision-Log]] for what
-shipped in them.*
+| `v0.8.1` | **The vault is read while the player runs** (#214). `scan_vault` had run once at startup, so a crystal that did not exist then could not be reached without a restart — which on a machine you cast to from another room is the whole cost. Copy in a `.frag` and a `.toml` and they appear in about three seconds. Deletions count too, including of the crystal on screen, which keeps drawing and says so. |
+| `v0.8.2` | **The DSA port** (D-051) — direct state access does not exist in OpenGL ES at any version. 43 call sites, and **one** bind-based path rather than two behind an `#ifdef`: bind-based GL is legal on 4.5, so the same code runs on the rack, in CI and on the Shield. A second path would be exercised only by a build that did not exist yet, and this project already has the rule from `--no-compositor`. Also an archive layer that can smooth its own binding. |
+| `v0.8.3` | **The phone's volume slider drives the receiver** (#126), raised when the owner reached for it mid-cast and nothing happened. Volume is never applied in software — that would end bit-perfect output — so it goes to the amplifier, which attenuates downstream of everything Holocron touches. `on_volume` is the **only template in the config**, and `volume_max` is required with no default, because a pass-through sends `MVL64` — full output — at the top of the slider. |
+| `v0.8.4` | **M8's platform layer, and the analysis spine runs on the Shield.** The whole tree configures, builds and links for `arm64-android` — 56 targets, both executables — and `holocron-analyze` ran there over ADB: against the same generated tone as the Windows build, 21,802 of 21,996 CSV cells bit-identical, 182 inside the golden file's own tolerance, and all 12 exceedances differing by exactly one printed ULP. **The audio sink needed no code** and the framing question had a wrong premise (D-053). `scripts/android-check.sh` cross-compiles every TU under the project's own `-Werror` set (D-054). |
+| `v0.8.5` | **Holocron runs on the Shield.** A crystal on screen and the licence panel legible — the first time this project drew anything on the machine M8 exists for. An ES 3.2 context on Tegra, the `RGBA16F` float layers D-047 had only ever measured on ANGLE, a GLSL ES 3.00 crystal compiled by NVIDIA's own compiler, the vault, the final pass and hot reload. Packaging is D-056. |
+| `v0.8.6` | **FFmpeg TLS on Android** (#239) — `CONFIG_HTTPS_PROTOCOL` was 0 for `arm64-android` against 1 for Windows, because vcpkg gates schannel on Windows and disables OpenSSL everywhere else. FFmpeg is what opens the Plex stream, so a cast would have played silence. Fixed with a platform expression on the feature, so Windows resolves to exactly the set it already had. Also the account path made portable (#241). |
+| `v0.8.7` | **The machine identifier is remembered** (#248, D-057). `device_from(cfg)` was called twice per launch and generated a **different** UUID each time with no identifier in the config — so the identifier announced over GDM was not the one reported to the server, which presents as the device appearing in the cast list and vanishing a second later. |
+| `v0.8.8` | **The Companion port binds honestly, says why when it cannot, and moves** (#247). The filed diagnosis named Plex Media Server and was wrong: it is `com.plexapp.android`, the Plex **player** app, confirmed by uid out of `/proc/net/tcp6`. On a Shield with that app installed Holocron cannot reliably have 32500 at all, so the port moves and is announced — safe because clients use what is announced, and necessary because on Android the control page is the only control surface there is. |
+| `v0.9.0` | **The Android app can be provisioned** (#242). Backgrounding no longer stops the music being controllable, GDM takes a `MulticastLock`, the vault ships in the APK and unpacks itself on first run, and four argv-only switches got config keys. **A minor with no milestone finished, and the one deliberate exception to the rule above** — taken because this was the last body of enabling work in M8, with the correction noted as cheap if the reading was wrong. |
+| `v0.9.1` | **The first cast from Plexamp, and the three things it broke.** Every cast before this was a synthetic `playMedia` posted from the rack. Handing over a queue Plexamp **already owns** sends `containerKey=/playQueues/N` and no `createPlayQueue` after it; the handler ignored the containerKey, so the player had a song and no queue — wrong track, an empty timeline the phone polled 339 times, and `0 of 0 in the queue`. One missing call, three symptoms (#280). Where playback starts now lives in one tested function, because it has been wrong twice in opposite directions. |
+| `v0.9.2` | **The trim becomes measurable on the Shield** (#294, #295), both found by the owner on the projector trying to do the one thing M8 was still waiting for. `instruments/sync` was not on the device the measurement is about, and the tuning page then discarded every value swept on it — an evening of calibration lost at the next restart. Also the two destinations stop sharing a name. |
+| **`v1.0.0`** | **M8 finished — the eighth and last milestone — and the major taken on the criterion rather than the count.** `trim_ms` measured on the Shield's own chain at **+260 ms** against the rack's −30: it does not port and it changes sign, because `played_us` comes from SDL's frame counter, which sits above AudioFlinger's own buffering (#278). The same build then played and drew on both destinations, each cast to from Plexamp on the phone. |
 
 The original intent, kept for the record and no longer a prediction — see the note
 above:
@@ -198,10 +226,17 @@ envelope**, permanently.
   a Windows build and an APK on the GitHub release for the tag, and actually
   installed on both boxes before the release is called done.
 
-**This rule is currently ahead of the machinery, deliberately.** CI cross-compiles
-every translation unit for Android and nothing more, and no release has ever
-carried an artifact for *either* destination. Closing that is
+**This rule is still ahead of the machinery, deliberately — but less so than it
+was.** The `v1.0.0` release carries both artifacts, `holocron-1.0.0-windows-x64.zip`
+and `holocron-1.0.0-arm64-android.apk`, and both are installed on their boxes.
+**They were built by hand.** CI cross-compiles every translation unit for Android
+and nothing more — it does not link, package or run — and `scripts/android-apk.sh`
+is what makes the APK. Closing that is
 [#293](https://github.com/roguen/holocron/issues/293).
+
+It was also missed once, which is why this is worth a paragraph rather than a
+clause: the first pass at `v1.0.0` produced the tag with **no GitHub release at
+all**. Check the release, not the tag.
 
 ---
 

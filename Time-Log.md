@@ -3802,3 +3802,89 @@ holds the link target and the build fails with error 1168, and once to pick up
 the volume config. **The rack's herald fired**, moving the receiver to the PC
 input in Direct, where it remains. The receiver's volume was moved repeatedly
 during the test and is currently wherever the last slider position left it.
+
+---
+
+## Session 18 — 2026-08-12 — the instrument that was destroying the measurement
+
+**Agent work:** roughly 1h wall clock, approximate rather than measured — the
+session start was not stamped. **Owner's time: 15 minutes** — one interruption by
+the project's convention, the batched ask at the end for a single volume drag from
+Plexamp. His two instructions are not counted; he raised them.
+
+PR 315 merged. **594 tests on Windows and 595 on Linux**, up from 583 and 584.
+The README and all seven wiki pages refined. Issue 316 opened.
+
+> **A note on the numbering above this entry.** Session 17's entry contains two
+> subsections headed *"Session 16, part three"* and *"Session 16, part four"*,
+> which are neither session 16 nor subsections of session 17's subject. They are
+> the sessions that produced `v1.0.0` and D-067. Left as written rather than
+> renumbered — this log is append-only — but do not read the headings as a
+> sequence.
+
+### Issue 312 needed a measurement, and the measurement was impossible
+
+The owner's instruction was explicit: capture what the phone actually sends at the
+top of the drag, **not** a change. The capture could not be made, and the reason
+is the interesting part.
+
+A drag is one command per pixel — 44 for a single measured gesture — so the
+Companion transcript collapses a run of `setParameters` to its **first** line plus
+a count of the rest. That trade was right when it was made, and for the same
+reason the timeline polls are collapsed. It also throws away the only number the
+issue needs: the value at the top of a drag is the **last** in the run, or the
+**largest**, and a collapse that keeps the first keeps neither.
+
+**The instrument was destroying the measurement.** So the change made was to the
+instrument and to nothing else — not the scaling, not the coalescing, not the
+ceiling, all three of which were already measured correct against the receiver.
+
+A second defect would have wasted the drag even after that. The run was closed
+only by some *other* request arriving, and after a volume drag there may not be
+one — the phone goes back to polling and nothing else happens until somebody
+touches it again. A poll can now close a run, quiet-gated at 1000 ms so that a
+poll arriving *during* a gesture does not cut one drag into several lines with
+several different maxima.
+
+### Both controls were run, and they disagreed usefully
+
+Reverting a fix and re-running the new tests is the only thing that shows they
+test the fix.
+
+| control | result |
+|---|---|
+| extremes removed from the summary | 6 cases fail |
+| poll flush removed | exactly 1 case fails, and it is the one covering it |
+
+The second is the more informative: it says the poll-flush test is specific rather
+than incidentally coupled to the rest.
+
+### Three claims checked, two wrong
+
+**"The run log is in place to catch the next occurrence of 281."** Checked because
+I was about to contradict it — `grep` over `src/` and `include/` found no caller
+for `open_run_log`, which looked like a library with no consumer. Wrong: the call
+is in `tools/player/android_entry.cpp`, and my search never covered `tools/`. The
+claim stands.
+
+**"The rack player is running."** `current.md` said so. It is not; `Get-Process`
+returns nothing.
+
+**"Nothing from `v0.3.0` or `v0.4.0` has been seen on the projector."** Carried in
+the Roadmap and in `CLAUDE.md`. It was true when written and stopped being true on
+2026-08-10, when M6's last criterion was judged and closed in that room.
+
+### The measurement check does not cover the wiki
+
+`scripts/check-measurements.sh` enforces that every quoted measured value agrees
+with `docs/measurements.toml`. It scans tracked files in the **code** repository.
+The wiki is a separate repository and is not scanned — and it quotes `trim_ms` for
+both boxes, the Shield's frame times and the compile figures, in at least three
+places. That is issue 265's failure mode one repository over, and it is now issue
+316.
+
+### Device handling
+
+**Nothing was touched.** No player was started, no herald armed, no errand sent,
+and the receiver was not contacted. The only hardware question outstanding is the
+owner's own drag.

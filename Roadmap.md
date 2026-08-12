@@ -1,6 +1,11 @@
-The README lists M1–M7 in one line each. This page is the version with **exit
+The README lists M1–M8 in one line each. This page is the version with **exit
 criteria** — what has to be true to call a milestone done — and what each one
 assumes the previous one delivered.
+
+**All eight are closed.** The per-milestone sections below are kept rather than
+collapsed, because the exit criteria are the reason the claims elsewhere can be
+trusted: they record what was actually required, what was amended and by whom,
+and what was closed by a measurement rather than by building the thing.
 
 Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
@@ -45,20 +50,26 @@ requires both destinations to be built for and deployed to on every release.
 `v0.9.2` is the first release to carry an artifact for either (issue 293 is the
 rest of it: CI does not package the APK).
 
-**What is left on M8 is the audio criterion below** — specifically, `trim_ms`
-measured on the Shield's own chain (issue 278). `v0.9.2` unblocked that
-measurement: the beat instrument was not in the APK at all and the tuning page
-discarded every value swept on it (issues 294 and 295), so the calibration could
-not be performed on the device it is about, let alone kept. The criterion's wording was
-rewritten 2026-08-11 on the owner's instruction, because the original ("audio out
-at native rate without resampling by the OS") is not achievable on this hardware
-by writing code — see the M8 section for why.
+**The last thing left on M8 was the audio criterion below**, and it closed
+2026-08-12 with `trim_ms` measured on the Shield's own chain (issue 278).
+`v0.9.2` is what unblocked that measurement: the beat instrument was not in the
+APK at all and the tuning page discarded every value swept on it (issues 294 and
+295), so the calibration could not be performed on the device it is about, let
+alone kept. The criterion's wording had been rewritten 2026-08-11 on the owner's
+instruction, because the original ("audio out at native rate without resampling
+by the OS") is not achievable on this hardware by writing code — see the M8
+section for why.
+
+**Nothing is left on any milestone.** The table's last column used to say what
+each one still owed; with all eight closed it now records how each was closed,
+which is the more useful thing to keep. What remains is the issue list, which
+`1.0.0` never claimed to have emptied.
 
 Separately, and **not** one of M8's exit criteria: the Shield does not hold its
 render budget on two of the four shipped crystals (**D-065**, issue 288) — see
 the M8 section.
 
-| | Milestone | State | Shipped as | What is actually left |
+| | Milestone | State | Shipped as | How it closed |
 |---|---|---|---|---|
 | ☑ | **M1** · Spine and audio | **DONE — 8 of 8** | `v0.5.0` | closed 2026-08-10. The two criteria that had never been picked up in ten sessions both landed: the golden-file diff for the headless analysis, and the audio callback's allocations **counted** rather than assumed. |
 | ☑ | **M2** · Crystals | **DONE — 8 of 8, two amended** | `v0.6.0` | the last unbuilt criterion, per-uniform envelope overrides, landed 2026-08-10. **Closed the same day by the owner**, who authorised it directly — the visual language was his judgement and nobody else's, which is why it stayed open after the code was finished. |
@@ -67,7 +78,7 @@ the M8 section.
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☑ | **M6** · On-screen UI | **DONE — 4 of 4, one amended** | `v0.8.0` | closed 2026-08-10 by the owner, on the projector. The last criterion was a judgement and not a task: legibility from the couch. Criterion 1 was amended earlier the same day (**D-045**: the phone IS the control surface). |
 | ☑ | **M7** · eISCP receiver hook | **DONE — 3 of 3** | `v0.7.0` | closed 2026-08-10. The receiver went on the network and the herald drove it: ONKYO TX-RZ720 at `192.168.68.128`, `SLI11 → SLI05` and `LMD80 → LMD01` read back, and the player reporting 3 commands sent and 0 failed. **It was found in `LMD80`, Dolby PLII Movie** — the milestone's own premise, observed. **D-048.** Two things still need the owner: `PWR01` from standby, and audio over HDMI in Direct. |
-| ☑ | **M8** · Android TV | **DONE, 3 of 3, 2026-08-12 — closed by the owner.** Rendering, platform layer, packaging, provisioning and the audio criterion all met. | — | **Rendering** — the DSA port (**D-051**, 43 call sites, one bind-based path) and the NDK ES header (**D-055**, issue 237: glad's desktop loader would have resolved every entry point to null on Android). 61 GL commands and 57 enums checked against Khronos' `gl.xml` for ES ≤ 3.2; one missing, `GL_BGR`, fixed. **Platform layer** — `render_text` and `https_client` through JNI, and the audio sink needed no code at all (**D-053**); every TU in `src/` cross-compiles for `aarch64-linux-android30` in CI (**D-054**). **Packaging** (**D-056**): a shared library, an Activity, a sixty-line APK script with no Gradle. **It draws there** — ES 3.2 on Tegra, `RGBA16F` compositing, hot reload, the colophon legible — **at 1920×1080 upscaled to a 4K signal, not at 4K**; the ROM caps the UI framebuffer and `wm size reset` cannot lift it (issue 283, D-049 repeated). `v0.8.6`–`v0.8.8` gave FFmpeg TLS (239), a portable account path (241), a machine identifier that sticks (248, **D-057**), and a Companion port that binds honestly and moves rather than dying (247, **D-058** — the occupant is `com.plexapp.android`, the Plex player app, not Plex Media Server). **Cast to, 2026-08-11**: a 44.1 kHz FLAC over HTTPS from the NAS, position accurate to 40 ms over 40 seconds, `drift` driven by the audio. The token needed `--link` run against the Shield's own identifier (**D-059** — a token is not portable between devices). `v0.9.0` closed provisioning (issue 242, **D-062**): backgrounding keeps it playing and controllable, a `MulticastLock` is held, the vault ships in the APK, and four argv-only switches got config keys. `v0.9.1` was the first hand-off *from Plexamp* rather than posted from the rack, and it broke immediately — a handed-over queue arrives as `playMedia` with a `containerKey` and no `createPlayQueue`, which the handler ignored (issue 280) — fixed and confirmed by a cast the same day. `holocron-analyze` has run on the Shield: against the same tone through Windows/MSVC and Tegra/clang, 21,802 of 21,996 CSV cells were bit-identical and all 12 exceedances differed by exactly one printed ULP — M1's whole spine confirmed on the target.<br><br>**Separately, not a formal exit criterion: the device does not hold its render budget** (**D-065**, issue 288). At 1080p, vsync off, `pulse` (5.56 ms) and `drift` (14.59 ms, 87% of budget) are watchable; `duel` (120.97 ms, 8.3 fps) and `storm` (135.61 ms, 7.4 fps) are not, and `duel` takes 23.9 s to compile on the render thread — the freeze the owner had reported as sluggish switching. 4K is closed by this measurement: no headroom for four times the pixels.<br><br>**The audio criterion closed 2026-08-12** with `trim_ms` measured on the Shield's own chain: **+260 ms**, against the rack's −30 — it does not port and it changes sign, because SDL's frame counter sits above AudioFlinger's buffering (issue 278). See below. |
+| ☑ | **M8** · Android TV | **DONE, 3 of 3, 2026-08-12 — closed by the owner.** Rendering, platform layer, packaging, provisioning and the audio criterion all met. | `v1.0.0` | **Rendering** — the DSA port (**D-051**, 43 call sites, one bind-based path) and the NDK ES header (**D-055**, issue 237: glad's desktop loader would have resolved every entry point to null on Android). 61 GL commands and 57 enums checked against Khronos' `gl.xml` for ES ≤ 3.2; one missing, `GL_BGR`, fixed. **Platform layer** — `render_text` and `https_client` through JNI, and the audio sink needed no code at all (**D-053**); every TU in `src/` cross-compiles for `aarch64-linux-android30` in CI (**D-054**). **Packaging** (**D-056**): a shared library, an Activity, a sixty-line APK script with no Gradle. **It draws there** — ES 3.2 on Tegra, `RGBA16F` compositing, hot reload, the colophon legible — **at 1920×1080 upscaled to a 4K signal, not at 4K**; the ROM caps the UI framebuffer and `wm size reset` cannot lift it (issue 283, D-049 repeated). `v0.8.6`–`v0.8.8` gave FFmpeg TLS (239), a portable account path (241), a machine identifier that sticks (248, **D-057**), and a Companion port that binds honestly and moves rather than dying (247, **D-058** — the occupant is `com.plexapp.android`, the Plex player app, not Plex Media Server). **Cast to, 2026-08-11**: a 44.1 kHz FLAC over HTTPS from the NAS, position accurate to 40 ms over 40 seconds, `drift` driven by the audio. The token needed `--link` run against the Shield's own identifier (**D-059** — a token is not portable between devices). `v0.9.0` closed provisioning (issue 242, **D-062**): backgrounding keeps it playing and controllable, a `MulticastLock` is held, the vault ships in the APK, and four argv-only switches got config keys. `v0.9.1` was the first hand-off *from Plexamp* rather than posted from the rack, and it broke immediately — a handed-over queue arrives as `playMedia` with a `containerKey` and no `createPlayQueue`, which the handler ignored (issue 280) — fixed and confirmed by a cast the same day. `holocron-analyze` has run on the Shield: against the same tone through Windows/MSVC and Tegra/clang, 21,802 of 21,996 CSV cells were bit-identical and all 12 exceedances differed by exactly one printed ULP — M1's whole spine confirmed on the target.<br><br>**Separately, not a formal exit criterion: the device does not hold its render budget** (**D-065**, issue 288). At 1080p, vsync off, `pulse` (5.56 ms) and `drift` (14.59 ms, 87% of budget) are watchable; `duel` (120.97 ms, 8.3 fps) and `storm` (135.61 ms, 7.4 fps) are not, and `duel` takes 23.9 s to compile on the render thread — the freeze the owner had reported as sluggish switching. 4K is closed by this measurement: no headroom for four times the pixels.<br><br>**The audio criterion closed 2026-08-12** with `trim_ms` measured on the Shield's own chain: **+260 ms**, against the rack's −30 — it does not port and it changes sign, because SDL's frame counter sits above AudioFlinger's buffering (issue 278). See below. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
 
@@ -108,7 +119,7 @@ See [[Working-Agreement]] §4.
 
 ---
 
-## What the finished three actually delivered
+## What each milestone actually delivered
 
 **M5** — cast an album from Plexamp and it plays. Confirmed on the rack, all of it
 audible and all of it driven from the phone: bit-perfect through the Onkyo,
@@ -121,7 +132,7 @@ than asserted.
 
 **M4** — projectM. All seven met, against libprojectM 4.1.7. It is neither linked
 nor shipped: opened at runtime through its C API, so a machine without it runs one
-vault entry short. **383 tests**, green on Windows and Linux.
+vault entry short.
 
 **M2** — crystals. Its plumbing had been done since `v0.1.13`, but per-uniform
 envelope overrides were never built until 2026-08-10, and the **visual language**
@@ -129,22 +140,40 @@ was the owner's judgement rather than a task. He closed it the same day the last
 criterion landed. Its criteria were every one of them unticked until 2026-08-09
 despite most being long since met.
 
-**NOTHING FROM `v0.3.0` OR `v0.4.0` HAS BEEN SEEN ON THE PROJECTOR.** The
-compositor, archives, bloom, the lyric display and the whole of projectM were
-verified by screenshot, measurement and CI on the desk. Two milestones' worth of
-picture is waiting for one evening in the theatre.
+**M1** — the spine. The oldest open milestone and the fourth to finish; its last
+two criteria had sat untouched for ten sessions because neither blocked anything.
+
+**M6** — the on-screen UI, closed on the projector rather than at the desk.
+
+**M7** — the herald, closed the day the receiver went on the network.
+
+**M8** — Holocron on the Shield, and the last to close.
+
+### The projector evening happened, and it is why M6 could close
+
+This section used to read "**nothing from `v0.3.0` or `v0.4.0` has been seen on
+the projector**", which was true when it was written and stopped being true on
+2026-08-10. Eight releases had been verified by screenshot, measurement and CI on
+a desk; that evening was the first time any of it was in the room it was built
+for, and **M6's last criterion — legibility from the couch — was judged and
+closed there**.
+
+**Three things were silently wrong and had to be fixed before the question could
+honestly be asked** (D-049): there was no fullscreen mode at all, the desktop was
+1920×1080 upscaled to a 4K signal, and the link was negotiating 29 Hz to carry
+RGB 10-bit that the 8-bit renderer never produces. Two of the three looked
+healthy. The trim was re-measured afterwards and moved from −90 to −30, because
+**the refresh rate is part of the rack**.
+
+`docs/projector-evening.md` is the procedure that evening followed. What it does
+**not** record is a verdict on every individual feature — projectM in particular
+has no recorded judgement from the room — so "seen on the projector" should be
+read as M6's criterion and the display chain, not as a sign-off on each of the
+eight releases.
 
 **M7 and M8 both started on 2026-08-10**, when the owner un-deprioritised the
 receiver hook and moved Android TV from "possible, not committed" into official
-scope. M7 closed the same day. M8 is the one that matters for the room — the
-Shield, so the theatre does not need the PC powered on.
-
-**Open:** #116 (PNG art needs zlib, which the FFmpeg feature list excludes — moot
-while Plex serves JPEG), #126 (phone volume to the Onkyo over eISCP — **no longer
-deprioritised**, it is M7's territory), #127 (`duel`'s combos and bar structure,
-which the owner brings himself), #198 (`FrameHistory` detects a lapped read and
-both call sites discard the answer), #199 (an archive layer's opacity cannot
-smooth its binding although a crystal uniform now can).
+scope. M7 closed the same day.
 
 **The hard-won finding of M5**, recorded as D-031: appearing in a cast list takes
 four things and GDM is only the first. Plex Web cannot do multicast at all, so a
@@ -410,11 +439,17 @@ does. See [[Theater-and-Signal-Chain]].
 
 ---
 
-## M8 · Android TV — ☐ IN SCOPE, only the audio criterion open
+## M8 · Android TV — ☑ DONE at `v1.0.0`, all 3, one rewritten
 
-**Committed.** The owner moved this from "possible, not committed" into official
-scope on 2026-08-10. Holocron on the **NVIDIA Shield Android TV Pro**, so the
-theater does not need the PC powered on.
+**Committed 2026-08-10**, when the owner moved this from "possible, not committed"
+into official scope. **Closed 2026-08-12 on his word**, when the last sub-criterion
+— `trim_ms` on the Shield's own chain — was measured. Holocron on the **NVIDIA
+Shield Android TV Pro**, so the theater does not need the PC powered on.
+
+**It did not turn out to make the PC unnecessary**, which is worth stating here
+because the milestone's own framing implies it might. D-066 settled that the two
+boxes are two permanent tiers rather than one converging target; standing rule 5
+follows from it.
 
 **Exit criteria** — the third was **rewritten on the owner's instruction,
 2026-08-11**, to match what the hardware can actually deliver. See below for what
@@ -436,10 +471,11 @@ it said, why it could not be met, and what replaced it.
   worked over adb. The ES differences are normative in `docs/shield.md` §1, and
   `docs/cutting-crystals.md` was handing authors `#version 450 core` — a header
   that cannot compile on the target — until issue 243.*
-- [ ] **The audio path is as good as this device permits, and the player says
-  exactly how good.** *Replaces "audio out at native rate without resampling by
-  the OS", which is unachievable here and not because of any code. Four parts,
-  all testable:*
+- [x] **The audio path is as good as this device permits, and the player says
+  exactly how good.** *Met 2026-08-12, when the last of its four parts was
+  measured; this is the criterion that closed the milestone. Replaces "audio out
+  at native rate without resampling by the OS", which is unachievable here and
+  not because of any code. Four parts, all testable:*
   - [x] *~~Exactly one rate conversion, and it is Holocron's own rather than
     AudioFlinger's — the device opened at the mixer's native 48 kHz.~~
     **AMENDED 2026-08-11, and this sub-criterion was wrong twice over.** Its
@@ -711,10 +747,20 @@ vault-wide GLSL change would not be rewriting crystals nobody had committed to.
 
 ---
 
-## `v1.0.0`
+## `v1.0.0` — taken 2026-08-12
 
-Not a milestone. It is the first build that **plays music and draws the visuals, on
-the real hardware, in the theater**, without anything that needs explaining away.
+Not a milestone. It was the first build that **plays music and draws the visuals,
+on the real hardware, in the theater**, without anything that needs explaining
+away — and it turned out to mean **both** destinations, the rack and the Shield,
+each cast to from Plexamp on the phone.
+
+**The count and the criterion pointed at different releases and the criterion
+won**, which is what it was written to do. By rule 4's count M8 was the eighth
+finished milestone and `v0.10.0` was due; the criterion had been satisfied and the
+number was overdue. The owner's call.
+
+**What it does not claim:** not an empty issue list, and not that nothing is left
+to refine. The phase after it is refinement, and the open issues are the work.
 
 ---
 

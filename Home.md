@@ -6,10 +6,14 @@
 
 ## Current status
 
-**`v0.9.2`. It plays, it draws, and you cast to it from the phone — including from
-the Shield.** **Seven** milestones are finished — M1, M2, M3, M4, M5, M6 and M7.
-Only **M8** remains, and its rendering, platform layer, packaging and provisioning
-are all done; what is left is one audio criterion.
+**`v1.0.0`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
+to it from the phone — on the PC **and** on the Shield. M8 closed 2026-08-12 when
+`trim_ms` was measured on the Shield's own chain, and `1.0.0` was taken the same
+day because the same build did the whole job on both destinations.
+
+**The current phase is refinement, not construction.** Nothing on the list below
+is a milestone; what is left is the issue list, and `1.0.0` never claimed that was
+empty.
 
 **There are two destinations now, and they are two tiers rather than one target
 converging** (**D-066**, 2026-08-12). The PC is the reference — 4K, every crystal,
@@ -19,9 +23,12 @@ not close: 20× on memory bandwidth, a ROM that caps the framebuffer, and an aud
 policy with no bit-perfect path. The two therefore announce **`Theater PC`** and
 **`Theater Shield`** while both keep the `Holocron` product identity, and
 **standing rule 5** now requires every release to be published for and deployed to
-both. This line read "Pre-M1. Nothing
-runs." until 2026-08-09, which had been wrong for months — check this line against
-[[Roadmap]] before trusting it again.
+both.
+
+> **This status line has been badly wrong twice.** It read "Pre-M1. Nothing runs."
+> until 2026-08-09, months after the spine worked, and it said "seven milestones,
+> only M8 remains" while the version row two tables down already said `v1.0.0`.
+> Check it against [[Roadmap]] and the repo before trusting it.
 
 ### Milestones at a glance
 
@@ -34,7 +41,7 @@ runs." until 2026-08-09, which had been wrong for months — check this line aga
 | ☑ | **M5** · Plex cast target | **DONE — all six, one amended.** D-044: the art cache stays in memory, because the NAS answers a repeat sleeve in **1 ms** and already keeps on disk what this was asking Holocron to copy. | `v0.2.0` |
 | ☑ | **M6** · On-screen UI | **DONE — 4 of 4, one amended.** Closed 2026-08-10 by the owner **on the projector** — the card, the lyric line and the colophon all read from the couch. Criterion 1 was amended the same day (**D-045**: the phone IS the control surface). | `v0.8.0` |
 | ☑ | **M7** · eISCP receiver hook | **DONE — 3 of 3.** Closed 2026-08-10, the day the receiver went on the network. The herald drove a real ONKYO TX-RZ720: `SLI11 → SLI05`, `LMD80 → LMD01`, 3 commands sent and 0 failed. It was **found in Dolby PLII Movie**, which is the milestone's premise observed rather than assumed. **D-048.** | `v0.7.0` |
-| ☐ | **M8** · Android TV | **Rendering, platform layer, packaging and provisioning are all DONE. The player has run on the Shield and been cast to from Plexamp itself.** What's left is the audio criterion — `trim_ms` measured on the Shield's own chain (issue 278) — and a separate finding worth knowing before you judge it: the Shield doesn't hold its frame budget at 1080p on the heavier crystals (D-065). See [[Roadmap]] for the full account. | — |
+| ☑ | **M8** · Android TV | **DONE, closed 2026-08-12 on the owner's word.** Rendering, platform layer, packaging and provisioning all landed first; the audio criterion closed last, when `trim_ms` was measured on the Shield's own chain at **+260 ms** against the rack's −30 (issue 278). One finding worth carrying forward rather than filing away: the Shield does not hold its frame budget at 1080p on the heavier crystals, mitigated by a per-crystal render scale rather than made cheap (D-065, D-066, issue 288). See [[Roadmap]]. | `v1.0.0` |
 
 **M1 closed on 2026-08-10** and was, until then, the oldest open milestone — three
 later ones had finished first. Its last two criteria had sat untouched for ten
@@ -50,7 +57,7 @@ completed milestone, in the order they finish, not the milestone's own number.
 | | |
 |---|---|
 | **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-decisions-taken-at-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
-| **Target** | **Windows 10 Pro**, x86-64, Radeon RX 6800, in the theater rack. See D-022. Linux is CI only. |
+| **Destinations** | **Two, both first-class** (standing rule 5). The rack — **Windows 10 Pro**, x86-64, Radeon RX 6800 (D-022) — is the reference tier and the build and test target. The **NVIDIA Shield** Android TV Pro is the convenience tier (D-066). Linux is CI only and is not a destination. |
 | **Build system** | **CMake + Ninja + MSVC, vcpkg manifest mode** (D-023). `cmake --preset windows`. |
 | **Analysis** | **Complete.** Every `AudioFrame` field is populated and tested — spectrum, bands, levels, stereo, spectral descriptors, rhythm, loudness. Tempo no longer locks onto an octave of the true value, and `bpm_confidence` is now scaled by how much evidence supports it (#46). |
 | **Decode** | FFmpeg behind `Decoder` (native rate) + `Resampler` (48 kHz tap), kept as separate types so the bit-perfect output promise cannot be broken by accident. |
@@ -58,8 +65,8 @@ completed milestone, in the order they finish, not the milestone's own number.
 | **Tap placement** | `FrameHistory` — bounded history selectable **by position**, so the frame on screen is the one the speakers are producing. **51 ms of correction measured** against newest-wins (#53). |
 | **PCM handoff** | `PcmRing` — lock-free SPSC ring from the decode thread to the audio callback. Lossless and ordered, which is the *opposite* of `TripleBuffer`'s job: a dropped buffer there is a skipped frame, here it is a click. |
 | **Sink** | `WasapiSink` — **exclusive mode verified bit-perfect on the rack**: 160 frames per period (~3.6 ms), zero dropouts, a real `IAudioClock`. Shared mode as fallback. `SdlSink` behind it, exercised headless on both CI platforms through SDL's dummy driver. The backend is chosen **at runtime through the interface**, which is the first time the abstraction from #1 has been used rather than justified. |
-| **Render** | `Window` — OpenGL **4.5 core** with `KHR_debug` — and `DebugFacet`, drawing every `AudioFrame` field as bars and markers. |
-| **Tests** | **553 cases on Windows, 554 on Linux, green on both.** Catch2 v3 + CTest. *(This row has gone stale twice before — verify against a live `ctest` run rather than trusting the number.)* |
+| **Render** | `Window` — OpenGL **4.5 core** with `KHR_debug` on the desktop, **ES 3.2** on Tegra from the same shaders — and `DebugFacet`, drawing every `AudioFrame` field as bars and markers. The DSA port covered 43 call sites and left one bind-based path (D-051); Android takes the NDK's own `<GLES3/gl32.h>` rather than a generated loader, because glad would have produced a desktop loader that compiled perfectly and was null at runtime (D-055). |
+| **Tests** | **594 cases on Windows, 595 on Linux, green on both.** Catch2 v3 + CTest. Counted 2026-08-12 from a live run and from the Linux CI log, not carried forward. *(This row has gone stale three times — verify against a real `ctest` run rather than trusting the number.)* |
 | **Licensing** | [THIRD-PARTY-NOTICES.md](https://github.com/roguen/holocron/blob/main/THIRD-PARTY-NOTICES.md) records every linked library, its licence, and **how it is linked** — FFmpeg, SDL3 and libebur128 ship as DLLs on Windows, which is what satisfies the LGPL relinking obligation. Copyright is held by Roguen Keller personally (D-025). |
 | **Runtime** | `holocron` — **it plays audio and it draws.** Verified on the rack: GL 4.5 core on the RX 6800, WASAPI exclusive at 160 frames per period, bit-perfect, zero silence padded across a real track. `holocron-analyze` remains the offline harness. |
 | **Sync** | **`--trim-ms` measures −30 on the rack** (2026-08-10 at 4K 60 Hz 8-bit; bracketed 0 to −50, midpoint −25, taken as −30, so ±25 ms). It was −90 until the projector evening changed the link from 4K 29 Hz — **the refresh rate is part of the rack**. Negative because the BenQ TK800 is slower than the audio path. A **difference, not a latency** (`trim = audio latency after the device clock − display latency`), so it belongs to the whole rack. Procedure in `docs/calibrating-sync.md`; **five instruments were wrong before this one** — see [[Decision-Log]] D-028. |
@@ -75,11 +82,11 @@ completed milestone, in the order they finish, not the milestone's own number.
 | **Track context** | `TrackContext` is populated: title, artist, album, transport, the album art as an sRGB texture, and a **palette** — five swatches, a primary and a contrast accent, in linear RGB, supplied to every crystal without a manifest entry (D-032). |
 | **Repo** | A build, an analysis library, a decoder, a sink, a renderer, two executables, and a test suite. |
 
-**What CI actually proves.** Four required checks. The two hygiene-and-contract jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. **The build-and-test job now runs on both Windows and Linux**, closing the gap where CI tested the canary and nothing tested what ships. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
+**What CI actually proves.** Five jobs run and four of them are required — the Android cross-compile job is the one that is not. The two hygiene-and-contract jobs run on Linux on purpose — the bug classes they catch are invisible on the Windows target's case-insensitive filesystem, and Linux is a free second compiler. **The build-and-test job now runs on both Windows and Linux**, closing the gap where CI tested the canary and nothing tested what ships. `audio_frame.hpp` and `track_context.hpp` compile under both `g++` and `clang++` at `-std=c++20 -Wall -Wextra -Werror`, `audio_frame.hpp` with no third-party include path at all; `AudioFrame` is trivially copyable, standard-layout, and exactly 10768 bytes, so an accidental field addition fails the build instead of silently changing the ABI. Repo hygiene checks line-ending normalization, case-colliding paths, stray CRLF, and that no `gatekeeper.toml` is ever committed. None of this proves anything *works* — only that the contract is well-formed and the tree is portable.
 
 **M1 itself — what its eight exit criteria were, and how each was met — is not
 repeated here.** This page used to carry that whole account inline, back when M1
-was the whole project; seven milestones stand behind it now, and the record lives
+was the whole project; all eight are finished now, and the record lives
 better where it can grow with the project instead of freezing the day M1 closed:
 
 - [[Roadmap]]'s M1 section — the eight exit criteria, one by one, and what each took.
