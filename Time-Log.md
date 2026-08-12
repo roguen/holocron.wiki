@@ -3738,3 +3738,67 @@ holds the link target and the build fails with error 1168. The Shield was
 force-stopped and relaunched perhaps a dozen times. **The rack's herald fired
 once**, sending `PWR01`, `SLI05` and `LMD01`, which will have moved the receiver
 off STRM BOX and onto the PC input.
+
+### Session 16, part four — the volume slider, and the last unverified thing
+
+**Agent work:** the session ran long — this is the fourth part of it. **Owner's
+time: roughly 3 hours 45 minutes**, counted at 15 minutes per interruption
+across fifteen of them, most of which were him testing in the theater rather
+than answering questions. That is the convention working as intended: nearly all
+of his time went into the room, not into the loop.
+
+`v1.0.0` tagged. All eight milestones finished.
+
+### The three unverified things are now zero
+
+They had been carried for sessions and were named at the start of the day:
+
+| | |
+|---|---|
+| The herald has never sent an errand | **Wrong when stated** — D-048 had it driving the receiver since 2026-08-10. What was genuinely unexercised was the SHIELD's herald, and that fired today: `PWR01`, a 4 s wait, `SLI11`, and the input changed. |
+| Nothing has been cast from Plexamp | **Done.** Both destinations, from the phone. The first one broke immediately and found issue 280. |
+| The volume slider has never touched the amplifier | **Done.** MVL 91 → 20 on one command, exact across four positions. |
+
+### The volume test was run in silence, and that was the point
+
+The endpoint needs no playback session, so the whole path was exercised with
+nothing playing. The receiver was sitting at **MVL 91**. Casting something to
+test the slider would have been very loud in the room before the first slider
+move could have brought it down.
+
+**Reading the receiver back rather than trusting the send** is what made it a
+measurement: `MVLQSTN` after each step, four steps, exact each time. And a
+deliberately fast burst of six concurrent values ending at 100 landed on 40,
+which ruled out the coalescing before it was ever suspected.
+
+### And then the owner found the range wrong
+
+*"It starts at 0 and tops out at 20."* Half the ceiling. His phone sends 50 at
+the top of its travel; the player scales correctly. Issue 312, cause unknown.
+
+**The ceiling was then chosen against the worst reading rather than the likely
+one** — 60, which tops out at 30 if the phone really caps at half and at 60 if it
+does not, and cannot produce full output either way. D-067. The tempting move
+was 100, which is right if the hypothesis holds and is wrong in the loudest
+possible direction if it does not.
+
+### An inherited claim, corrected by reading the log
+
+The session handoff said the herald had never sent an errand, and the owner
+repeated it. **D-048 had recorded the opposite since 2026-08-10**, with
+read-backs over fresh connections and a player reporting 3 commands sent and 0
+failed. The handoff had compressed "never fired from the Shield" into "never
+fired", and it propagated into two summaries and an issue before the
+Decision-Log was checked.
+
+Same shape as the 4K claim earlier the same day. **A plausible written statement
+is not evidence, and the project's own log was the evidence both times.**
+
+### Device handling
+
+The rack player was stopped three times — once running from the wrong directory
+with an invented identity (issue 308), once because a running `holocron.exe`
+holds the link target and the build fails with error 1168, and once to pick up
+the volume config. **The rack's herald fired**, moving the receiver to the PC
+input in Direct, where it remains. The receiver's volume was moved repeatedly
+during the test and is currently wherever the last slider position left it.

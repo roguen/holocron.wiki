@@ -4849,3 +4849,72 @@ money and it moots part of M8.
 
 Named here so it does not get decided by accident, in either direction, and so the
 next session does not rediscover it as though it were new.
+
+
+---
+
+## D-067: a volume ceiling is chosen against the worst reading of the evidence, not the best
+
+**2026-08-12.** Issue 126 reached real hardware for the first time, five sessions
+after it was built, and immediately produced a discrepancy that had to be
+resolved before the ceiling could be set.
+
+### What was measured
+
+Driven from the Companion endpoint against the Onkyo TX-RZ720 with
+`volume_max = 40`, every step read back off the unit with `MVLQSTN`:
+
+| slider | 10% | 25% | 50% | 100% |
+|---|---|---|---|---|
+| MVL | 4 | 10 | 20 | **40** |
+
+Exact throughout. A deliberately fast burst of six concurrent values ending at
+100 also landed on 40, so the coalescing keeps the **last** value.
+
+**Tested with nothing playing**, and that is the method worth keeping. The volume
+endpoint needs no session, so the whole path runs in silence. The receiver was
+sitting at **MVL 91**; casting something to test the slider would have been very
+loud in the room before the first slider move could have brought it down. The
+first command took it 91 → 20.
+
+### The discrepancy
+
+The owner then drove the slider from Plexamp and reported *"it starts at 0 and
+tops out at 20"* — half the ceiling. The mapping is
+`(level * volume_max) / 100`, so his phone sends **50** at the top of its travel.
+
+Not the arithmetic and not the coalescing; both were measured and both are
+correct. Filed as issue 312, cause unknown.
+
+### The decision
+
+**`volume_max = 60`, chosen to be safe under BOTH readings of an unresolved
+discrepancy** rather than under the more likely one.
+
+- If the phone really does cap at half, the achievable top is **30**.
+- If it reaches 100, the top is **60** — inside the owner's stated listening
+  range of 40–60.
+
+Neither can produce full output on a theater amp. The reasoning is written into
+the config beside the value, because the next person to raise it needs to know
+312 is open.
+
+**The general form, and it is why this is a decision and not a note:** when a
+safety limit has to be set while a measurement is in dispute, pick the value that
+is acceptable under every reading still standing. The alternative — assume the
+likely explanation and set the ceiling accordingly — is right most of the time
+and produces full output into a dark room the once it is not.
+
+### Rejected
+
+- **Raising it to 100 so the phone's half-travel reaches 50.** It is probably
+  what the owner wants and it is exactly the reasoning to refuse: it is correct
+  only if the half-travel hypothesis is right, and wrong in the loudest possible
+  direction if it is not.
+- **Leaving it at 40.** Safe, and it makes the feature useless — the owner
+  listens at 40–60 and his top would be 20. A safety limit that prevents ordinary
+  use gets removed rather than respected.
+- **Deriving the ceiling from the receiver's reported maximum.** `MVLQSTN` gives
+  the current level, not the scale, and the maximum is often a property of the
+  unit's own setup menu. The same lesson the input codes taught: read it off the
+  unit, and where you cannot, do not guess.
