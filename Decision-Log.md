@@ -105,7 +105,8 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-064](#d-064-measured-values-get-a-committed-record-and-a-check-not-a-single-home) | measured values get a committed record and a check, not a single home | Accepted |
 | [D-065](#d-065-a-render-cost-is-measured-on-the-machine-paying-it-or-it-is-not-measured) | a render cost is measured on the machine paying it, or it is not measured | Accepted |
 | [D-066](#d-066-the-shield-and-the-pc-are-two-tiers-not-one-target-converging) | the Shield and the PC are two tiers, not one target converging | Accepted |
-| [D-067](#d-067-a-volume-ceiling-is-chosen-against-the-worst-reading-of-the-evidence-not-the-best) | a volume ceiling is chosen against the worst reading of the evidence, not the best | Accepted |
+| [D-067](#d-067-a-volume-ceiling-is-chosen-against-the-worst-reading-of-the-evidence-not-the-best) | a volume ceiling is chosen against the worst reading of the evidence, not the best | **Principle stands; value superseded by D-068** |
+| [D-068](#d-068-the-receivers-protocol-units-are-not-its-display-units-and-nothing-converts-between-them) | the receiver's protocol units are not its display units, and nothing converts between them | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Accepted** — the harness was built and is permanent |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Accepted** — it survives, and refusal is reported rather than hidden |
@@ -4980,3 +4981,119 @@ and produces full output into a dark room the once it is not.
   the current level, not the scale, and the maximum is often a property of the
   unit's own setup menu. The same lesson the input codes taught: read it off the
   unit, and where you cannot, do not guess.
+
+---
+
+## D-068: the receiver's protocol units are not its display units, and nothing converts between them
+
+**Status:** **Accepted** — supersedes D-067's *value*, not its principle
+**Date:** 2026-08-12 · **Closes:** issue 312
+
+**Context.** D-067 set `volume_max = 60` while two readings of a discrepancy were
+both standing: either the phone sent 50 at the top of its travel, or something
+else halved the result. Both predicted the same observed number, which is why
+neither could be eliminated by reasoning.
+
+### What was measured
+
+The drag instrument from PR 315 was built precisely because the existing log
+could not answer this — it collapsed a run of `setParameters` to its first value
+and a count, and the answer is the last or the largest. With it in place, on real
+Plexamp gestures:
+
+```
+companion: ... and 24 more setParameters (a slider being dragged) -- volume 4 to 100, low 0, high 100
+holocron: herald -- MVL3C sent to 192.168.68.128
+```
+
+**`high 100`.** The phone sends the full range. Five drags were captured across
+the session, every one of them reaching 100 at the top and scaling to exactly
+`(level * volume_max) / 100`.
+
+What is halved is the **front panel**, confirmed three ways:
+
+| evidence | value |
+|---|---|
+| `MVL 60` sent, panel read by the owner | **30** |
+| `MVL 80` sent, panel read by the owner | **40** |
+| the unit's own NRI document, zone 1 | `volmax="82" volstep="0"` |
+
+`volmax` is in panel units and `volstep = 0` is Onkyo's encoding for half-step
+volume, so the eISCP value is double the displayed one and the receiver's real
+maximum is **MVL 164**.
+
+### The decision
+
+**`volume_max` stays in the protocol's units, and no code converts to panel
+units.** It is documented as such at every site that mentions it —
+`gatekeeper.example.toml`, `herald.hpp`, `CLAUDE.md` — with the reference rack's
+own mapping written down beside it.
+
+The validator's upper bound moves from **100 to 255**, which is what the
+*spelling* allows: `{:02X}` renders two hex digits, 255 is `FF`, and 256 would go
+on the wire as a malformed `100`.
+
+**The ceiling is now 140 — a displayed 70 — set by the owner** above the 60 he
+had stated earlier, with the mapping confirmed in front of him. Verified on the
+rack: `MVL8C` sent at the top of a drag.
+
+### Consequences
+
+**The validator carried the same bug as the issue**, and finding it took acting
+on the fix rather than reasoning about it. `volume_max` was checked against
+`1..100` because *Plex's slider* is 0..100 — but it is not in Plex's units. A
+real ceiling of 140 was refused outright, and refusing it did not clamp the
+volume: `forwards_volume()` went false, the timeline stopped claiming the
+capability, and **the slider disappeared from the phone entirely**. Every ceiling
+above a displayed 50 was unreachable on this receiver.
+
+**A unit error can be invisible to every check that does not leave the machine.**
+The protocol round-trips exactly — `MVLQSTN` returned what was sent at all four
+positions D-067 measured — so the software agreed with itself perfectly while
+being out by a factor of two against the room.
+
+### Rejected
+
+- **Halving in the code.** The obvious fix and the wrong one. The ratio belongs
+  to the receiver rather than to eISCP: a unit reporting `volstep = 1` is 1:1, so
+  this would be right on the reference rack and silently wrong on the next.
+- **Querying `NRIQSTN` at startup to learn `volstep` and convert automatically.**
+  Tempting, and it fails on the same principle as D-048 in reverse: it makes the
+  meaning of a configured number depend on a network round trip that can fail, so
+  a receiver that is slow to answer would change what `volume_max` means. A
+  safety limit must not be interpreted differently depending on whether a query
+  succeeded. It also could not have been done tonight — see below.
+- **Keeping the `1..100` bound and telling people to write panel units.** That is
+  a second unit system, chosen for the convenience of a validator, and it would
+  make `on_volume`'s webhook spelling mean something different again.
+- **Raising the ceiling myself once the mapping was known.** It is the loudness
+  limit on a theater amp and the owner's to set. He was given the mapping and the
+  table and chose 70.
+
+### What D-067 got right, and what it did not
+
+**Its principle stands and is not superseded:** when a safety limit must be set
+while a measurement is in dispute, choose the value acceptable under every
+reading still standing. That is why the wrong hypothesis cost nothing —
+`volume_max = 60` was quiet rather than dangerous, and a session of being wrong
+about *why* produced no bad outcome in the room.
+
+**What it got wrong is that it treated the dispute as being about the phone.**
+Both of its readings located the fault upstream, and neither considered that the
+number being *read back* was in different units from the number being sent. It
+also concluded the risk was of being too loud; the truth was that 60 topped out
+**below** where the owner listens, so the feature was useless rather than unsafe.
+
+### A side finding worth keeping
+
+**This receiver appears to accept only one eISCP connection at a time.** Opening
+a second one to query `NRIQSTN` immediately closed the volume watcher holding the
+first. That matters beyond diagnostics: the herald opens a connection per command
+by design (D-048), and D-060 already records that another program on this network
+drives listening mode on the Shield's input. Two clients wanting the receiver at
+the same moment is a real configuration here, not a hypothetical — and it is what
+makes the automatic-conversion alternative above unimplementable without cost.
+
+**Revisit if** the receiver is replaced, or a second one is added that reports
+`volstep = 1`. The mapping is a property of the unit and the config comment says
+so; nothing in the code assumes it.
