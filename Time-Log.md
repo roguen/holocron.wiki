@@ -3302,3 +3302,122 @@ The herald was **temporarily blanked** in the Shield's config for the measuremen
 run and restored afterwards, confirmed by `herald armed -- 3 errand(s)`. Firing
 `PWR01` and `SLI11` at a real amplifier is not something a measurement should do
 as a side effect.
+
+
+---
+
+## Session 16 — 2026-08-11 — the first Plexamp cast, and the three things it broke
+
+**Agent work:** roughly 3h wall clock, measured from the first `gh issue view` to
+the release tag. **Owner's time: 45 minutes** — three interruptions by the
+project's convention: the opening instruction, one batched pair of questions
+about waking the Shield and arming the herald, and his report of the cast
+failing. The middle one was two decisions in one interruption, which is what the
+convention rewards.
+
+`v0.9.1` tagged. Four PRs — 279, 282, 284, 286. Issues 265 and 280 closed; 281,
+283 and 285 opened. **561 tests on Windows**, up from 553.
+
+### The session was meant to be issue 265 and mostly was not
+
+265 landed first and cleanly: a committed record, a check over every tracked
+`.md` and `.toml`, and markers that render as nothing. D-064, superseding
+D-061's rule. **It found a twelfth stale document on its first run** —
+`gatekeeper.example.toml` still opened *"MEASURED ON ONE RACK, 2026-08-04:
+-90 ms"*, ten lines above the key it documents, and the audit that found eleven
+had missed it.
+
+Then the owner asked a question nobody had asked before: *can I cast to it right
+now?*
+
+### Answering that honestly took measurement, and the answer was no
+
+The app was running on the Shield — 29 minutes of uptime, `SDLThread` alive —
+**with no listening socket at all**, while `plex.tv` still advertised
+`192.168.68.38:32500`. Selecting it in Plexamp would have failed with nothing on
+screen to explain why. Issue 281, and its cause is unknown because the logcat
+buffer had rolled past that process's own output. **The lesson is the fix:** the
+one thing needed to diagnose it was the one thing that had scrolled away.
+
+### The first real cast broke three ways at once, and it was one call
+
+Every previous cast had been a synthetic `playMedia` posted from the rack. The
+first one from the phone found that **handing over a queue Plexamp already owns**
+sends `playMedia` with `containerKey=/playQueues/N` and **no `createPlayQueue`**.
+The handler resolved the track and ignored the queue.
+
+| symptom | mechanism |
+|---|---|
+| wrong song | which track was tapped is `playQueueSelectedItemID` *inside* the queue; never fetched, so the command's own `key` won, and that key is item one |
+| phone spun | `ratingKey`, `playQueueID`, `playQueueVersion`, `playQueueItemID` all empty. 339 polls, no controls |
+| no advance | `end of track (0 of 0 in the queue)` |
+
+**Not a regression.** `git log -S fetch_play_queue` on that file is empty — the
+call had never been there. The verified path was `createPlayQueue`, whose own
+comment reads *"No playMedia arrives at all -- observed against a real
+Plexamp."* True for the case it was observed on, and not true for a handoff.
+**An observation about a protocol is not a specification of it.**
+
+Confirmed fixed by a cast: all four identifiers populated, queue walked to track
+four.
+
+### The control, and being honest about what it did not cover
+
+Reverting `queue_start_index` to the old unchecked `return queue.selected` failed
+exactly two of the new cases — including the one driven through
+`parse_play_queue` itself rather than a hand-made number, which is where the
+out-of-range value really comes from.
+
+**It did not fail the handoff cases**, and the PR says so. The behavioural fix is
+an HTTPS call and a cleared field inside `main.cpp`, and neither is reachable
+from a unit test. What the tests pin is the *decision*. Only the cast proved the
+path, and the cast is the owner's.
+
+### Nothing has ever rendered at 4K on the Shield
+
+Asked to "reset the display to 4k and restart", and `wm size reset` was a no-op:
+it restores `ro.config.size_override`, which on that ROM **is** `1920,1080`.
+Read-only, set at boot from NVIDIA's `persist.vendor.sys.NV_DISPYRES=1080`.
+
+**The device has been up 18 days**, so it has held that value since before the
+cast the documentation described. Three documents said 3840×2160; all three were
+quoting the display *mode*. Issue 283, and it is **D-049 exactly, on a second
+box** — a 1080p framebuffer upscaled to a 4K signal, believed to be 4K because
+the signal was.
+
+The uptime check is the whole of the proof and cost one command. **A claim about
+the past can sometimes be settled without any record of the past**, if something
+in the present could not have changed.
+
+### Five corrections of my own, all of them cheap to have avoided
+
+Two were mine within the hour: I told him `wm size reset` would fix the
+resolution, and it could not; and I implied the new tests proved the 280 fix when
+they prove the decision behind it. Both were corrected in the same turn they were
+found. The pattern from session 15 held — **an inference from real evidence that
+stopped one measurement short**.
+
+### Deliberately not done
+
+- **The herald still has not been confirmed to send an errand**, and issue 285 is
+  why: it logs only failures and reports its count at exit, and the Android app
+  never exits. On the rack this is fine. On a television it means a successful
+  errand leaves no trace at all.
+- **The volume slider still has not touched the amplifier** (126, fifth session
+  carried).
+- **Crystal switching on the Shield is sluggish and unmeasured.** Crossfades
+  timed at 409–660 ms against a nominal 400, and `duel` is worst. Numbers, not a
+  cause — shader compile is not separated from crossfade.
+- **The Shield's `trim_ms`** (278) is still the owner's, and it should now be
+  measured *after* the resolution question is settled, because the link format
+  moves the trim by tens of milliseconds (D-061).
+
+### Device handling
+
+The Shield was woken and the app force-stopped and relaunched several times. The
+herald was left **armed** on the owner's explicit instruction, so his cast was
+the first time Holocron has ever been in a position to command the receiver. The
+config was edited once, to pin the Companion port to **32550** — below this
+kernel's ephemeral floor of 32768, which is why the previous ports (37489, 38229,
+46169) changed on every launch. The push was verified by reading the file back
+and confirming the herald section was untouched.
