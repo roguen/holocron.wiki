@@ -132,23 +132,35 @@ trim = audio latency after the device clock  −  display latency
 
 The display half is receiver processing plus projector processing, and **it is
 entirely downstream of the input selector**. Swapping the PC for a Shield does not
-touch it. The `−90 ms` measured on this rack is dominated by that half: the BenQ
-TK800's rated input lag is 44 ms and the real figure is about double, so roughly
-−88 ms of the −90 is display. The arithmetic and the bracket agreed on that
-independently (D-028).
+touch it, and that half is the dominant one: the BenQ TK800's rated input lag is
+44 ms and the real figure is about double.
+
+**The rack reads −30, measured 2026-08-10 at 4K 60 Hz RGB 8-bit.** It read −90
+until the projector evening changed the link from 4K 29 Hz RGB 10-bit, and that
+60 ms move is the whole reason the format caveat below is load-bearing rather
+than a footnote. Both numbers were right for the link they were measured on.
 
 So at M8:
 
-- **Do not throw the trim away and start from nothing.** −90 ms is the right
-  starting point, not a PC-specific number.
-- **Re-measure only because the audio half changed** — WASAPI exclusive mode at a
+- **Do not throw the trim away and start from nothing.** −30 ms is the right
+  starting point, not a PC-specific number — provided the Shield negotiates the
+  same 4K 60 Hz 8-bit link. If it does not, the display half is not shared and
+  none of this argument applies.
+- **Re-measure because the audio half changed** — WASAPI exclusive mode at a
   160-frame period becomes whatever Android's audio path does, and that is the
-  only term in the subtraction that moved.
-- **Expect the new value to land near −90**, and treat a large departure as
-  evidence about the Shield's audio latency rather than as a fresh calibration.
-  If it comes back at, say, −40, that is a claim that the Shield's output path
-  sits ~50 ms further behind its own clock than WASAPI does — which is a specific,
-  checkable statement rather than a mystery.
+  only term in the subtraction that should have moved.
+- **Treat a large departure from −30 as evidence about the Shield's audio
+  latency** rather than as a fresh calibration. If it comes back at, say, −80,
+  that is a claim that the Shield's output path sits ~50 ms further behind its
+  own clock than WASAPI does — a specific, checkable statement rather than a
+  mystery.
+
+The 4K 29 Hz breakdown that used to sit here — roughly −88 ms of the −90 being
+display — was derived from the rated-lag arithmetic at that link and is not
+carried forward. The 60 ms move was only partly accounted for (two refreshes of
+present pipeline went from 69 ms to 33 ms, about 36 ms of it) and **the remainder
+was never separately measured**, so there is no honest split to quote at the
+current format. See D-061 and D-064.
 
 Two caveats worth keeping, because neither is settled:
 

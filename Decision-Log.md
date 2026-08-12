@@ -4199,6 +4199,10 @@ nothing checks they agree. It is harder here, because CI cannot read the source.
 what the number is *for* and point at it, rather than repeating a figure that goes
 stale silently.
 
+**Superseded in part by D-064**, which decided the enforcement and chose the
+other mechanism: the value may be quoted anywhere, and a check makes it impossible
+to quote it wrongly. The paragraph below is what was thought at the time.
+
 Not yet enforced, and issue 265 weighs the two candidate mechanisms — a doc test
 that greps, which would have to check against `gatekeeper.example.toml` and would
 therefore check the wrong thing, versus removing the duplication outright.
@@ -4395,3 +4399,153 @@ project has recorded.
   frame accounting `played_us` depends on — for a quality difference between two
   competent resamplers that nobody has measured and that would be inaudible at
   44.1 to 48. Revisit only if somebody measures one.
+
+
+---
+
+## D-064: measured values get a committed record and a check, not a single home
+
+**2026-08-12.** Issue 265, and the enforcement D-061 left open. **This supersedes
+D-061's "rule going forward"** — quote in one place and link from everywhere else
+— and nothing else in that entry. The account of the drift there stands unchanged.
+
+### The two candidates, and why neither worked as written
+
+Issue 265 weighed a grep against `gatekeeper.example.toml`, and removing the
+duplication outright. The objection to each is in the issue and both are correct:
+the example file carries **defaults**, so `trim_ms = 0.0`, and a check against it
+would compare prose to a number that was never measured on anything. Removing the
+duplication is not a check at all — it reduces the number of places from eight to
+one and then still relies on a person to update that one.
+
+**They fail for different reasons, and only one of those reasons is repairable.**
+The grep's flaw is *which file it compares against*, which is a choice. The
+deduplication's flaw is that it has no failure mode: nothing goes red, ever.
+
+### Decided: the check, pointed at a committed record
+
+`docs/measurements.toml` is a new tracked file holding each measured value with
+its date, the bracket it came from, the resolution that bracket implies and the
+conditions it was measured under. `scripts/check-measurements.sh` enforces two
+rules over every tracked `.md` and `.toml`, and **both directions are load-bearing**:
+
+1. **A block quoting a recorded value must declare which measurement it means**,
+   in a marker that renders as nothing — `<!-- measured: trim_ms.rack -->` in
+   Markdown, `# measured: trim_ms.rack` in TOML. Without this half, a document
+   written next month drifts silently and the check reports success for text it
+   never looked at.
+2. **A block declaring a measurement must quote its current value.** This is the
+   half that catches 265: change `value` in the record and every stale document
+   fails by name and line.
+
+A superseded reading is quoted by declaring the dated key,
+`trim_ms.rack@2026-08-04`. Saying which of the two you mean is the entire point —
+a document that says −90 without saying "until 2026-08-10" is the bug, and one
+that says it *with* the date is the record D-061 was careful to preserve.
+
+Run it anywhere in the tree; it is in the hygiene job beside issue 38's version
+check, which is the sibling problem.
+
+```
+scripts/check-measurements.sh
+```
+
+### Why not the single home
+
+**The prose gets worse and the failure mode does not appear.** "It is measured at
+−30 ms on the reference rack" is what makes the README paragraph land; replacing
+it with "see the calibration doc" moves the number one click away in the document
+whose job is to answer questions without one. That cost would be worth paying for
+a mechanism — it is not worth paying for a discipline, which is what
+deduplication remains. Eight documents becoming one document still leaves a
+number that only a person can notice has gone stale.
+
+The two are also not exclusive, and the check makes deduplication **optional**
+rather than necessary: a document may now quote the figure freely, because it
+cannot quote it wrongly.
+
+### What it cannot do, said plainly
+
+**It cannot check the record against `gatekeeper.toml`.** That file is gitignored
+by design — it carries a Plex token — and CI has none. Updating the record after
+re-measuring is a human step and remains one. What changed is that it is now
+**one** human step instead of eight, and it is prompted at the moment it matters:
+`--calibrate` prints the reminder in the same block as the value.
+
+The script also compares against a local `gatekeeper.toml` when one is present,
+and reports it **without failing**. On the rack that is the only automatic sign
+that a re-measurement has not travelled out yet. It is not an error because a
+second rack legitimately has a different trim, and failing a stranger's checkout
+for owning different hardware would be wrong.
+
+### It found a twelfth document on its first run
+
+D-061 recorded eleven. `gatekeeper.example.toml` was a twelfth: its `trim_ms`
+comment still opened *"MEASURED ON ONE RACK, 2026-08-04: -90 ms"* and presented
+the superseded figure as current, ten lines above the key it documents. **The
+audit missed it and the check found it immediately**, which is the argument for
+the mechanism over the discipline stated as an observation rather than a claim.
+
+### Two implementation facts worth keeping
+
+**A trailing dot is a full stop more often than a decimal point.** The token
+matcher first rejected any value followed by `.`, to keep `−90` from matching
+inside `−90.5`. In prose most quotations end a sentence, so it silently matched
+nothing in exactly the documents it was written for. A dot is now allowed when no
+digit follows it. The failure was visible only because the run before the fix was
+compared against a run with the markers deliberately removed.
+
+**The boundary rules are what make a bare number checkable at all.** A value
+matches only when the character before it is not alphanumeric, an underscore or a
+hyphen, and the character after is not a digit. That is what keeps `android-30`
+and `2024-11-30` out of a check about a trim of −30, and across eighteen tracked
+documents it produced **no false positives**.
+
+### The wiki is outside its reach, and the manual audit found live guidance
+
+Same limitation issue 38's version check has and for the same reason: the wiki is
+a separate repository with no PR mechanism, so nothing in CI can read it. These
+pages stay a hand audit, and the hand audit run on 2026-08-12 found two passages
+that were not merely stale but **actively misleading about a measurement nobody
+has made yet**.
+
+[[Theater-and-Signal-Chain]] and the Roadmap's M8 section both told the reader to
+expect the Shield's trim to land near −90 and to treat a departure from −90 as
+evidence about Android's audio latency. The rack has read −30 since 2026-08-10.
+Issue 278 is the owner measuring exactly that value, so the stale figure would
+have sent him looking in the wrong part of the range — and the Roadmap's own M8
+criterion, twenty lines away, already said the rack's −30. **One page
+contradicted another and both were on the same screen.**
+
+Corrected rather than annotated, because guidance for a measurement that has not
+happened yet is not a record of anything. The 4K 29 Hz arithmetic that sat under
+it — roughly −88 ms of the −90 being display — was **dropped rather than
+recomputed**: only about 36 ms of the 60 ms move was accounted for, the remainder
+was never separately measured, and inventing a split for the current format would
+put a derived number where a measured one used to be.
+
+Records of what was true at the time were annotated with the date instead, not
+overwritten: the M1 exit criterion, the `v0.2.0` row in the Working Agreement, and
+D-028 and D-035 above.
+
+### Rejected
+
+- **A grep against `gatekeeper.example.toml`.** Issue 265's own objection stands:
+  the example carries defaults, so it would compare published prose against
+  `0.0`. The mechanism was worth keeping; the file it pointed at was not.
+- **Quoting the value in one place and linking to it.** D-061's rule, superseded
+  here. It removes drift by removing the duplication, at the cost of prose that
+  reads worse everywhere and with nothing that can fail. Kept as a *style*
+  preference where a document has no reason to name the figure — it is no longer
+  the enforcement.
+- **A C++ test under `ctest`.** It would run on both platforms and on every local
+  build, which is a real advantage. It cannot enumerate *tracked* files without
+  git, so it would need either a hardcoded list, which rots, or a directory walk,
+  which picks up build output and whatever is parked unstaged. The set that
+  matters is the set that is tracked.
+- **Compiling the record into the binary so the player checks it at runtime.**
+  The notices already do this and the machinery exists. It buys a check on the
+  one machine where the value changes — and `--calibrate` printing the reminder
+  buys the same thing for one line and no build step.
+- **Failing the build when a local `gatekeeper.toml` disagrees.** See above: a
+  second rack has a different trim and is not wrong.

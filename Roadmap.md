@@ -146,7 +146,7 @@ testable in CI, gives `tests/fixtures/` a purpose, and lets the numbers be trust
 - [x] The `--file` path is permanent, not scaffolding — it is how every future crystal gets cut
 - [x] `AudioFrame` is fully populated; no field is a stub
 - [x] Analysis runs headless against a fixture and produces output diffable against a golden file — *`tests/fixtures/analysis-golden.csv`, 750 frames of a generated 8-second fixture. The CSV writer lives in `holocron/frame_csv.hpp` so the golden guards **`holocron-analyze`'s own output** rather than a second copy of it that could drift. Two paths share one golden: straight into the stage, so a broken decoder cannot mask an analysis regression, and through a WAV + `Decoder` + `Resampler`, so a passing analysis cannot hide a decoder one. Compared with a 5e-4 relative tolerance because MSVC and gcc disagree in the last bit — and a third case moves `band_decay` 4% and **requires the comparison to reject it**, so a tolerance widened past usefulness goes red*
-- [x] Measured output latency, and a working manual trim in `gatekeeper.toml` -- *-90 ms, bracketed on the rack (D-028)*
+- [x] Measured output latency, and a working manual trim in `gatekeeper.toml` -- *-90 ms when this was ticked, bracketed on the rack (D-028); the rack has read -30 since 2026-08-10, at 4K 60 Hz 8-bit rather than 4K 29 Hz 10-bit*
 - [x] The debug facet draws every field: FFT bars, waveform, onset flashes, numeric readout
 - [x] Zero allocation and zero locks in the audio callback, demonstrated not assumed — *`tests/test_audio_callback.cpp` **replaces the global `operator new`**, every form including the aligned ones, with a `thread_local` counter. Zero across every state of the ring, under a concurrent writer, and **on a real device thread** through `SdlSink`. Confirmed to fail on a single `new int` added to the callback. The callback body moved to `holocron/audio_callback.hpp` first, because a test that reimplements the callback demonstrates nothing. Zero locks is `static_assert`ed as `is_always_lock_free`, since a `std::atomic` that is not takes a hidden mutex with no diagnostic*
 - [x] At least two `AudioSink` implementations exist, to prove the interface is not WASAPI-shaped
@@ -468,7 +468,9 @@ it said, why it could not be met, and what replaced it.
     real bug on any sink that opens at a rate different from the source's —
     WASAPI shared mode still does.*
   - [ ] *`trim_ms` measured on the Shield's own chain with `--calibrate`. The
-    rack's −30 belongs to the PC's path and says nothing about this one.*
+    rack's −30 is a starting point, not an answer: the display half of the
+    subtraction is shared and the AUDIO half is not, so a departure from −30 is
+    evidence about Android's output latency. Issue 278.*
 
 ### The third criterion cannot be met on this device, and that is a measurement
 
@@ -621,14 +623,21 @@ by following the project's own instructions failed on the Shield
 receiver over HDMI, and only the input differs. The trim is a *difference* —
 `audio latency after the device clock − display latency` — and the display half is
 entirely downstream of the input selector, so changing the source box does not
-touch it. That half is also the dominant one: roughly −88 ms of the measured −90 is
-the projector and the receiver (D-028).
+touch it, and that half is the dominant one.
 
-So `-90` is the right starting point at M8 rather than a PC-specific number, and a
-re-measurement is needed only because the *audio* half moved — WASAPI exclusive at
-a 160-frame period becoming whatever Android's output path does. A large departure
-from −90 is then evidence about the Shield's audio latency, which is a checkable
-claim, rather than an unexplained fresh calibration.
+So **`-30`** is the right starting point at M8 rather than a PC-specific number,
+and a re-measurement is needed because the *audio* half moved — WASAPI exclusive
+at a 160-frame period becoming whatever Android's output path does. A large
+departure from −30 is then evidence about the Shield's audio latency, which is a
+checkable claim, rather than an unexplained fresh calibration.
+
+**This paragraph said −90 until 2026-08-12**, which was the figure at 4K 29 Hz
+RGB 10-bit and stopped being current on 2026-08-10. It is corrected here rather
+than annotated because it is *guidance for a measurement that has not been made
+yet* (issue 278) — leaving it would have sent the owner looking in the wrong part
+of the range. The wiki is a separate repository with no PR mechanism and
+`scripts/check-measurements.sh` cannot reach it, so these pages stay a manual
+audit; see D-064.
 
 Two things to verify in the receiver's menus **before** re-measuring, because
 either would otherwise surface as an inexplicable trim: that both inputs are in
