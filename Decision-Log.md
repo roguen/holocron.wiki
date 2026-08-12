@@ -104,6 +104,7 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-063](#d-063-holocron-cannot-see-what-android-does-below-the-audiotrack-so-it-says-so-instead) | Holocron cannot see what Android does below the AudioTrack, so it says so instead | Accepted |
 | [D-064](#d-064-measured-values-get-a-committed-record-and-a-check-not-a-single-home) | measured values get a committed record and a check, not a single home | Accepted |
 | [D-065](#d-065-a-render-cost-is-measured-on-the-machine-paying-it-or-it-is-not-measured) | a render cost is measured on the machine paying it, or it is not measured | Accepted |
+| [D-066](#d-066-the-shield-and-the-pc-are-two-tiers-not-one-target-converging) | the Shield and the PC are two tiers, not one target converging | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** — premise void, scope narrowed |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** — now live, has measurements |
@@ -4686,3 +4687,165 @@ worth investigating**. Issue 283 closes on a number rather than on a plan.
   doing any work to reach it.
 - **Reporting only the mean.** See above; with vsync on it cannot distinguish a
   met budget from a missed one.
+
+---
+
+## D-066: the Shield and the PC are two tiers, not one target converging
+
+**Status: Accepted** · 2026-08-12 · decided by the owner after asking the question
+directly · supersedes nothing, but it settles a framing that had been implicit
+since M8 was written
+
+**The question, in the owner's words:** *"are we ever going to get visual
+performance of the Shield up to the PC? Are we gonna be able to watch 4K on the
+Shield or is that just not possible for that hardware? … if we really want to get
+the best experience in terms of visuals and in terms of sound quality, is the PC
+the ultimate choice for this?"*
+
+**The answer is no, no, and yes, and none of it is a porting problem.** All three
+walls are measured, two of them on the device itself.
+
+`CLAUDE.md` has described the Shield since 2026-08-04 as *"the long-term target …
+so the theater does not need the PC powered on"*, and M8 as the milestone that
+gets it there. Read quickly, that says the Shield **replaces** the rack. Nothing
+ever said so, and by 2026-08-11 the measurements said it cannot. This entry
+writes the correction down before the next session inherits the softer reading.
+
+### Wall 1 — shading, and it is a flat hardware ratio
+
+Measured on the Shield at 1920×1080 with `vsync = false`, against the same
+crystals on the rack ([issue 288](https://github.com/roguen/holocron/issues/288),
+recorded in D-065):
+
+| crystal | Shield | rack (RX 6800) | ratio |
+|---|---|---|---|
+| `pulse` | 5.56 ms | 0.25 ms | **22×** |
+| `drift` | 14.59 ms | 0.73 ms | **20×** |
+| `duel` | 120.97 ms | 2.50 ms | **48×** |
+
+Published figures for the two parts, for scale rather than as measurements taken
+here: Tegra X1+ is 256 Maxwell cores, roughly **0.65 TFLOPS** on **25.6 GB/s** of
+LPDDR4. The RX 6800 is roughly **16 TFLOPS** on **512 GB/s** plus 128 MB of
+Infinity Cache. That is 25× the shading and **20× the bandwidth**.
+
+**The measured 20–22× lands on the bandwidth ratio rather than the compute one**,
+which is the useful part of the comparison: these crystals are bound by memory
+traffic, not arithmetic, so a cleverer shader does not buy back the gap. `duel`
+at 48× is the outlier and is unexplained; issue 288 owns it.
+
+### Wall 2 — 4K, which is closed twice over
+
+**The ROM caps the framebuffer.** `ro.config.size_override` reads `1920,1080`,
+is read-only, and is derived from NVIDIA's `persist.vendor.sys.NV_DISPYRES=1080`.
+`wm size reset` is a no-op because it resets *to* that value. Tegra upscales to
+the 4K signal. **Nothing this project has ever rendered on the Shield was at 4K**,
+including the cast that was recorded as 3840×2160 for a day and was not
+(issue 283, corrected in `docs/shield.md` §5).
+
+**And there is no headroom if it lifted.** `drift` is the cheapest crystal in the
+vault and is at **87% of a 16.7 ms budget at 1080p**, missing frames already with
+nothing else on screen. Four times the pixels is not available at any price. That
+is why D-065 closed the `ANativeWindow_setBuffersGeometry` route on a number
+rather than on a plan.
+
+### Wall 3 — bit-perfect audio, which is the device's own policy
+
+From `/vendor/etc/audio_policy_configuration_nv.xml`, read off the device:
+**every mixer output on the Shield is 48 kHz, 16-bit.** The outputs that carry
+44.1 kHz are all `AUDIO_OUTPUT_FLAG_DIRECT`, and **the NDK exposes no DIRECT
+flag** — AAudio has no such concept, and its `EXCLUSIVE` sharing mode means
+exclusive access to an MMAP endpoint, not a bypassed mixer.
+
+Observed rather than derived (D-063): Holocron's own AudioTrack runs at
+`SRate 44100`, `PCM_FLOAT`, and AudioFlinger resamples to 48 kHz and requantises
+to 16-bit **below** the frame counter. Hi-res material collapses the same way —
+the `hra` output does 88.2 through 192 kHz and is `DIRECT` too.
+
+The rack is verified bit-perfect through WASAPI exclusive mode, and the player
+prints which of the two it got on every run. **Only one of the two boxes can make
+the claim, and it is not the Shield.**
+
+The path to the receiver is digital either way and the Onkyo's DAC is unchanged,
+so what is lost is a software resample and a 16-bit requantisation rather than an
+analog stage. Whether that is audible in the room is the owner's ears and not
+this log's business. Whether it is *measurable* is settled.
+
+### Decided
+
+**Two destinations, two tiers, permanently.**
+
+| | the PC | the Shield |
+|---|---|---|
+| what it is | the reference | the convenience tier |
+| resolution | 4K | 1080p, upscaled by Tegra |
+| crystals | all of them, with headroom | the cheap ones; `duel` and `storm` are unwatchable |
+| audio | bit-perfect, verified | 48 kHz 16-bit, by device policy |
+| costs | a PC powered on | ~10 W, silent, instant |
+
+The Shield is not a worse copy of the rack on its way to becoming the rack. It is
+a **second product tier with its own envelope**, and the work it deserves is work
+that fits that envelope — cheap crystals, `[render] scale` per entry, a shader
+cache — not work aimed at closing a 20× gap that will not close.
+
+### Consequence 1 — the two announce different names
+
+Both boxes announced themselves as `Holocron` in Plexamp's device list, which was
+harmless while only one of them existed and is not now: two identical entries on
+one account for two players that sound and look different.
+
+- **The name is the device.** `Theater PC` on the desktop build, `Theater Shield`
+  on the Android one, platform-derived in `plex_device.hpp` so the Shield is right
+  on a fresh install — a default that needs an ADB session to correct is wrong on
+  the one platform with no keyboard. `[plex] device_name` still overrides.
+- **The product is the app, and it did not move.** `product = "Holocron"` on both,
+  because that is the field Plex means by *what program is this*, and it is what
+  the account's authorised-device list shows. The owner asked for exactly this
+  split: *"they should also both identify as Holocron, being that is the app
+  running."*
+
+### Consequence 2 — both destinations are first-class, in development and in release
+
+Written into `CLAUDE.md` and the Working-Agreement rather than left as an
+intention. **Every change considers both destinations, and every version or
+milestone release produces artifacts for both and is deployed to both.**
+
+This is not new policy so much as an admission that the old policy had a hole.
+`scripts/android-check.sh` cross-compiles every TU in `src/` in CI, which is real
+and is why the Android build has not rotted — but *nothing links, packages or
+runs* for Android in CI, and no release has ever produced an APK. The Shield has
+been brought up to each version by hand, at the end, when something was noticed.
+That is how two shipped crystals reached the default vault on the target device
+at 7 fps and nothing said so.
+
+### Rejected
+
+- **Aiming M8 at parity.** The gap is 20× on bandwidth and the framebuffer is
+  capped by a read-only ROM property. There is no sequence of commits that gets
+  there.
+- **Announcing `device_class = "stb"` on the Shield.** Very probably the correct
+  word for a set-top box, and Plex clients group the list by it — so it is exactly
+  the obviously-harmless deviation that cost this project a session when dropping
+  `navigation` from the capability string made the device vanish from Plexamp with
+  no other symptom. **Match the reference first, trim afterwards with evidence.**
+  The name already answers the question; the class touches something a controller
+  may be matching on. Revisit only with a phone in hand.
+- **A native AAudio sink to recover bit-perfection.** It cannot: there is no
+  DIRECT flag in the NDK. A JNI `AudioTrack` forced onto the `multichannel` output
+  is the only road and remains unverified — the policy engine reaches for a DIRECT
+  output only when no mixer output can serve the format. D-053's rejection stands
+  for the same reasons.
+- **Dropping the Shield.** It works end to end today: it is cast to, it plays, it
+  is controllable, it drives the receiver's input, and it does it at 10 W with the
+  rack asleep. That was the whole point of M8 and none of the above takes it away.
+
+### Deliberately NOT decided
+
+**Whether a small fanless Windows box should eventually replace the Shield.** It
+was raised in the same conversation and the owner has not ruled on it. A modern
+iGPU is on the order of 10× Tegra X1+ and would keep WASAPI exclusive mode, 4K and
+the entire Windows path while idling near the Shield's power draw — so it is the
+only known way to have the rack's *experience* without the rack's *PC*. It costs
+money and it moots part of M8.
+
+Named here so it does not get decided by accident, in either direction, and so the
+next session does not rediscover it as though it were new.

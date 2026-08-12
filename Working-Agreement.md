@@ -1,4 +1,6 @@
-How this project is run. Four standing rules, set 2026-08-01.
+How this project is run. Four standing rules, set 2026-08-01, and a fifth added
+2026-08-12 when the Shield stopped being a future target and became a second
+destination that ships.
 
 ---
 
@@ -165,6 +167,41 @@ above:
 While the major version is 0, the `AudioFrame` contract may still change — though
 the intent from `v0.1.0` onward is that it does not, and that fields are only ever
 added. See [[Decision-Log]].
+
+---
+
+## 5. There are two destinations and both are first-class
+
+**The theater PC and the theater Shield.** Added 2026-08-12 on the owner's
+instruction, alongside [[Decision-Log|D-066]], which is the measurement that
+makes it necessary.
+
+The Shield is **not** the PC's successor and will never catch it: 20× the memory
+bandwidth, a ROM that caps the framebuffer at 1080p, and an audio policy that
+resamples everything to 48 kHz 16-bit. It is a **second tier with its own
+envelope**, permanently.
+
+| | the PC | the Shield |
+|---|---|---|
+| what it is | the reference | the convenience tier |
+| resolution | 4K | 1080p, upscaled by Tegra |
+| crystals | all of them, with headroom | the cheap ones only |
+| audio | bit-perfect, verified | 48 kHz 16-bit, by device policy |
+| costs | a PC powered on | ~10 W, silent, instant |
+
+- **Every change is considered against both.** A change that only makes sense on
+  one destination is fine — say which, and say why, in the commit. A change that
+  was only *thought about* on one is the failure this rule exists to stop.
+- **"It works" means it works on the box it is for.** A crystal at 60 fps on the
+  rack is not verified for the Shield until it has a frame time from the Shield.
+- **Every version and milestone release publishes for both and deploys to both** —
+  a Windows build and an APK on the GitHub release for the tag, and actually
+  installed on both boxes before the release is called done.
+
+**This rule is currently ahead of the machinery, deliberately.** CI cross-compiles
+every translation unit for Android and nothing more, and no release has ever
+carried an artifact for *either* destination. Closing that is
+[#293](https://github.com/roguen/holocron/issues/293).
 
 ---
 
