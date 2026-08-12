@@ -3888,3 +3888,65 @@ places. That is issue 265's failure mode one repository over, and it is now issu
 **Nothing was touched.** No player was started, no herald armed, no errand sent,
 and the receiver was not contacted. The only hardware question outstanding is the
 owner's own drag.
+
+### Session 18, part two — the volume units, and a fix that found two more bugs
+
+**Agent work:** roughly 2h further wall clock, approximate. **Owner's time: 45
+minutes** — three interruptions by the project's convention: the ambiguous
+"set to 60" that had to be resolved before a loudness limit could be written, the
+`volume_max` choice, and the drag capture itself. His own instructions and his
+testing are not counted; he raised them.
+
+PRs 318 and 320 merged. **600 tests on Windows**, up from 594. Issue 312 closed,
+319 opened, D-068 written.
+
+**Issue 312 was a units mismatch and nobody had considered it.** `volume_max` is
+in the receiver's protocol units; this unit uses half-step volume, so `MVL` is
+double the front-panel number. Both standing hypotheses located the fault
+upstream, and both predicted the same observed value — only a drag captured
+command by command separated them.
+
+**Two more bugs fell out of acting on the fix.**
+
+The validator carried the same units error: `volume_max` was checked against
+`1..100` because *Plex's* slider is 0..100. A real ceiling of 140 was refused
+outright, and refusing it removed the volume control from the phone entirely.
+Found by setting the corrected value and watching the player refuse it — not by
+reasoning.
+
+An existing test had **pinned the wrong assumption**, asserting that 255 was
+refused. It would have caught any move toward correctness. Retitled to what it
+actually guards, which is the spelling: `{:02X}` renders two hex digits.
+
+**Issue 319 was found in the log rather than reported.** The owner described
+casting showing the volume at full; the log of the session's first cast showed
+four `setParameters` with no human gesture, ending at 100, and the herald pushing
+the receiver to `volume_max` exactly. The timeline reported a constant 100 before
+anything had been sent, a controller reads that as a position, and echoes it back.
+The herald now asks the receiver instead, which is the first time it has ever read
+a reply.
+
+### What the instruments were worth
+
+Every finding this session came from an instrument built earlier the same day or
+from reading a log, and none from reasoning about the numbers:
+
+| finding | how |
+|---|---|
+| the phone sends 100 | the drag summary from PR 315 |
+| the panel is half the protocol value | two readings the owner called out, paired against sent values |
+| the receiver's real maximum is 82 | its own NRI document |
+| the validator refused a legal ceiling | the player said so on startup |
+| casting drives the volume to the ceiling | the log of a cast nobody had re-read |
+| `shader-cache/` was never ignored | `git status` before a commit |
+
+### Device handling
+
+The rack player was started three times and stopped twice, once by the owner with
+escape. The herald was armed throughout on his instruction, and the receiver was
+driven repeatedly by his own testing. A read-only eISCP watcher was held on the
+receiver for part of the session and **was killed by opening a second connection**,
+which is how the one-connection-at-a-time behaviour was found.
+
+The rack's `gatekeeper.toml` was edited twice, byte level with a backup each time:
+`volume_max` to 140 and `[plex] port` pinned to 32500.
