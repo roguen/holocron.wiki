@@ -27,7 +27,7 @@
 
 ## Presets are not crystals
 
-Two visualization formats will coexist in Holocron, and keeping them straight is the
+Two visualization formats coexist in Holocron, and keeping them straight is the
 whole basis of this page.
 
 | | **Crystal** | **MilkDrop preset** |
@@ -46,8 +46,8 @@ is. The preset packs are somebody else's work that Holocron can *play*.
 
 | | goes in the repo? | does its licence need thought? |
 |---|---|---|
-| **Crystal** | yes, always — it *is* the product | **Yes, genuinely.** A Shadertoy port is CC BY-NC-SA by default: non-commercial and share-alike, which is incompatible with GPL-3.0. See issues 10 and 14. |
-| **Preset** | never | **No.** It is a file on somebody's disk that the program reads. |
+| **Crystal** | yes, always — it *is* the product | **Yes, genuinely.** A Shadertoy port is CC BY-NC-SA by default, and the NC term is incompatible with GPL-3.0. See [D-014](Decision-Log#d-014-vault-crystals-must-be-original-or-gpl-compatible) and "The mirror-image risk" below. |
+| **Preset** | never | **No.** It is a file on somebody's disk that the program reads. See [D-013](Decision-Log#d-013-milkdrop-preset-packs-are-not-vendored). |
 
 So a crystal needs real thought before it is committed, and a preset needs none before it
 is played. Everything below is detail on the second half; the first half is where the
@@ -56,6 +56,9 @@ attention actually belongs.
 ---
 
 ## Why the packs are not vendored
+
+Decided once, as [D-013](Decision-Log#d-013-milkdrop-preset-packs-are-not-vendored); this
+section is the reasoning behind it.
 
 ### "No licence" does not mean "free to redistribute". It means all rights reserved.
 
@@ -102,17 +105,13 @@ the project's own licence statement untrue. Keeping the tree first-party is what
 ## What you may do with a pack you obtained yourself — anything
 
 **None of the above restricts the person running Holocron, at all.** The constraint is on
-**redistribution by this project**, and there is no version of using presets privately
-that engages it.
+**redistribution by this project**, not on private use — see the TL;DR at the top. If you
+have a preset pack on your own machine, however you got it, pointing Holocron at it is
+ordinary use of files you already have, and it is the only workflow Holocron supports.
 
-If you have a preset pack on your own machine — downloaded, installed by your distro,
-copied out of an old Winamp install — pointing Holocron at it and enjoying it is entirely
-normal use of files you already have. That is the intended workflow and the only one M4
-will support.
-
-Two things not to do: do not commit a pack into a fork of this repository and push it,
-and do not ship a Holocron build with a pack bundled inside it. Both are redistribution
-and both land you exactly where this page starts.
+Two things not to do: do not commit a pack into a fork of this repository and push it, and
+do not ship a Holocron build with a pack bundled inside it. Both are redistribution and
+both land you exactly where this page starts.
 
 ---
 
@@ -284,22 +283,32 @@ outside the working copy entirely.
 
 Everything above is about *not redistributing other people's work under our licence*.
 There is an equal and opposite risk pointing inward, and it is the more likely one to
-actually happen, because it arrives disguised as productivity.
+actually happen, because it arrives disguised as productivity. This is
+[D-014](Decision-Log#d-014-vault-crystals-must-be-original-or-gpl-compatible)'s subject;
+this section is the reasoning and the practical check.
 
 **Shadertoy's default licence is CC BY-NC-SA 3.0** — unless the author states otherwise
-in the shader source itself, which some do and most do not. Two of those letters are
-fatal here:
+in the shader source itself, which some do and most do not. The term that actually kills
+it is **NC**: GPL-3.0-or-later explicitly permits commercial use and forbids adding
+restrictions on top, and a non-commercial clause is exactly such a restriction. **ND**
+(no-derivatives) is fatal for the same reason — the GPL grants modification. Attribution
+does not fix either: a credit line satisfies BY and leaves NC and ND untouched.
 
-- **NC — non-commercial.** GPL-3.0-or-later explicitly permits commercial use and
-  forbids adding restrictions on top. A non-commercial clause is exactly such a
-  restriction, so NC content cannot be distributed as part of a GPL work.
-- **SA — share-alike.** CC BY-NC-SA is its own copyleft, and it is not GPL-compatible.
-  You cannot satisfy both licences at once for the same file.
+**SA alone (share-alike) is not the same problem.** CC BY-SA 4.0 is one-way compatible
+into GPL-3.0 — Creative Commons publishes that compatibility, and it is why the vault
+could in principle accept a CC BY-SA 4.0 shader that carries no NC or ND term. What makes
+Shadertoy's default hostile is the *NC* riding along with the SA, not the SA by itself.
 
-Attribution does not fix this. Adding a credit line satisfies the BY and leaves NC and SA
-untouched. **A crystal ported from a Shadertoy shader cannot go in the vault**, unless
-the original author has explicitly granted terms compatible with GPL-3.0-or-later — which
-does happen, and which needs to be recorded when it does, not remembered.
+**A crystal ported from a Shadertoy shader cannot go in the vault** under Shadertoy's
+default terms, unless the original author has explicitly granted terms compatible with
+GPL-3.0-or-later — which does happen, and which needs to be recorded when it does, not
+remembered.
+
+**This is checked by code, not just by eye.** `publishable()` in `src/crystal/crystal.cpp`
+rejects any `license` whose SPDX identifier contains an `NC` or `ND` segment (segment-
+matched, so it does not misfire on something like NCSA), and `tests/test_vault.cpp` runs
+it against every manifest actually in `crystals/`. A crystal that fails the check fails
+CI, not just review.
 
 ### The distinction that actually matters to a crystal author
 
@@ -314,38 +323,33 @@ provenance record and a licence check before it goes in the vault.
 
 ---
 
-## Recommendation: reserve `author`, `license`, and `source_url` at M2
+## Provenance keys in the manifest: `author`, `license`, `source_url`
 
-M2 defines the crystal manifest format. **Reserve three keys in that schema now**, even
-though every crystal in the vault at M2 will be first-party and every value will be
-identical and boring:
+M2 reserved three keys in the crystal manifest schema for exactly this page's question,
+and they now exist in `include/holocron/crystal.hpp` (`struct Provenance`) and are parsed
+by `src/crystal/crystal.cpp`. All three are **optional and inert** — a crystal that
+declares none of them loads exactly as one that does, and is treated as first-party. That
+is why nearly every crystal in `crystals/` sets nothing: `pulse.toml` is the exception,
+carrying `author` and `license` on purpose because it is the file people copy when
+starting a crystal of their own.
 
 ```toml
-# crystal manifest — recommended provenance keys, M2
 author     = "Roguen Keller"
 license    = "GPL-3.0-or-later"   # SPDX identifier
-source_url = ""                   # empty for original work
+source_url = ""                   # only set if adapted from somewhere
 ```
 
-Why now, when it looks like pure ceremony:
+**Loading is not publishing, and the loader never refuses anything over these keys** — a
+crystal on your own disk, in a vault of your own, raises no licence question regardless of
+what it declares. What the keys feed is `publishable(Provenance, out_why)`, which the test
+suite runs against `crystals/` and nothing else: a first-party crystal (no `source_url`)
+always passes, an adapted one must set `author` and `license`, and the licence must not
+carry an `NC` or `ND` SPDX segment — see "The mirror-image risk" above.
 
-- **The cost is one line per crystal today and an archaeology project later.** Retrofitting
-  provenance onto a vault of fifty crystals means reconstructing, from memory, which ones
-  started life somewhere else. That reconstruction gets less reliable every month.
-- **The first crystal that genuinely needs it will not announce itself.** It arrives as
-  "I adapted this from something I saw" — which is precisely the case where the answer
-  has to be recorded at the moment it is still known.
-- **SPDX identifiers make it machine-checkable.** A later CI job asserting that every
-  manifest declares a `license` from an allowlist is trivial if the field exists from the
-  start, and is a migration if it does not. The existing hygiene job already demonstrates
-  the pattern: cheap invariants, enforced on Linux, before there is anything to break.
-- **It makes accepting an outside contribution possible.** A contributor offering a
-  crystal has somewhere to state where it came from, and a reviewer has something
-  concrete to check instead of asking an awkward question.
-
-Treat `source_url` as the important one. `author` and `license` will be the same string
-for years; `source_url` is the field that exists to be non-empty exactly once, on the day
-it matters.
+`source_url` is the field worth taking seriously. `author` and `license` are the same
+string for years at a time; `source_url` exists to be non-empty exactly once, on the crystal
+that actually needs it, and the value of reserving it early is that the day it matters is
+also the day it is recorded rather than reconstructed from memory afterward.
 
 ---
 
@@ -355,9 +359,10 @@ it matters.
 
 - [ ] Did you write this implementation, or port it from somewhere?
 - [ ] If ported: what is the original's licence, verbatim? Is it GPL-3.0-or-later
-      compatible? Shadertoy's default is not.
+      compatible? Shadertoy's default is not — see "The mirror-image risk" above.
 - [ ] `license` set to an SPDX identifier; `source_url` filled in if it is not original.
-- [ ] Nothing under `vault/` that is not first-party or explicitly compatibly licensed.
+- [ ] Run the tests. `tests/test_vault.cpp` calls `publishable()` against every manifest
+      in `crystals/`, so a licence that does not clear D-014 fails CI rather than review.
 
 ### Before committing anything near a preset directory
 
@@ -365,13 +370,8 @@ it matters.
 - [ ] Is the pack outside the working copy entirely? It should be.
 - [ ] Did you use `git add -f` on anything? If so, why?
 
-### For M4 — done, 2026-08-09 against libprojectM 4.1.7
-
-- [x] The SPDX identifier: **`LGPL-2.1-or-later`**, from the source headers. vcpkg's
-      port metadata says `LGPL-2.1-only` and is wrong. See the answered checklist above.
-- [x] Dynamic linking, C API only — and stronger: **not linked at all** (D-039).
-- [x] No preset files entered the tree.
-
+The M4 licensing checklist (SPDX identifier, linkage, no preset in the tree) was answered
+in full above, under "The M4 checklist, answered" — 2026-08-09, against libprojectM 4.1.7.
 
 ---
 

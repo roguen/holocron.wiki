@@ -68,6 +68,42 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-027](#d-027---trim-ms-is-a-difference-not-a-latency-and-it-measures-zero) | `--trim-ms` is a difference, not a latency, and it measures zero | **Superseded by D-028** |
 | [D-028](#d-028---trim-ms-measures-85-and-the-instrument-is-the-hard-part) | `--trim-ms` measures −85, and the instrument is the hard part | Accepted |
 | [D-029](#d-029-the-primary-use-case-is-casting-from-plexamp-and-holocron-is-the-target) | The primary use case is casting from Plexamp, and Holocron is the target | Accepted |
+| [D-030](#d-030-cpp-httplib-serves-the-companion-endpoints-rather-than-a-hand-rolled-server) | cpp-httplib serves the Companion endpoints, rather than a hand-rolled server | Accepted |
+| [D-031](#d-031-a-plex-cast-target-needs-an-account-not-just-a-lan-announcement) | A Plex cast target needs an account, not just a LAN announcement | Accepted |
+| [D-032](#d-032-the-records-colours-are-part-of-the-contract-and-the-pipeline-for-them-takes-no-new-dependency) | The record's colours are part of the contract, and the pipeline for them takes no new dependency | Accepted |
+| [D-033](#d-033-the-minor-version-counts-milestones-finished-not-milestone-numbers) | The minor version counts milestones finished, not milestone numbers | Accepted |
+| [D-034](#d-034-the-control-surface-is-a-web-page-on-the-companion-port-not-an-on-screen-menu) | The control surface is a web page on the Companion port, not an on-screen menu | Accepted |
+| [D-035](#d-035-text-is-rasterized-by-the-platform-not-by-a-font-library) | Text is rasterized by the platform, not by a font library | Accepted |
+| [D-036](#d-036-a-layer-belongs-to-the-compositor-not-to-the-facet-that-draws-into-it) | A layer belongs to the compositor, not to the facet that draws into it | Accepted |
+| [D-037](#d-037-switching-crystal-crossfades-and-the-choices-inside-that-are-all-judgement) | Switching crystal crossfades, and the choices inside that are all judgement | Accepted |
+| [D-038](#d-038-lyrics-are-one-line-at-a-time-and-the-library-question-was-answered-by-asking-the-server) | Lyrics are one line at a time, and the library question was answered by asking the server | Accepted |
+| [D-039](#d-039-libprojectm-is-opened-at-runtime-not-linked) | libprojectM is opened at runtime, not linked | Accepted |
+| [D-040](#d-040-projectm-renders-into-the-back-buffer-and-is-blitted-into-its-layer) | projectM renders into the back buffer and is blitted into its layer | Accepted |
+| [D-041](#d-041-projectm-is-fed-from-audioframewaveform-not-from-a-second-pcm-tap) | projectM is fed from `AudioFrame::waveform`, not from a second PCM tap | Accepted |
+| [D-042](#d-042-projectm-is-a-vault-entry-and-a-layer-source-not-a-mode) | projectM is a vault entry and a layer source, not a mode | Accepted |
+| [D-043](#d-043-overlay-text-is-outlined-and-its-ink-has-a-luminance-floor-rather-than-sitting-on-a-bigger-scrim) | overlay text is outlined and its ink has a luminance floor, rather than sitting on a bigger scrim | Accepted |
+| [D-044](#d-044-the-artwork-cache-stays-in-memory-because-the-nas-already-answers-a-repeat-sleeve-in-1-ms) | the artwork cache stays in memory, because the NAS already answers a repeat sleeve in 1 ms | Accepted |
+| [D-045](#d-045-the-phone-is-the-control-surface-and-m6s-first-criterion-says-so) | the phone IS the control surface, and M6's first criterion says so | Accepted |
+| [D-046](#d-046-shaders-are-authored-at-version-300-es-and-compiled-unchanged-on-both-platforms) | shaders are authored at `#version 300 es` and compiled unchanged on both platforms | Accepted |
+| [D-047](#d-047-gl_rgba16f-layers-port-to-the-shield--es-32-makes-them-core-and-two-real-es-drivers-agree) | `GL_RGBA16F` layers port to the Shield — ES 3.2 makes them core, and two real ES drivers agree | Accepted |
+| [D-048](#d-048-m7-is-confirmed-against-the-receiver-and-the-input-codes-came-from-the-receiver-rather-than-a-table) | M7 is confirmed against the receiver, and the input codes came from the receiver rather than a table | Accepted |
+| [D-049](#d-049-m6-closed-on-the-projector-and-three-things-had-to-be-fixed-before-the-question-could-even-be-asked) | M6 closed on the projector, and three things had to be fixed before the question could even be asked | Accepted |
+| [D-050](#d-050-the-vault-is-re-read-while-the-player-runs-and-follow-new-defaults-off) | the vault is re-read while the player runs, and follow-new defaults off | Accepted |
+| [D-051](#d-051-the-dsa-port-is-one-bind-based-path-not-two-behind-an-ifdef) | the DSA port is one bind-based path, not two behind an `#ifdef` | Accepted |
+| [D-052](#d-052-a-herald-errand-may-be-a-template-and-a-volume-ceiling-is-mandatory) | a herald errand may be a template, and a volume ceiling is mandatory | Accepted |
+| [D-053](#d-053-on-android-the-audio-sink-is-sdlsink-and-the-question-that-framed-it-was-the-wrong-shape) | on Android the audio sink is `SdlSink`, and the question that framed it was the wrong shape | Accepted |
+| [D-054](#d-054-the-android-branches-are-behind-a-compiler-not-behind-an-ifdef-nobody-compiles) | the Android branches are behind a compiler, not behind an `#ifdef` nobody compiles | Accepted |
+| [D-055](#d-055-android-gets-the-ndks-es-header-not-a-second-glad-configuration) | Android gets the NDK's ES header, not a second glad configuration | Accepted |
+| [D-056](#d-056-the-android-application-is-one-shared-library-and-a-sixty-line-packaging-script-not-gradle) | the Android application is one shared library and a sixty-line packaging script, not Gradle | Accepted |
+| [D-057](#d-057-the-machine-identifier-is-remembered-in-a-file-beside-the-config-not-written-back-into-it) | the machine identifier is remembered in a file beside the config, not written back into it | Accepted |
+| [D-058](#d-058-the-companion-port-is-exclusive-says-why-it-failed-and-moves-rather-than-giving-up) | the Companion port is exclusive, says why it failed, and moves rather than giving up | Accepted |
+| [D-059](#d-059-a-plex-token-is-bound-to-the-client-identifier-it-was-linked-with-and-is-not-portable) | a Plex token is bound to the client identifier it was linked with, and is not portable | Accepted |
+| [D-060](#d-060-holocron-writes-the-receivers-power-and-input-and-never-its-listening-mode-on-a-shared-input) | Holocron writes the receiver's power and input, and never its listening mode on a shared input | Accepted |
+| [D-061](#d-061-a-measured-value-belongs-in-one-place-and-trim_ms-proved-it-by-drifting) | a measured value belongs in one place, and `trim_ms` proved it by drifting | **Superseded in part by D-064** |
+| [D-062](#d-062-on-a-television-backgrounding-the-app-must-not-stop-the-music-being-controllable) | on a television, backgrounding the app must not stop the music being controllable | Accepted |
+| [D-063](#d-063-holocron-cannot-see-what-android-does-below-the-audiotrack-so-it-says-so-instead) | Holocron cannot see what Android does below the AudioTrack, so it says so instead | Accepted |
+| [D-064](#d-064-measured-values-get-a-committed-record-and-a-check-not-a-single-home) | measured values get a committed record and a check, not a single home | Accepted |
+| [D-065](#d-065-a-render-cost-is-measured-on-the-machine-paying-it-or-it-is-not-measured) | a render cost is measured on the machine paying it, or it is not measured | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Open** — premise void, scope narrowed |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Open** — now live, has measurements |

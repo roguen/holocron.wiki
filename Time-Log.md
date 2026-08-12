@@ -10,6 +10,33 @@ Roguen is reading, which is the point of running it in the background.
 
 ---
 
+## Index
+
+| Section | What it covers |
+|---|---|
+| [Totals to date](#totals-to-date) | Aggregate figures for sessions 1 and 2, kept apart because they were measured differently |
+| [2026-08-01 — Session 1](#2026-08-01--session-1) | The `AudioFrame` contract, GitHub setup, working agreement, and handoff |
+| [2026-08-01 — Session 2](#2026-08-01--session-2) | Environment bring-up, decisions applied, the analysis stage, decoder and harness |
+| [2026-08-02 — Session 3](#2026-08-02--session-3) | Cutting `v0.1.7`, handed over mid-flight with a PR still running |
+| [2026-08-02 / 08-03 — Session 4](#2026-08-02--08-03--session-4) | Hot reload, the vault, config, and the measured trim |
+| [2026-08-04 — Session 5](#2026-08-04--session-5) | Holocron is castable, and D-031 on what that actually took |
+| [2026-08-08 — Session 6](#2026-08-08--session-6) | The cast bugs, `v0.2.0` tagged, M5 done |
+| [2026-08-09 — Session 7](#2026-08-09--session-7) | The beat grid, a control surface, and text |
+| [Notes on the accounting](#notes-on-the-accounting) | How blocked time, idle time and zero-scored interactions are counted |
+| [2026-08-09 — Session 8](#2026-08-09--session-8) | The compositor, the crossfade, and what is blocked |
+| [2026-08-09 — Session 8, second half](#2026-08-09--session-8-second-half) | The backlog landed: `duel`, tuning and lyrics |
+| [2026-08-09 — Session 8, third block: M3 finished](#2026-08-09--session-8-third-block-m3-finished) | M3, the compositor milestone, finished at `v0.3.0` |
+| [2026-08-09 — Session 9: M4 finished](#2026-08-09--session-9-m4-finished) | projectM linked at runtime, M4 finished at `v0.4.0` |
+| [2026-08-09 — Session 10: the owner drove the visuals](#2026-08-09--session-10-the-owner-drove-the-visuals) | The owner's own feedback pass on the crystals |
+| [2026-08-10 — Session 11: M1 finished, and one thing decided by not building it](#2026-08-10--session-11-m1-finished-and-one-thing-decided-by-not-building-it) | M1 closed, M2's last criterion, M6 started |
+| [Session 12](#session-12) | Two bugs, M7 confirmed against the receiver, M6 closed on the projector, projectM revisited |
+| [Session 13](#session-13) | The hot vault (issue 214), M8's render work, the phone's volume slider |
+| [Session 14](#session-14) | M8's platform layer, and the app runs on the Shield for the first time |
+| [Session 15 — 2026-08-11 — the Companion port, and a Windows bug found behind it](#session-15--2026-08-11--the-companion-port-and-a-windows-bug-found-behind-it) | The Companion port bug, the first Shield cast, provisioning, the audio criterion |
+| [Session 16 — 2026-08-11 — the first Plexamp cast, and the three things it broke](#session-16--2026-08-11--the-first-plexamp-cast-and-the-three-things-it-broke) | The first real phone-initiated cast, and the Shield's frame budget |
+
+---
+
 ## Totals to date
 
 Sessions 1 and 2 are kept apart below because they were measured differently: session 1

@@ -8,29 +8,29 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
-`v0.9.1`. **SEVEN milestones are finished — M5, M3, M4, M1, M2, M7 and M6.** Only **M8** remains. M1 and M2 both
-closed on 2026-08-10, M1 after ten sessions of its last two criteria sitting
-untouched and M2 by the owner authorising it once the code was done. **M7 closed 2026-08-10** when the receiver
-went on the network for the first time, and **M6 closed the same day** on the
-projector — this paragraph said it was the only one in progress at 3 of 4 for a
-while after its own table said otherwise.
+`v0.9.1`. **SEVEN milestones are finished — M1, M2, M3, M4, M5, M6 and M7.** Only
+**M8** remains. M1 and M2 both closed 2026-08-10 — M1 after ten sessions of its
+last two criteria sitting untouched, M2 by the owner authorising it once the code
+was done. M7 closed the same day when the receiver went on the network for the
+first time, and M6 closed the same day again, on the projector.
 
-**M8 is the only one in progress, and Holocron now runs on the Shield.** Its
-rendering half, its platform layer and its packaging are all finished: a crystal
-draws there, the licence panel is legible, FFmpeg has TLS and the Plex account
-path is portable. **It has been cast to** as of 2026-08-11 — a FLAC over HTTPS
-from the NAS, playing in real time with the crystal driven by it — and **`v0.9.0`
-closed the provisioning work (242)**: it keeps playing and stays controllable
-while backgrounded (**D-062**), GDM takes a `MulticastLock`, the vault ships in
-the APK and unpacks itself, and the argv-only switches that mattered got config
-keys. The Companion port closed in `v0.8.8` (247, D-058), and the token came from
-`--link` run on the rack carrying the Shield's identifier (D-059).
+**M8's rendering, platform layer, packaging and provisioning are all done.**
+Holocron runs on the Shield, draws a crystal there, and has been cast to from
+Plexamp — including the first real hand-off from the phone, which broke on its
+first attempt and was fixed the same day (issue 280). `v0.9.0` closed the
+provisioning work (issue 242, **D-062**): it keeps playing and stays controllable
+while backgrounded, GDM holds a `MulticastLock`, the vault ships inside the APK,
+and the argv-only switches that mattered got config keys.
 
-**What is left on M8 is the audio criterion below, and nothing else.**
+**What is left on M8 is the audio criterion below** — specifically, `trim_ms`
+measured on the Shield's own chain (issue 278). The criterion's wording was
+rewritten 2026-08-11 on the owner's instruction, because the original ("audio out
+at native rate without resampling by the OS") is not achievable on this hardware
+by writing code — see the M8 section for why.
 
-Its third exit criterion **was rewritten on 2026-08-11, on the owner's
-instruction**, because the Shield's audio hardware made the original unachievable
-in code — see the M8 section.
+Separately, and **not** one of M8's exit criteria: the Shield does not hold its
+render budget on two of the four shipped crystals (**D-065**, issue 288) — see
+the M8 section.
 
 | | Milestone | State | Shipped as | What is actually left |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ in code — see the M8 section.
 | ☑ | **M5** · Plex cast target | **DONE — all 6, one amended** | `v0.2.0` | every behaviour is confirmed on the rack. The last debt closed 2026-08-10: **D-044** amends the art-cache criterion to in-memory, because the NAS answers a repeat sleeve in 1 ms and already keeps the disk cache this was asking for a second copy of. |
 | ☑ | **M6** · On-screen UI | **DONE — 4 of 4, one amended** | `v0.8.0` | closed 2026-08-10 by the owner, on the projector. The last criterion was a judgement and not a task: legibility from the couch. Criterion 1 was amended earlier the same day (**D-045**: the phone IS the control surface). |
 | ☑ | **M7** · eISCP receiver hook | **DONE — 3 of 3** | `v0.7.0` | closed 2026-08-10. The receiver went on the network and the herald drove it: ONKYO TX-RZ720 at `192.168.68.128`, `SLI11 → SLI05` and `LMD80 → LMD01` read back, and the player reporting 3 commands sent and 0 failed. **It was found in `LMD80`, Dolby PLII Movie** — the milestone's own premise, observed. **D-048.** Two things still need the owner: `PWR01` from standby, and audio over HDMI in Direct. |
-| ☐ | **M8** · Android TV | **IN PROGRESS. It runs on the Shield; what is left is provisioning** | — | **Rendering:** the DSA port at `v0.8.2` (**D-051**) and the ES header at `v0.8.4` (**D-055**) — glad pinned to `gl-api-45` generated the *desktop* loader for the Android triplet, which compiled perfectly and would have been null on an ES driver (237). All 61 GL commands and 57 enums then checked against Khronos' `gl.xml` for ES ≤ 3.2; one missing, `GL_BGR`, fixed. **Platform layer:** `render_text` and `https_client` through JNI, and **the audio sink needed no code at all** (**D-053**). **Packaging** at `v0.8.5` (**D-056**): a shared library, an Activity, and a sixty-line APK script with no Gradle. **It draws there** — ES 3.2 on Tegra, `RGBA16F` compositing, a crystal on screen, hot reload, and the colophon legible — **at 1920×1080 upscaled to a 4K signal, not at 4K**; the ROM caps the UI framebuffer and `wm size reset` cannot lift it, and three documents said otherwise on the strength of the display MODE (283, D-049 repeated). `v0.8.6` gave FFmpeg TLS (239) and made the account path portable (241); `v0.8.7` made the machine identifier stick (248, **D-057**). `v0.8.8` fixed the Companion port (247). The filed diagnosis was **half right** — it is `com.plexapp.android`, the Plex PLAYER app, not Plex Media Server, and on a Shield with Plex installed Holocron cannot reliably have 32500 at all (**D-058**). **AND IT HAS BEEN CAST TO, 2026-08-11**: a FLAC over HTTPS from the NAS, playing in real time, `drift` driven by it. The token needed `--link` run on the rack with the Shield's identifier — **D-059**. **`v0.9.0` closed the provisioning work (242)** — backgrounding keeps playing and stays controllable (**D-062**), a `MulticastLock` is held, the vault ships in the APK, and four argv-only switches got config keys. **`v0.9.1` was the first cast from PLEXAMP** rather than from the rack, and it broke immediately: a handed-over queue arrives as a `playMedia` with a `containerKey` and no `createPlayQueue`, and the handler ignored it — wrong track, no advance, and a phone that spun on four empty timeline identifiers (280). Fixed and confirmed by a cast. **AND THE DEVICE DOES NOT HOLD ITS FRAME BUDGET**, which nobody knew until it was measured on 2026-08-11 (**D-065**, issue 288). At 1080p with vsync off: `pulse` 5.56 ms, `drift` **14.59 ms — 87% of a 16.7 ms budget with a worst frame of 28.41**, `duel` **120.97 ms (8.3 fps)** and `storm` **135.61 ms (7.4 fps)**. `duel` also takes **23,859 ms to compile** on Tegra against 35 ms on the rack, on the render thread — a 24-second freeze, which is what the owner reported as sluggish crystal switching. **The vault ships `storm` and `duel`**, so the default vault on the default device contains two entries that cannot be watched. 4K is closed on that measurement (283): there is no headroom for four times the pixels. **The audio criterion and this are what is left**, the audio one rewritten on the owner's instruction 2026-08-11 — see below. |
+| ☐ | **M8** · Android TV | **Rendering, platform layer, packaging and provisioning all DONE. Only the audio criterion (`trim_ms` on the Shield) is open.** | — | **Rendering** — the DSA port (**D-051**, 43 call sites, one bind-based path) and the NDK ES header (**D-055**, issue 237: glad's desktop loader would have resolved every entry point to null on Android). 61 GL commands and 57 enums checked against Khronos' `gl.xml` for ES ≤ 3.2; one missing, `GL_BGR`, fixed. **Platform layer** — `render_text` and `https_client` through JNI, and the audio sink needed no code at all (**D-053**); every TU in `src/` cross-compiles for `aarch64-linux-android30` in CI (**D-054**). **Packaging** (**D-056**): a shared library, an Activity, a sixty-line APK script with no Gradle. **It draws there** — ES 3.2 on Tegra, `RGBA16F` compositing, hot reload, the colophon legible — **at 1920×1080 upscaled to a 4K signal, not at 4K**; the ROM caps the UI framebuffer and `wm size reset` cannot lift it (issue 283, D-049 repeated). `v0.8.6`–`v0.8.8` gave FFmpeg TLS (239), a portable account path (241), a machine identifier that sticks (248, **D-057**), and a Companion port that binds honestly and moves rather than dying (247, **D-058** — the occupant is `com.plexapp.android`, the Plex player app, not Plex Media Server). **Cast to, 2026-08-11**: a 44.1 kHz FLAC over HTTPS from the NAS, position accurate to 40 ms over 40 seconds, `drift` driven by the audio. The token needed `--link` run against the Shield's own identifier (**D-059** — a token is not portable between devices). `v0.9.0` closed provisioning (issue 242, **D-062**): backgrounding keeps it playing and controllable, a `MulticastLock` is held, the vault ships in the APK, and four argv-only switches got config keys. `v0.9.1` was the first hand-off *from Plexamp* rather than posted from the rack, and it broke immediately — a handed-over queue arrives as `playMedia` with a `containerKey` and no `createPlayQueue`, which the handler ignored (issue 280) — fixed and confirmed by a cast the same day. `holocron-analyze` has run on the Shield: against the same tone through Windows/MSVC and Tegra/clang, 21,802 of 21,996 CSV cells were bit-identical and all 12 exceedances differed by exactly one printed ULP — M1's whole spine confirmed on the target.<br><br>**Separately, not a formal exit criterion: the device does not hold its render budget** (**D-065**, issue 288). At 1080p, vsync off, `pulse` (5.56 ms) and `drift` (14.59 ms, 87% of budget) are watchable; `duel` (120.97 ms, 8.3 fps) and `storm` (135.61 ms, 7.4 fps) are not, and `duel` takes 23.9 s to compile on the render thread — the freeze the owner had reported as sluggish switching. 4K is closed by this measurement: no headroom for four times the pixels.<br><br>**What remains: the audio criterion**, rewritten on the owner's instruction 2026-08-11 — three of its four sub-criteria are met; only `trim_ms` measured on the Shield's own chain (issue 278) is open. See below. |
 
 ### M1 was the oldest open milestone, and it closed on 2026-08-10
 
@@ -188,10 +188,8 @@ responsible, and collapsing them would have meant announcing M2 done on behalf o
 the person who decides it. `pulse` is deliberately honest rather than pretty, and
 nothing inherits from the debug facet, which is an instrument panel.
 
-**The envelope work shipped as `v0.5.1` and not `v0.6.0`**, because the minor number
-counts milestones *completed* (Working-Agreement §4) and publishing `v0.6.0` would
-have announced M2 finished on behalf of the person who finishes it. **He authorised
-it on 2026-08-10**, so `v0.6.0` is M2 — the fifth milestone completed.
+**The envelope work itself shipped as `v0.5.1`, a patch — `v0.6.0` is the tag for
+M2 as a whole**, per the versioning rule in [[Working-Agreement]] §4.
 
 **He has still not seen a crystal on the projector**, and closing the milestone does
 not change that. The sign-off was on the visual language as a body of work, not on
@@ -321,12 +319,12 @@ the fallback ramp when a track has no art.
 
 ---
 
-## M6 · On-screen UI — ☐ STARTED, 2 of 4
+## M6 · On-screen UI — ☑ DONE at `v0.8.0`, 4 of 4, one amended
 
-Started 2026-08-10 with the criterion that is a legal obligation rather than a
-feature: the about panel. What is left is one criterion the owner has to judge on
-the projector, and one whose wording predates the cast-target pivot and probably
-needs amending — see below.
+Closed 2026-08-10, the same day it started, when the owner judged legibility from
+the couch on the projector — the first time anything from `v0.3.0` through
+`v0.7.0` had been seen in the room it was built for. Criterion 1 was amended
+rather than built (**D-045**: the phone is the control surface) — see below.
 
 **Exit criteria**
 
@@ -362,21 +360,11 @@ is a better browser than this project would build, it is the one already in use,
 and it is where playback now starts. A second browser on the projector would be a
 worse copy of the tool sitting in the owner's hand.
 
-### Criterion 1 was amended rather than built — D-045
+### Two alternatives to criterion 1's amendment were rejected — D-045
 
-"Now playing, and control of the facet stack" was written before D-029 made this a
-cast target and before D-034 put control on the phone *deliberately*, and it
-contradicted criterion 3 below, which was already ticked and says the phone is the
-design rather than a restraint. **The owner settled it on 2026-08-10: the phone is
-the control surface.**
-
-Two alternatives were rejected and are recorded in D-045 — a transient banner
-naming the crystal when it changes, which is small and attractive and answers a
-question nobody has reported having; and Option B, the focus-model UI D-034
-deferred, which nobody has asked for in the two sessions since.
-
-**So M6 needs no focus model, no keymap and no HID remote.** What it puts on
-screen are displays: they answer a question without accepting an answer.
+A transient banner naming the crystal when it changes, which is small and
+attractive and answers a question nobody has reported having; and Option B, the
+focus-model UI D-034 deferred, which nobody has asked for since.
 
 **Assumes:** M5 delivers a now-playing session to describe.
 
@@ -396,7 +384,7 @@ does. See [[Theater-and-Signal-Chain]].
 
 ---
 
-## M8 · Android TV — ☐ IN SCOPE, started 2026-08-10
+## M8 · Android TV — ☐ IN SCOPE, only the audio criterion open
 
 **Committed.** The owner moved this from "possible, not committed" into official
 scope on 2026-08-10. Holocron on the **NVIDIA Shield Android TV Pro**, so the
@@ -409,11 +397,13 @@ it said, why it could not be met, and what replaced it.
 - [x] **Runs on the Shield as a Plex cast target, playing and drawing.** *Met
   2026-08-11. A 44.1 kHz FLAC streamed from the NAS **over HTTPS**, position
   advancing **39.98 s against 40.02 s of wall clock**, `drift` drawing at
-  3840×2160 tinted from the track's palette. The device is in
-  `/api/v2/resources` with `platform` Android and the connection at the port
-  actually bound. Also the first proof FFmpeg's Android TLS (239) works against a
-  real server. The token had to come from `--link` run on the rack carrying the
-  Shield's identifier — **D-059**, a token is not portable between devices.*
+  **1920×1080** — the ROM caps the UI framebuffer at that and upscales to the 4K
+  signal (issue 283) — its colour driven by the track's spectral centroid, not
+  the palette. The device is in `/api/v2/resources` with `platform` Android and
+  the connection at the port actually bound. Also the first proof FFmpeg's
+  Android TLS (239) works against a real server. The token had to come from
+  `--link` run on the rack carrying the Shield's identifier — **D-059**, a token
+  is not portable between devices.*
 - [x] **Crystals from the vault render unchanged, or the format's ES differences
   are documented.** *Met 2026-08-11. `drift` was opened from the device's own
   vault, six uniforms bound, compositing one `RGBA16F` layer, and hot reload
@@ -529,21 +519,24 @@ projector, so the whole use case works end to end before any porting begins.
 the crystal format, the vault, hot reload and all of M5 carry over. `WasapiSink`,
 the GL 4.5 core window and the CMake/vcpkg build do not.
 
-### Where it actually stands, 2026-08-11
+### The render, platform and packaging work — all finished
 
-**The rendering half is finished.** The DSA port at `v0.8.2` (D-051), and now the
-header it compiles against (D-055): Android takes the NDK's `<GLES3/gl32.h>`
-rather than glad, because glad pinned to `gl-api-45` generated the *desktop*
-loader for the Android triplet — which compiled perfectly and would have resolved
-every entry point to null. 61 GL commands and 57 enums were then checked against
-Khronos' own `gl.xml` for the ES ≤ 3.2 feature set; one enum was missing, `GL_BGR`
-in the screenshot path, and it is fixed.
+**Rendering.** The DSA port (**D-051**, 43 call sites, one bind-based path — ES
+has no DSA at any version) and the header it compiles against (**D-055**):
+Android takes the NDK's `<GLES3/gl32.h>` rather than glad, because glad pinned to
+`gl-api-45` generated the *desktop* loader for the Android triplet — which
+compiled perfectly and would have resolved every entry point to null (issue 237).
+61 GL commands and 57 enums were then checked against Khronos' own `gl.xml` for
+the ES ≤ 3.2 feature set; one enum was missing, `GL_BGR` in the screenshot path,
+and it is fixed.
 
-**The platform layer is about a third finished** (D-053, D-054). `render_text` and
-`https_client` have Android implementations through JNI, and the audio sink needed
-no code. Every translation unit in `src/` cross-compiles for
-`aarch64-linux-android30` in CI, and the whole dependency set builds for
-`arm64-android` in 17 minutes — so the toolchain is not the risk.
+**Platform layer.** `render_text` and `https_client` have Android implementations
+through JNI; the audio sink needed no code at all (**D-053**), because the
+question it was framed as — is `SdlSink` a shorter road than a WASAPI equivalent
+— assumed AAudio has a DIRECT-output concept the NDK actually does not expose.
+Every translation unit in `src/` cross-compiles for `aarch64-linux-android30` in
+CI (**D-054**), and the whole dependency set builds for `arm64-android` in 17
+minutes — so the toolchain was never the risk.
 
 ### HOLOCRON RUNS ON THE SHIELD, 2026-08-11
 
@@ -566,9 +559,10 @@ the vault, the final pass, and the hot reload — a `touch` over adb produced
 `reloaded "drift"` three seconds later.
 
 **And the JNI text rasterizer works, first time, on hardware.** The colophon
-renders legibly at 3840×2160. Two of the three routes to the third-party notices
-need a rasterizer and the third needs a command line an Android TV does not have,
-so that is a **licence obligation discharged**, not a nicety.
+renders legibly at the device's actual 1920×1080 framebuffer. Two of the three
+routes to the third-party notices need a rasterizer and the third needs a command
+line an Android TV does not have, so that is a **licence obligation discharged**,
+not a nicety.
 
 Three things had to be built before any of it could be seen, and none was
 foreseen: Android throws stdout away and `setprop log.redirect-stdio` is refused
@@ -597,28 +591,37 @@ and two architectures. **That is M1's whole spine confirmed on the target.** The
 player links too and has not been run — it exports `main`, and an Android
 application needs a shared object exporting `SDL_main`.
 
-**Packaging is now done and provisioning is what is left.** An adversarial audit
-on 2026-08-11 found seven hard blockers; the application itself (blockers 1, 2, 5
-and 6 below) landed the same day. The rest stand:
+**Packaging and provisioning are both now done.** An adversarial audit on
+2026-08-11 found seven hard blockers — no APK/Activity/manifest, the player
+exporting `main` where `SDLActivity` needs `SDL_main`, FFmpeg built with no TLS
+for `arm64-android` (issue 239), the account path's private WinHTTP client (issue
+241), nothing calling `set_java_vm`, config and vault being cwd-relative when an
+Activity's cwd is `/`, and an Activity launch passing no argv for thirteen
+load-bearing flags. All seven closed under issue 242: packaging at `v0.8.5`
+(**D-056**) and provisioning at `v0.9.0` (**D-062**) — backgrounding keeps the
+app playing and controllable, config and vault move off cwd, and the flags that
+mattered got config keys.
 
-| | | |
-|---|---|---|
-| No APK, Activity, manifest or packaging | the manifest is load-bearing — no `INTERNET` permission means `socket()` returns `EACCES` | [242](https://github.com/roguen/holocron/issues/242) |
-| The player exports `main`, SDLActivity needs a `.so` exporting `SDL_main` | vcpkg does not install SDL's Java side; the sources are in the port's buildtree | [242](https://github.com/roguen/holocron/issues/242) |
-| **FFmpeg for `arm64-android` has no TLS at all** | `CONFIG_HTTPS_PROTOCOL 0`, measured. FFmpeg opens the Plex stream, so **a cast would walk the album in silence** | [239](https://github.com/roguen/holocron/issues/239) |
-| The account path is a **fourth** Windows-only file with its own WinHTTP client | without it the device never appears in a controller's list | [241](https://github.com/roguen/holocron/issues/241) |
-| Nothing calls `set_java_vm` | so both new Android subsystems return `kUnsupported` | [242](https://github.com/roguen/holocron/issues/242) |
-| Config and vault are cwd-relative and cwd is `/`; APK assets are not a filesystem | losing the config loses `trim_ms`, the token, the identity and the vault | [242](https://github.com/roguen/holocron/issues/242) |
-| An Activity launch passes no argv, and thirteen load-bearing flags have no config key | `--link` prints a token to a terminal for a human to paste | [242](https://github.com/roguen/holocron/issues/242) |
+**`v0.9.1` was the first hand-off actually initiated from Plexamp**, rather than
+a `playMedia` posted from the rack, and it broke on the first attempt: a queue
+Plexamp already owns arrives as `playMedia` with a `containerKey` and no
+`createPlayQueue`, and the handler ignored it — wrong track, no advance, four
+empty timeline identifiers. Fixed and confirmed by a cast the same day (issue
+280).
 
-**Two live bugs fell out of the audit and neither is Android's:** `played_us`
-divides device frames by the source sample rate, which is 8.8% fast on any
-resampling device ([240](https://github.com/roguen/holocron/issues/240)); and
-`docs/cutting-crystals.md` handed authors `#version 450 core`, so any crystal cut
-by following the project's own instructions failed on the Shield
-([243](https://github.com/roguen/holocron/issues/243), fixed).
+**Separately, and not one of the three exit criteria above: the Shield does not
+hold its render budget on two of the four shipped crystals**, measured
+2026-08-11 (**D-065**, issue 288). At 1080p with vsync off, `pulse` (5.56 ms) and
+`drift` (14.59 ms, 87% of a 16.7 ms budget) are watchable; `duel` (120.97 ms,
+8.3 fps) and `storm` (135.61 ms, 7.4 fps) are not, and `duel` alone takes 23.9 s
+to compile on the render thread — the freeze the owner had reported as sluggish
+crystal switching. The instrument that found this (`[render]
+frame_report_seconds`) had to be built first, because every prior render figure
+in this project came from the argv-only `--frames N`, which an Activity launch
+cannot pass. 4K is closed by this measurement: there is no headroom for four
+times the pixels.
 
-**AND THE TRIM MOSTLY PORTS, which was not obvious.** Noted by the owner
+**The trim mostly ports, which was not obvious.** Noted by the owner
 2026-08-09: both the PC and the Shield reach the same projector through the same
 receiver over HDMI, and only the input differs. The trim is a *difference* —
 `audio latency after the device clock − display latency` — and the display half is
