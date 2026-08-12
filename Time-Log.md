@@ -3950,3 +3950,67 @@ which is how the one-connection-at-a-time behaviour was found.
 
 The rack's `gatekeeper.toml` was edited twice, byte level with a backup each time:
 `volume_max` to 140 and `[plex] port` pinned to 32500.
+
+### Session 18, part three — the Shield reaches parity, and a legal trap found by research
+
+**Agent work:** roughly 2h30 further wall clock. **Owner's time: 30 minutes** —
+two interruptions: the `texture_path` explanation he asked for, and the decision
+to accept the per-input uncertainty at panel 75.
+
+PR 321 opened. D-069 written. The Shield gained volume forwarding, which needed a
+whole Android toolchain that did not exist on this machine.
+
+### What it cost to change one config value on the Shield
+
+The ask was "add volume forwarding to the Shield, max 75" — two lines of TOML.
+It took an hour, and the reason is worth recording rather than resenting.
+
+The device was running a build from **before** the evening's two fixes. That build
+validates `volume_max` against `1..100`, so 150 would have been refused and the
+herald would have ignored `on_volume` entirely; and it predates the fix that stops
+a cast asserting 100 at the amplifier. **Setting a lower ceiling to make it
+"work" was available and was refused** — it would have shipped the ears-blasting
+cast behaviour to the second box hours after it was fixed on the first.
+
+So: NDK 28.2 installed, SDL3 classic-mode for `arm64-android` in 1.7 min, the
+eleven ports in **26 minutes**, 61 targets, a 45 MB APK, installed in place.
+Confirmed on the device — `capped at 150`, and the query reporting the receiver at
+70% of the ceiling.
+
+**The install upgraded rather than replaced, and that was not luck.** The debug
+keystore from whoever built `v1.0.0` was still in `build/android`, so signatures
+matched. Had they not, the uninstall would have taken `gatekeeper.toml` and
+`machine-identifier` with it — the two files backed up an hour earlier, for an
+unrelated reason.
+
+### The research found something nobody was looking for
+
+The preset survey was commissioned to answer "which pack should he download". It
+answered that, and also found a live trap: **`v0.9.0` ships the vault inside the
+APK**, and applying that pattern to presets would be redistribution of 9,795
+unlicensed works on every tagged release. Standing rule 5 makes it automatic
+rather than occasional. D-069.
+
+Also established from primary texts: Cream of the Crop's `LICENSE.md` grants
+nothing, and **zero of its 9,795 files carry any header** — the `.milk` format has
+no field for one.
+
+### A correction the owner should have from me rather than discover
+
+He said he had no preset packs on disk. **He did** — Cream of the Crop, installed
+2026-08-10, already wired into `preset_path` and already the fifth vault entry. A
+second copy was cloned before that was checked. The cost was disk space and
+nothing else, but the check was one command and should have come first.
+
+What was genuinely missing was the texture pack, and that turned out to matter
+more: **1,903 of the 9,795 presets — 19.4% — reference an external image**, and
+without a `texture_path` they silently fall back to a built-in while still
+reporting `0 preset(s) failed to load`.
+
+### Device handling
+
+The Shield was woken with the owner's agreement, which brings up the projector and
+receiver over HDMI. Its config was pulled, edited and pushed back; the app was
+force-stopped and relaunched twice. The rack player was restarted twice. The
+receiver was queried but never driven by me — every `MVL` it received today came
+from the owner's own slider.

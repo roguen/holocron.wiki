@@ -107,6 +107,7 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-066](#d-066-the-shield-and-the-pc-are-two-tiers-not-one-target-converging) | the Shield and the PC are two tiers, not one target converging | Accepted |
 | [D-067](#d-067-a-volume-ceiling-is-chosen-against-the-worst-reading-of-the-evidence-not-the-best) | a volume ceiling is chosen against the worst reading of the evidence, not the best | **Principle stands; value superseded by D-068** |
 | [D-068](#d-068-the-receivers-protocol-units-are-not-its-display-units-and-nothing-converts-between-them) | the receiver's protocol units are not its display units, and nothing converts between them | Accepted |
+| [D-069](#d-069-presets-reach-a-destination-by-the-owners-hand-never-inside-an-artifact-we-publish) | presets reach a destination by the owner's hand, never inside an artifact we publish | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Accepted** — the harness was built and is permanent |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Accepted** — it survives, and refusal is reported rather than hidden |
@@ -5097,3 +5098,97 @@ makes the automatic-conversion alternative above unimplementable without cost.
 **Revisit if** the receiver is replaced, or a second one is added that reports
 `volstep = 1`. The mapping is a property of the unit and the config comment says
 so; nothing in the code assumes it.
+
+---
+
+## D-069: presets reach a destination by the owner's hand, never inside an artifact we publish
+
+**Status:** **Accepted**
+**Date:** 2026-08-12 · **Extends:** D-039, the standing rule in `CLAUDE.md`, and [[Preset-Packs]]
+
+**Context.** The owner asked for more visualizations on both destinations, taken
+from the MilkDrop library rather than authored new. Answering it properly meant
+establishing what the packs actually permit, which had never been checked against
+the primary texts.
+
+### What the licences actually say
+
+**projectM's own default pack, Cream of the Crop, ships a `LICENSE.md` that
+grants nothing.** Fetched verbatim, it states that presets "were, in almost all
+cases, not released under any specific license", concedes that "each preset
+author holds the full copyright", then *infers* public domain status from two
+decades of wide distribution — and offers a takedown process.
+
+Three of those are fatal to reading it as a grant. Publishing freely does not
+place a work in the public domain; the projectM team is not the rights-holder and
+cannot dedicate someone else's work; and **a takedown process is affirmative
+evidence against permission** — you do not need one if you have it. GitHub's own
+detector agrees, returning `NOASSERTION`.
+
+Checked exhaustively rather than sampled: **zero of the 9,795 presets carry a
+licence, copyright or author header.** The `.milk` format has no field for one.
+Attribution exists only by filename convention, and a large share are marked as
+edits and remixes of other presets, so the authorship chain is deep, informal and
+unrecorded. **There is no realistic path to clearing this pack**, which is a
+reason to stop asking rather than to research harder.
+
+Of everything surveyed, only two sets carry a real grant: `jberg/butterchurn-presets`
+(MIT, 504 presets) and `0jar/milkdrop-presets` (WTFPL with a genuine copyright
+line, 11 presets). Both are small.
+
+### The decision
+
+**A preset directory is supplied by the owner and read from a path. It is never
+committed, and it is never placed inside an artifact this project publishes.**
+
+The second clause is the new one. The first was already the rule.
+
+### Why the second clause was needed
+
+**`v0.9.0` established a pattern that makes the mistake plausible**: the vault
+ships *inside the APK* and unpacks itself on first run. That is correct and safe —
+those are first-party GPL-3 crystals we wrote.
+
+Applying the same mechanism to presets would be **redistribution of 9,795 works by
+hundreds of copyright holders with no grant of rights, published to the world
+through a GitHub release**. And the pull toward doing it is strong rather than
+theoretical: an Android TV has no comfortable way for its owner to drop a preset
+folder onto the box, so "just bundle them like the vault" is the obvious fix to a
+real usability problem. That is exactly the shape of a mistake that gets made.
+
+**Standing rule 5 sharpens it further.** Every release must publish an APK for the
+Shield. So the bundling decision would not be a private convenience — it would be
+a public distribution, on every tag, automatically.
+
+### Consequences
+
+- **Whatever provisioning the Shield eventually gets for presets must move bytes
+  the OWNER supplies** — a directory he pushes, external storage he populates, a
+  path he types. Never bytes we ship.
+- **The APK is checkable, and was checked.** The build made 2026-08-12 carries
+  nine assets: seven first-party crystal files and two for the sync instrument.
+  Zero `.milk` files. That check is cheap and should be repeated whenever the
+  asset staging changes.
+- **Running a pack is untouched.** Downloading Cream of the Crop and pointing
+  `[projectm] preset_path` at it is the intended workflow and is what the presets
+  were publicly released for. Nothing here restricts the owner on his own machine.
+
+### Rejected
+
+- **Treating `LICENSE.md` as permission because projectM itself relies on it.**
+  Official adoption is not a licence. projectM ships these under the same
+  `NOASSERTION` posture, and inheriting an upstream project's legal exposure is
+  still taking on the exposure.
+- **Shipping only the MIT-licensed Butterchurn subset in the APK.** Clean, and it
+  buys almost nothing — 504 presets against the 9,795 he already runs, and it
+  would establish exactly the bundling mechanism this entry exists to prevent,
+  with a "but these ones are fine" exception that the next person will widen.
+- **Clearing the pack by contacting authors.** Hundreds of them, many anonymous,
+  many works derivative of other works whose authors would also need asking.
+- **A private repository for presets.** Raised by the owner and declined for a
+  different reason: it is large, re-downloadable, buys no backup value, and a
+  private repository is still a copy on somebody else's servers.
+
+**Revisit if** a substantial pack appears with a real, author-executed licence —
+CC0 or similar — at which point bundling *that* becomes a question worth asking
+on its own terms rather than as an exception to this one.
