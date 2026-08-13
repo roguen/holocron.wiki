@@ -4014,3 +4014,71 @@ receiver over HDMI. Its config was pulled, edited and pushed back; the app was
 force-stopped and relaunched twice. The rack player was restarted twice. The
 receiver was queried but never driven by me — every `MVL` it received today came
 from the owner's own slider.
+
+---
+
+## Session 19 — 2026-08-12/13 — v1.0.1, and four issues closed by measuring first
+
+**Agent work:** roughly 6h wall clock across the session, approximate — the start
+was not stamped. **Owner's time: 1h 15m** — five interruptions by the project's
+convention: the ambiguous "set to 60", the `volume_max` choice, the
+`texture_path` explanation he asked for, the panel-75 decision, and the batched
+ask that produced the seven-issue instruction. His own instructions and his own
+testing are not counted; he raised them.
+
+**`v1.0.1` released** with both artifacts, deployed to both boxes. Issues 312,
+319, 308, 316 and 298 closed. D-068, D-069 and D-070 written. **605 tests on
+Windows.**
+
+### What the release actually taught
+
+**The Windows artifact had always been a Debug build.** `scripts/build.cmd`
+configures Debug, so `v1.0.0`'s published zip imports `ucrtbased.dll`,
+`VCRUNTIME140D.dll` and `MSVCP140D.dll` — the non-redistributable debug CRT,
+absent on any machine without Visual Studio. **It would not launch for anyone
+else**, and nobody could have known, because the only machine that ever ran it is
+the one that built it.
+
+Found by an adversarial preflight run against the staged artifacts **before** the
+tag existed. The same pass found the APK carried no licence text at all —
+`libholocron.so` holds the notices and the string `GPL-3.0-or-later` and does not
+hold the GPL text — so it was distributing a GPL-3 program without conveying the
+Licence.
+
+**Checking artifacts before publishing is now the practice**, not because a rule
+said so but because the first time it was done it found two shipping defects and
+a false claim in the tag annotation.
+
+### Three of my own claims were wrong and were caught
+
+| claimed | true |
+|---|---|
+| "the first APK this machine has ever built" | The toolchain predates tonight; the shipped `.so` is a two-NDK mix. Caught by the preflight, corrected in the annotation before the tag was pushed — and again after, because I fixed one occurrence and missed the summary line. |
+| "eleven ports for arm64-android" | Nine. Dropped from the annotation rather than corrected, because the log I had could not support either number. |
+| BACK works, proved by a vanished pid | A pid also vanishes when Android reclaims a cached process. `onDestroy` is the fact; the pid was right by accident. |
+
+### The instruments kept finding things nobody was looking for
+
+- The **drag log** (315) was built to answer 312 and its first real capture
+  disproved the issue's premise outright.
+- **Repo hygiene** failed my own commit in 7 seconds over one lone CR byte inside
+  `sub(/\r$/, "")` — written as a literal carriage return where awk needs two
+  characters. It *worked*; only a check reading bytes rather than meaning could
+  have seen it.
+- The **preset survey**, commissioned to answer which pack to download, found that
+  `v0.9.0`'s ship-the-vault-in-the-APK pattern applied to presets would be
+  redistribution of 9,795 unlicensed works on every tagged release. D-069.
+- The **run log** (281's instrument) recorded why the app quit, on an unrelated
+  issue, and extended past GL context creation for the first time.
+
+### Device handling
+
+The Shield was woken with the owner's agreement, which brings up the projector and
+receiver over HDMI. It was force-stopped and relaunched perhaps a dozen times
+across the BACK testing, and had three APKs installed. The rack player was
+restarted five or six times. **The receiver was never driven by me** — every `MVL`
+it saw came from the owner's own slider, except the read-only `MVLQSTN` queries.
+
+The rack's `gatekeeper.toml` was edited four times, byte level with a backup each
+time: `volume_max` 140 then 150, `[plex] port` pinned, `texture_path` set. The
+Shield's was edited once, to add volume forwarding.

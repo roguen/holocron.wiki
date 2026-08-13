@@ -108,6 +108,7 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-067](#d-067-a-volume-ceiling-is-chosen-against-the-worst-reading-of-the-evidence-not-the-best) | a volume ceiling is chosen against the worst reading of the evidence, not the best | **Principle stands; value superseded by D-068** |
 | [D-068](#d-068-the-receivers-protocol-units-are-not-its-display-units-and-nothing-converts-between-them) | the receiver's protocol units are not its display units, and nothing converts between them | Accepted |
 | [D-069](#d-069-presets-reach-a-destination-by-the-owners-hand-never-inside-an-artifact-we-publish) | presets reach a destination by the owner's hand, never inside an artifact we publish | Accepted |
+| [D-070](#d-070-back-ends-the-app-home-does-not-and-the-difference-is-measured-rather-than-assumed) | BACK ends the app, HOME does not, and the difference is measured rather than assumed | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Accepted** — the harness was built and is permanent |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Accepted** — it survives, and refusal is reported rather than hidden |
@@ -5192,3 +5193,75 @@ a public distribution, on every tag, automatically.
 **Revisit if** a substantial pack appears with a real, author-executed licence —
 CC0 or similar — at which point bundling *that* becomes a question worth asking
 on its own terms rather than as an exception to this one.
+
+---
+
+## D-070: BACK ends the app, HOME does not, and the difference is measured rather than assumed
+
+**Status:** **Accepted**
+**Date:** 2026-08-13 · **Closes:** issue 298 · **Refines:** D-062
+
+**Context.** D-062 decided that backgrounding must not stop the music: Holocron is
+driven from a phone in another room, and whether its Activity happens to be
+foreground is not something the listener knows or should have to care about. That
+decision is right, and it made **every** exit route mean "keep playing" — including
+the one button on the remote that means the opposite.
+
+### The decision
+
+**BACK ends the Activity. HOME backgrounds it and playback continues.** They are
+different intentions and are now handled differently.
+
+`SDL_HINT_ANDROID_TRAP_BACK_BUTTON` is set to `"1"` in `android_entry.cpp`, beside
+the `BLOCK_ON_PAUSE` hint and for the same reason — SDL reads it when video
+initialises, and that file is the first Holocron code to run.
+
+### The half that is easy to get wrong
+
+**Without the hint, the handler is dead code.** Left at its default, SDL passes
+BACK to Android and the key event never reaches the loop at all. A branch on
+`SDL_SCANCODE_AC_BACK` would compile, look correct, and never fire. Anyone
+implementing this from the SDL scancode alone would ship nothing and believe
+otherwise.
+
+**What it costs:** Android's own back navigation becomes ours. That is acceptable
+here and nowhere else — Holocron is a single Activity with no stack, so there is
+nothing to navigate back to.
+
+### Measured, because a pid does not answer the question
+
+| button | `onDestroy` |
+|---|---|
+| HOME | **0** |
+| BACK | **1** — `onPause`, `surfaceDestroyed`, `onStop`, `onDestroy`, "SDLActivity thread ends" |
+
+**The process lingers after BACK, and that is not a failure.** Android caches a
+process after its Activity finishes. An earlier attempt at this verification
+concluded from a vanished pid and happened to be right — but a pid also vanishes
+when the system reclaims memory, so it does not distinguish "the app ended" from
+"the system tidied up". `onDestroy` does.
+
+### Rejected
+
+- **Ending playback on HOME too.** That is D-062 reversed, and D-062 is correct:
+  a glance at another app is not an instruction to stop the music.
+- **A `#ifdef __ANDROID__` around the branch.** A PC keyboard has no `AC_BACK`, so
+  the branch simply never fires there. A platform conditional would make the two
+  destinations diverge in source for no behavioural gain, against standing rule 5.
+- **Matching on keycode.** `AC_BACK` has no sensible keycode, and a file matching
+  some keys by keycode and one by scancode is a file where the next person picks
+  whichever they saw first. The whole chain is scancodes now.
+
+### A consequence worth more than the fix
+
+The reason for quitting is written with `say()` rather than `printf`, so it reaches
+the **run log** — a file — and not only logcat, which is a ring buffer and was
+measured to have already rolled by the time the question was asked.
+
+That required `holocron_render` to link `holocron::platform`, and it is the first
+time the run log extends past GL context creation. Issue 281 had named exactly that
+limitation: the log covered startup and nothing after. **281's cause remains
+unknown**; this widens the instrument that will describe it when it recurs.
+
+**Revisit if** Holocron ever grows a second Activity or a real back stack, at which
+point trapping the button wholesale stops being free.
