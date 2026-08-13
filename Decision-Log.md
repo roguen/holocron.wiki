@@ -5448,3 +5448,109 @@ looked like an answer.
 **Revisit if** SDL is updated, since the gate in `SDLActivity.handleNativeState` is
 the mechanism, or if the Shield is ever configured to stay awake — which would hide
 this rather than fix it.
+
+---
+
+## D-073: CI builds and signs both artifacts, and a packaging job must be rehearsed twice
+
+**Status:** **Accepted**
+**Date:** 2026-08-13 · **Closes:** issue 293 · **Serves:** standing rule 5
+
+**Context.** Rule 5 says every release publishes for both destinations and deploys
+to both. Both artifacts had always been built by hand on one machine, and that is
+not a process complaint — it shipped a defect. `v1.0.0`'s Windows zip was a Debug
+build importing `ucrtbased.dll`, `VCRUNTIME140D.dll` and `MSVCP140D.dll`. **It
+would not have launched on any computer without Visual Studio installed**, and
+nobody could have known, because the only machine that ever ran it is the one that
+built it.
+
+### The decision
+
+**Two jobs, on tags only, plus `workflow_dispatch` for rehearsal.**
+`package-windows` builds the `windows-release` preset and fails outright on a
+debug-CRT import. `package-android` decodes `ANDROID_KEYSTORE_BASE64` and refuses
+to proceed without it, before the seventeen minutes of FFmpeg rather than after.
+
+Tags only because the Android leg needs the real arm64-android dependency set;
+what a pull request needs to know is whether the code compiles for Android, and
+the existing `android` job already answers that in two minutes.
+
+### The finding that justifies the whole approach
+
+**A CI job can pass exactly once, and one rehearsal reads as proof.**
+
+Rehearsal 1 went green on all seven jobs. Rehearsal 2 failed. The only difference
+was a cache hit: `scripts/android-apk.sh` takes SDL's Java from vcpkg's
+**buildtree**, which exists only when vcpkg actually COMPILED the port. Rehearsal
+1 had no cache and built it; rehearsal 2 restored what rehearsal 1 saved, so sdl3
+was unpacked from a binary archive and packaging stopped with *"SDL's Java sources
+are not in the vcpkg buildtree."*
+
+**A release is always a warm-cache run**, so the real failure would have arrived
+mid-release. **Rehearse a packaging job at least twice.**
+
+Fixed by removing the cache from that job rather than the buildtree dependency:
+taking SDL's Java from the buildtree is deliberate, because vendoring it lets the
+Java and native halves drift and *that* failure is an `UnsatisfiedLinkError` on a
+device rather than a compile error. Tags only, so ~17 minutes a few times a year
+buys determinism.
+
+### And a green check is not a working check
+
+The debug-CRT guard passed rehearsal 1 **while proving nothing**. Two holes, both
+found by running it by hand rather than trusting the tick:
+
+- It named three DLLs. A real Debug build here imports **four** —
+  `VCRUNTIME140_1D.dll` was missing from the pattern.
+- It would have passed on **no output at all**, which is not hypothetical: run
+  locally as a control, the identical check declared a Debug binary clean because
+  **Git Bash rewrote `/IMPORTS` into `C:\Program Files\Git\IMPORTS`** and dumpbin
+  never dumped anything. The wrong answer was confident and identical in shape to
+  the right one.
+
+It now also requires the **release** runtime to be present, so an empty read fails
+instead of passing. The same MSYS trap the notes already record for adb paths, in
+a new place: use `MSYS_NO_PATHCONV=1` or `//FLAG` for any Windows tool taking a
+`/SWITCH` from Bash.
+
+### The keystore, and what it actually protects
+
+`android-apk.sh` hardcodes `-storepass android` and the alias `holocrondebug`, so
+**there is no secret password.** The key's value is CONTINUITY — that the same
+file keeps being used, because that is what Android compares when updating an
+installed app. A differently-signed APK cannot update; the only way through is an
+uninstall, which wipes the app's `gatekeeper.toml`, machine identifier and Plex
+token. That is a re-provisioning per build, not an install error.
+
+It existed in exactly one gitignored file on one machine, so losing that disk
+would have permanently orphaned the Shield's installed app. It is now in the
+private `holocron-config` repository, verified **byte-identical** to the key that
+signs the APK, and in the repository secret.
+
+**Verified end to end**: the CI-built APK's certificate matches the keystore's
+(`e17debe1…f88790bb`), and it installed over the running app on the Shield with
+`adb install -r` — no uninstall, and `gatekeeper.toml` and `machine-identifier`
+came through with identical sizes and mtimes.
+
+### Also closed: the stale library
+
+`android-apk.sh` printed `native build/android/lib/arm64-v8a/libholocron.so
+(147M)` and packaged whatever was on disk. That produced a signed, verified,
+installable APK containing **none** of a day's work, from a library four hours
+older than the sources — the line reads like a build step and is only a `stat`. It
+now compares against every source that feeds it and refuses.
+
+**It fires on a branch switch, and that is the point rather than a false
+positive**: `git checkout` rewrites the mtime of every file that differs, so
+moving between branches makes the library stale with nobody editing anything.
+That is the quietest way to reach it and is how it was first hit.
+
+### What is NOT proven
+
+**`Attach it to the release` has never executed.** All three rehearsals were
+`workflow_dispatch`, and the step is deliberately gated to tags so a rehearsal
+cannot touch a published release. The first real tag is its first run.
+
+**Revisit if** the seventeen minutes per release becomes worth removing: teach
+`android-apk.sh` to take SDL's Java path from the environment and have CI check
+out `libsdl-org/SDL` at whatever version the baseline pins.
