@@ -130,6 +130,8 @@ prediction.
 
 Mapping to the roadmap:
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.rack@2026-08-04 -->
 | Tag | Meaning |
 |---|---|
 | `v0.1.0` | Contract and repo baseline — the AudioFrame contract, docs, scaffolding. |
@@ -165,6 +167,8 @@ Mapping to the roadmap:
 | **`v0.7.0`** | **M7 finished — the sixth completed milestone.** The receiver went on the network and the herald drove it, confirmed end to end including a power-on that survives the receiver's post-wake re-initialisation. **The unit was found in `LMD80`, Dolby PLII Movie** — M7's own premise, observed. Two bugs fixed: one unplayable track could permanently stall an album, and the render loop could draw a frame `FrameHistory` had already reported as lapped. Also **D-047**: `GL_RGBA16F` is required-renderable in ES 3.2 core, confirmed on two real ES drivers. 492 → **504 tests**. |
 | **`v0.8.0`** | **M6 finished — the seventh completed milestone, and only M8 remains.** Its last criterion was a judgement, closed by the owner **on the projector** — the first time anything from `v0.3.0` through `v0.7.0` had been seen in the room it was built for. Three things had been silently wrong: no fullscreen mode at all, the desktop upscaled 1920×1080 to a 4K signal, and the link at 29 Hz to carry 10-bit the renderer never produces. Also every shader converted to GLSL ES 3.00 (#215), correcting D-046. 504 tests, zero GL errors on the freshly converted shaders. |
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.shield -->
 | `v0.8.1` | **The vault is read while the player runs** (#214). `scan_vault` had run once at startup, so a crystal that did not exist then could not be reached without a restart — which on a machine you cast to from another room is the whole cost. Copy in a `.frag` and a `.toml` and they appear in about three seconds. Deletions count too, including of the crystal on screen, which keeps drawing and says so. |
 | `v0.8.2` | **The DSA port** (D-051) — direct state access does not exist in OpenGL ES at any version. 43 call sites, and **one** bind-based path rather than two behind an `#ifdef`: bind-based GL is legal on 4.5, so the same code runs on the rack, in CI and on the Shield. A second path would be exercised only by a build that did not exist yet, and this project already has the rule from `--no-compositor`. Also an archive layer that can smooth its own binding. |
 | `v0.8.3` | **The phone's volume slider drives the receiver** (#126), raised when the owner reached for it mid-cast and nothing happened. Volume is never applied in software — that would end bit-perfect output — so it goes to the amplifier, which attenuates downstream of everything Holocron touches. `on_volume` is the **only template in the config**, and `volume_max` is required with no default, because a pass-through sends `MVL64` — full output — at the top of the slider. |

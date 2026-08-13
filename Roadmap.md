@@ -13,6 +13,8 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 ## Where every milestone stands
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.shield -->
 `v1.0.1`. **ALL EIGHT MILESTONES ARE FINISHED — M1, M2, M3, M4, M5, M6, M7 and
 M8.** M8 closed 2026-08-12, on the owner's word, when `trim_ms` was measured on
 the Shield's own chain — **+260 ms**, against the rack's −30, a difference of
@@ -69,6 +71,8 @@ Separately, and **not** one of M8's exit criteria: the Shield does not hold its
 render budget on two of the four shipped crystals (**D-065**, issue 288) — see
 the M8 section.
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.shield -->
 | | Milestone | State | Shipped as | How it closed |
 |---|---|---|---|---|
 | ☑ | **M1** · Spine and audio | **DONE — 8 of 8** | `v0.5.0` | closed 2026-08-10. The two criteria that had never been picked up in ten sessions both landed: the golden-file diff for the headless analysis, and the audio callback's allocations **counted** rather than assumed. |
@@ -158,6 +162,8 @@ a desk; that evening was the first time any of it was in the room it was built
 for, and **M6's last criterion — legibility from the couch — was judged and
 closed there**.
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.rack@2026-08-04 -->
 **Three things were silently wrong and had to be fixed before the question could
 honestly be asked** (D-049): there was no fullscreen mode at all, the desktop was
 1920×1080 upscaled to a 4K signal, and the link was negotiating 29 Hz to carry
@@ -197,6 +203,8 @@ testable in CI, gives `tests/fixtures/` a purpose, and lets the numbers be trust
 
 **Exit criteria**
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.rack@2026-08-04 -->
 - [x] `--file path.flac` plays a local file end to end, bit-perfect at its native rate where the endpoint accepts it — see the §2 platform qualifier and [#32](https://github.com/roguen/holocron/issues/32)
 - [x] The `--file` path is permanent, not scaffolding — it is how every future crystal gets cut
 - [x] `AudioFrame` is fully populated; no field is a stub
@@ -500,6 +508,7 @@ it said, why it could not be met, and what replaced it.
     was named on the command line, which an Activity launch never does. On the
     Shield, mid-cast:*
 
+<!-- measured: trim_ms.shield -->
     ```
     holocron:   audio sdl3, 882 frames per period, not bit-perfect
     holocron:   every Android mixer output is 48 kHz 16-bit and the NDK exposes no direct path
@@ -523,6 +532,8 @@ it said, why it could not be met, and what replaced it.
     the projector: clearly early at +220, clearly late at +295, midpoint +257.5,
     taken as **+260** on the 5 ms grid, resolution about ±37.5 ms.** Issue 278.*
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.shield -->
     **It does not port, and it changes sign.** +260 against the rack's −30 — a
     difference of 290 ms. This criterion was written expecting a departure from
     −30 to be "evidence about Android's output latency", and it is: `played_us`
@@ -706,12 +717,14 @@ receiver over HDMI, and only the input differs. The trim is a *difference* —
 entirely downstream of the input selector, so changing the source box does not
 touch it, and that half is the dominant one.
 
+<!-- measured: trim_ms.rack -->
 So **`-30`** is the right starting point at M8 rather than a PC-specific number,
 and a re-measurement is needed because the *audio* half moved — WASAPI exclusive
 at a 160-frame period becoming whatever Android's output path does. A large
 departure from −30 is then evidence about the Shield's audio latency, which is a
 checkable claim, rather than an unexplained fresh calibration.
 
+<!-- measured: trim_ms.rack@2026-08-04 -->
 **This paragraph said −90 until 2026-08-12**, which was the figure at 4K 29 Hz
 RGB 10-bit and stopped being current on 2026-08-10. It is corrected here rather
 than annotated because it is *guidance for a measurement that has not been made

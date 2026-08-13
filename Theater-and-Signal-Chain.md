@@ -146,11 +146,14 @@ entirely downstream of the input selector**. Swapping the PC for a Shield does n
 touch it, and that half is the dominant one: the BenQ TK800's rated input lag is
 44 ms and the real figure is about double.
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.rack@2026-08-04 -->
 **The rack reads −30, measured 2026-08-10 at 4K 60 Hz RGB 8-bit.** It read −90
 until the projector evening changed the link from 4K 29 Hz RGB 10-bit, and that
 60 ms move is the whole reason the format caveat below is load-bearing rather
 than a footnote. Both numbers were right for the link they were measured on.
 
+<!-- measured: trim_ms.shield -->
 **The Shield reads +260, measured 2026-08-12 on the projector.** Clearly early at
 +220, clearly late at +295, midpoint +257.5, taken as +260 on the 5 ms grid, so
 about ±37.5 ms. Issue 278. That closed M8.
@@ -161,6 +164,8 @@ The three bullets that used to sit here are kept below, because two of them were
 right and the one that was wrong was wrong by 290 milliseconds — which is a better
 lesson than either.
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.shield -->
 - **"Do not throw the trim away and start from nothing; −30 is the right starting
   point."** ✗ **Wrong.** The two numbers are not near each other and are not even
   on the same side of zero. Starting from −30 and sweeping ±70, which is what was
@@ -190,6 +195,7 @@ sweep was simply nowhere near far enough. **A sweep shorter than the quantity
 being measured reports "no effect" and looks like a broken feature.** The tool
 gained ±100 ms steps as a result (issue 304).
 
+<!-- measured: trim_ms.rack@2026-08-04 -->
 The 4K 29 Hz breakdown that used to sit here — roughly −88 ms of the −90 being
 display — was derived from the rated-lag arithmetic at that link and is not
 carried forward. The 60 ms move was only partly accounted for (two refreshes of
@@ -462,6 +468,7 @@ now enabled and in daily use.
 
 **Confirmed against the real hardware:**
 
+<!-- measured: trim_ms.rack -->
 - **The PC's round trip.** `trim_ms = −30` at 4K 60 Hz RGB 8-bit, measured 2026-08-10
   — see [the trim's two halves](#the-trim-has-two-halves-and-the-shield-changes-only-one-of-them).
 - **Exclusive-mode bit-perfect output on the theater HDMI endpoint.** `WasapiSink` at a
@@ -476,6 +483,7 @@ now enabled and in daily use.
 - **The Shield is on the network, on the right input, and has been cast to.** GL ES 3.2,
   `192.168.68.38`, STRM BOX (input 11) — see [confirmed input and mode codes](#confirmed-input-and-mode-codes).
 
+<!-- measured: trim_ms.shield -->
 - **The Shield's own round trip.** `trim_ms = +260` at 1920×1080 upscaled to a
   4K 59.94 signal, measured 2026-08-12 — see
   [the trim's two halves](#the-trim-has-two-halves-and-the-shield-changes-only-one-of-them).

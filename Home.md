@@ -40,6 +40,8 @@ both.
 
 ### Milestones at a glance
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.shield -->
 | | Milestone | State | Shipped as |
 |---|---|---|---|
 | ☑ | **M1** · Spine and audio | **DONE — 8 of 8**, closed 2026-08-10. The two criteria nobody had picked up in ten sessions: a golden-file diff for the headless analysis, and the audio callback's allocations **counted** rather than assumed. | `v0.5.0` |
@@ -62,6 +64,9 @@ completed milestone, in the order they finish, not the milestone's own number.
 `v0.2.0` is M5, taken out of order on purpose (D-029). Full rule in
 [[Working-Agreement]] §4; not restated below.
 
+<!-- measured: trim_ms.rack -->
+<!-- measured: trim_ms.rack@2026-08-04 -->
+<!-- measured: trim_ms.shield -->
 | | |
 |---|---|
 | **Contract** | `AudioFrame` is **signed off** (2026-08-01). All nine [§9](https://github.com/roguen/holocron/blob/main/docs/audio-frame.md#9-decisions-taken-at-sign-off) items are settled. Fields may still be added; existing meanings may not change. |
