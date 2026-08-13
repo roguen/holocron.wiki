@@ -5356,3 +5356,95 @@ or RGBA (16), so this library would have been fine and another need not be.
 sitting where a measurement belongs survives because it is plausible. This one held
 for five days across four files, and the thing that settled it was reading two
 bytes.
+
+---
+
+## D-072: a Shield with its display off does not start Holocron, and that is half of issue 281
+
+**Status:** **Accepted** — as a finding, not yet as a fix
+**Date:** 2026-08-13 · **Splits:** issue 281 into 333 and 334 · **Issue:** 333
+
+**Context.** Issue 281 had been open since 2026-08-11 with two occurrences that
+contradicted each other: one where `SDLThread` was present and no socket existed,
+and one where there was no `SDLThread` at all. Two instrumentation commits had gone
+in without a cause for either. The refusal to collapse them into one fault was the
+best judgement in the researched plan and it was correct.
+
+### What was measured
+
+**Launching Holocron while the Shield's display is OFF.** The Activity is created,
+resumed, and immediately stopped:
+
+```
+07:11:40.406 V/SDL onCreate()
+07:11:40.416 V/SDL nativeSetupJNI()
+07:11:40.487 V/SDL onStart()
+07:11:40.488 V/SDL onResume()
+07:11:40.502 V/SDL onPause()
+07:11:40.519 V/SDL onStop()
+```
+
+`onResume` to `onStop` in **15 milliseconds**. SDL creates its native thread only
+inside the RESUMED branch of `handleNativeState`, gated on a ready surface **and**
+`mIsResumedCalled` — and `onStop` clears `mIsResumedCalled` and sets
+`mCurrentNativeState = PAUSED`. There is no surface, the gate is never satisfied,
+and because `SDLSurface.surfaceChanged` is the only thing that would retry it, it
+never runs again until another `onStart`.
+
+State at the time: `mWakefulness=Asleep`, `Display Power: state=OFF`.
+
+Thread names read from `/proc/<pid>/task/*/comm` rather than inferred — no
+`SDLThread`. Consequences, all matching 281's 2026-08-12 evidence exactly: no
+listening socket for the app's uid in either `/proc/net/tcp` or `/proc/net/udp`; no
+run log, because `open_run_log` is the first thing `android_entry.cpp` does and it
+never runs; a live process carrying `SDLActivity`, the ART daemons, Binders and a
+`RenderThread`.
+
+### The control
+
+Same APK, same launch command, display woken first with
+`input keyevent KEYCODE_WAKEUP`: `mWakefulness=Awake`, **14 `SDLThread`s**, and the
+run log appears ending in `startup -- companion tcp 32550, gdm udp 32412`. One
+variable changed.
+
+**`am start` does not recover it.** A second launch into a sleeping display repeats
+the same five lifecycle calls and stops again — observed in the same logcat.
+
+### The decision
+
+**This is recorded as a diagnosed cause and NOT yet as a fix**, because what to do
+about it is a genuine choice and none of the options is obviously right: report it
+only; refuse loudly from the Java side; retry when a surface arrives, which means
+touching SDL's own gate and reintroducing the Java/native drift that
+`scripts/android-apk.sh` exists to prevent; or decide that an app launched with no
+display *should* not start a renderer, in which case the only bug is the silence.
+
+Recommended: the Java-side report first, and nothing further until a lifecycle log
+has caught an occurrence that was not deliberately provoked.
+
+### Two things this settles that are not about the cause
+
+**The Shield is CDT, UTC−5.** `Thu Aug 13 07:06:55 CDT` against `12:06:55 UTC`. So
+281's `lastSeen=2026-08-11T18:41:59Z` is **13:41:59 local**, about six hours forty
+*before* the launches in the report — the plex.tv advert **predates** the socketless
+process and was not published by it. That half of 281's title is Plex retaining a
+stale entry, and nothing in Holocron withdraws a published connection.
+
+**The projector guardrail was wrong.** The operating notes asserted that waking the
+Shield brings up the projector and receiver over HDMI. The owner reports that in
+practice he does not see it happen, and stronger: the device was asleep through this
+entire session and neither `adb install`, `monkey` nor `am start` woke it.
+
+### The lesson, and it cost four hours to learn twice in one day
+
+**An instrument checked only against a healthy box is not checked.**
+`scripts/shield-capture.sh` shipped that morning to answer exactly one question —
+does `SDLThread` exist — using `ps -A -T -o PID,TID,ETIME,S,ARGS`. `ARGS` is the
+*process* command line, so every thread printed the package name and the thread
+names were nowhere in the output. It ran, produced a plausible table, and was
+silent on the fault. Nothing about reading it would have surfaced that; the output
+looked like an answer.
+
+**Revisit if** SDL is updated, since the gate in `SDLActivity.handleNativeState` is
+the mechanism, or if the Shield is ever configured to stay awake — which would hide
+this rather than fix it.

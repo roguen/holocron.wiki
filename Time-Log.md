@@ -4181,3 +4181,56 @@ only thing it saw was the startup `MVLQSTN` read-back the player does anyway.
 
 Two synthetic `playMedia` posts to the local Companion port, both for the same
 album, both with no audio device open.
+
+### Later the same session — the Shield, and half of 281 diagnosed
+
+**Owner's time: 15m** — one interruption, four questions batched, all four
+answered. He chose: fix `extract_palette`'s weighting for 297; back the APK key up
+and give CI a copy; split 281 in two; and go ahead on the Shield. He also sent one
+unprompted correction, which is not charged because he raised it.
+
+**He was right about the projector, and about more than he claimed.** The operating
+notes said waking the Shield brings up the projector and receiver over HDMI; he
+said he does not see that happen. Measured while checking: the device was
+`mWakefulness=Asleep` for the whole session and neither `adb install`, `monkey` nor
+`am start` woke it. Only an explicit `KEYCODE_WAKEUP` did. That is the fourth time
+a symptom he reported was data rather than a mistake.
+
+### The sleeping Shield was the cause, and it fell out of trying to do rule 5
+
+The intent was modest: get the day's work onto the Shield so #331's instrumentation
+had actually run on the box it was for. Three things went wrong in a row and each
+was worth more than the original errand.
+
+**`android-apk.sh` packaged a four-hour-old library and said nothing.** It printed
+`native build/android/lib/arm64-v8a/libholocron.so (147M)`, which reads like a
+build step and is not one. Signed, verified, installable, and containing none of
+the day's work. This is the hazard issue 293 names, reproduced.
+
+**Then the installed app came up with no run log.** The process was 33 seconds old
+and the log was 1h45m old. That is not a stale install — it is issue 281's second
+failure mode, live, and the trigger was known: the display was off.
+
+**And the capture script could not say so.** Written that morning for exactly this
+moment, it used `ps -T -o ARGS` to look for `SDLThread`; `ARGS` is the process
+command line, so every thread printed the package name. It ran, produced a
+plausible table, and answered nothing. Thread names had to be read out of
+`/proc/<pid>/task/*/comm` by hand.
+
+D-072 has the whole finding. What matters for the log is the shape of it: **an
+instrument checked only against a healthy box is not checked**, and the output that
+looked most like an answer was the one that contained none.
+
+### What the day produced
+
+Five PRs — 330 (issue 116), 331 (281's instruments), 332 (`--art`), 335 (the
+capture script's own defect), and the wiki. Issue **281 closed** and split into
+**333** and **334**. Issues 116, 293 and 297 all had their diagnosis corrected on
+the record.
+
+**Not one of the three researched plans survived contact with a measurement
+intact**, and none of them was bad. 116's fix turned out to be a URL parameter
+rather than a dependency; 281's stated prerequisite test could not be written; and
+297's agreed design would have rendered *Outlandos d'Amour* pure red from a channel
+that rounded to 0.001. In every case the thing that settled it took under ten
+minutes and had been available the whole time.
