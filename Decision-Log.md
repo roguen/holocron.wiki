@@ -5554,3 +5554,179 @@ cannot touch a published release. The first real tag is its first run.
 **Revisit if** the seventeen minutes per release becomes worth removing: teach
 `android-apk.sh` to take SDL's Java path from the environment and have CI check
 out `libsdl-org/SDL` at whatever version the baseline pins.
+
+---
+
+## D-074: the palette's lightness floor was a subsidy, not a guard
+
+**Status:** **Accepted**
+**Date:** 2026-08-13 · **Closes:** issue 297 · **Splits out:** issue 343
+
+**Context.** The owner, on the projector: *"Pulse looks too dark. I realize we're
+taking it from the colors of the album."* Issue 297 wrote it up and offered three
+places the fix could live, ruling out `extract_palette` first and explicitly:
+*"wrong — it would make the palette lie about the sleeve."* That rested on a
+premise nobody had checked, that the extraction was already honest.
+
+It was not. Measured with `--art` over eighteen real sleeves, reading the palette
+back out of the real `extract_palette`: **the primary came back at a relative
+luminance below 0.05 on twelve of the eighteen.** Abbey Road, which is four men
+crossing a sunlit street, gave **0.007**. Unknown Pleasures and twenty one pilots
+gave **0.000**. So the issue's own closing question — *is it too dark on every
+record, or only on dark sleeves?* — had the answer "on bright ones too", and that
+answer moves the fix.
+
+**The mechanism.** `vibrancy_weight` scores a bucket as `population × sat_term ×
+light_term`, and the lightness term was far flatter than its own comment claimed:
+
+```
+light_term = 0.15 + 0.85 · (1 − (2L−1)²)
+```
+
+The bare parabola still returns **0.36** at a tenth of full lightness, and the
+additive floor took that to **0.456**. So a near-black region only had to be
+about **2.2×** more populous than a mid-tone one to be called the record's
+dominant colour. A black surround, a paper border or a shadow is routinely twenty
+times more populous than the subject inside it. The weighting lost every time it
+was the thing that mattered, and it did so silently.
+
+### The decision
+
+```
+light_term = 0.001 + 0.999 · (1 − (2L−1)²)⁴
+```
+
+**Two changes, and the floor is the more important of them.** A floor exists to
+stop a *degenerate image* producing a degenerate answer. The parabola is exactly
+zero at pure black and pure white, so without one, a single stray dark pixel
+outranks an entire sheet of pure white paper — 16000 × 0 loses to 1 × anything.
+That is what a floor is for. It is **not** a share of the vote, and having it be
+one was the defect.
+
+0.001 wins that argument sixteen thousand to one and is provably not carrying the
+fix: **0.0, 1e-4, 5e-4, 1e-3 and 3e-3 all give the identical primary on all
+eighteen sleeves.**
+
+**The fourth power** makes a tenth-lightness colour need **60×** the population to
+win, and a twentieth-lightness one **250×**. Chosen against what a border can
+actually be rather than to fit the eighteen: a surround can be 90% of a thumb
+against a 3% subject, which is 30×, and 60× clears it with room.
+
+**Result: twelve of eighteen below 0.05 becomes four.** Confirmed on the picture
+as well, from two binaries built from the same tree differing only in those two
+lines and run on the same command — `--art`, `--crystal pulse`, no track, so the
+spectral centroid is zero and the frame shows the primary alone, which is the
+exact worst case. Frame p99 luminance: Abbey Road 21.6 → 58.4, Unknown Pleasures
+3.0 → 128.0, Back in Black 10.4 → 83.6, twenty one pilots 3.0 → 70.0 — the last
+from an invisible ring to a strong red one.
+
+### What is deliberately not claimed
+
+**The four that remain dark are correct, not residue.** They are records that
+really are almost entirely dark; Metallica has **89% of its pixels in the darkest
+tenth**. Promoting a stray highlight to "the colour of this record" would be a
+worse bug than the one being fixed and a quieter one — **a dark picture is
+visibly wrong, a wrong hue looks deliberate.** There is a test asserting a black
+record still comes back black.
+
+**Consumption-side normalisation stays rejected**, which the owner decided before
+this was built and which the measurement supports. Normalising the pre-fix values
+invented saturated hues out of rounding error: The Police (0.001, 0, 0) → pure
+red; 3 Doors Down (0, 0, 0.001) → pure blue; Joy Division (0, 0, 0), where the
+maximum is zero and there is nothing to normalise. After this change that is true
+of four sleeves rather than fourteen, so the objection is **weaker and not
+gone**. `pulse`'s art path being dimmer than its no-art path on *every* record —
+297's "or all of them" half — is split out as **issue 343** and is the owner's
+call, being the contract-shaped decision 297's third bullet describes.
+
+### The lesson worth keeping
+
+**A test written at a ratio the defect does not reach cannot see it.** No existing
+extraction test needed re-baselining, and that had been predicted to be the main
+cost of this change. The existing case — *"a saturated subject beats a larger grey
+background"* — is written at **three parts to one**, and the old weighting was
+already right at that ratio. Real sleeves are at ten and twenty to one. The two
+new regression tests are written at 92:8 and both fail on the old weighting,
+checked by reverting it rather than assumed.
+
+---
+
+## D-075: the display wake must not be done from the render thread
+
+**Status:** **Accepted**
+**Date:** 2026-08-13 · **Serves:** issue 338 steps 0 and 1 · **Leaves open:** issue 333
+
+**Context.** The owner's ask: *"Make cold-casting work"* — pick an album in
+Plexamp with the theater off, cast it, have the theater come to life. Measured
+beforehand, most of it already did: a **running** Holocron keeps its Companion
+socket and its GDM binding with the Shield's display off, and answers a
+`playMedia` with 200. The missing piece was narrower than it looked. Nothing
+turned the screen on.
+
+### The decision, and it is about a thread rather than an API
+
+`wake_screen()` lives in the platform layer beside `acquire_multicast_lock`, same
+shape: compiled everywhere, `kUnsupported` off Android, never throws, never
+aborts. It performs `PowerManager.newWakeLock(SCREEN_BRIGHT_WAKE_LOCK |
+ACQUIRE_CAUSES_WAKEUP | ON_AFTER_RELEASE).acquire(3000)`.
+
+**It is called from the Companion server's play, queue and queue-handoff
+handlers, which run on the server's worker thread — NOT from the render loop.**
+
+That is the whole decision. A "when playback starts" hook belongs in the render
+loop by every other instinct in this codebase, and there it would not work: SDL
+parks the thread running `SDL_main` while the Activity is paused
+(`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default, and right — a render loop with
+no surface has nothing to draw into). With the display off the Activity *is*
+paused, so a command handed to the render thread is not looked at **until
+something else wakes the screen**. The wake would have waited on the thing it was
+supposed to cause, and the resulting bug would have had a perfectly plausible
+explanation available for it.
+
+The Companion server's threads are not parked, which is exactly why a cast to a
+sleeping Shield is answered at all.
+
+**A timed acquire and no release.** `ACQUIRE_CAUSES_WAKEUP` has already done the
+work by the time `acquire` returns; the three seconds only carry the display until
+the Activity resumes and SDL disables the screensaver, which holds it on from then
+on. Letting the timeout do the releasing means a fault in that file costs three
+seconds of screen rather than a projector lamp left burning overnight — and it is
+why the interface hands back no handle a caller could hold.
+
+**`SCREEN_BRIGHT` rather than `FULL_WAKE_LOCK`:** the extra thing FULL does is
+light a keyboard backlight, which a television does not have.
+
+### Step 0 came first and was not optional
+
+`companion: play`, `holocron: playing` and the audio-device line were `std::printf`.
+On the Shield stdout is logcat and logcat is a ring buffer, so **the durable file
+could say what the player started with and nothing about what it did.** During
+this very investigation the run log was read after a cast to a sleeping Shield,
+showed no playback, and the cast was concluded to have been dropped. It had not
+been. Same lesson as D-068's, one layer up: **check whether the instrument records
+the quantity before concluding anything from its silence.**
+
+The per-request transcript `companion: GET /path` is deliberately left on stdout —
+one line per request from a controller that polls would bury the four or five
+lines the run log exists to carry. There is a test asserting it stays out, because
+a later tidy-up would otherwise flood the log with nothing complaining.
+
+### Confirmed on the device
+
+Display measured **off** first — `mWakefulness=Asleep`, `Display Power: state=OFF`,
+`mScreenState=OFF`. After a `playMedia` at the Shield's Companion port: all three
+read **on**, and the run log carried the whole sequence, 18 ms from the command
+arriving to the wake being asked for.
+
+### What this does NOT settle
+
+**Whether playback begins while the Shield is asleep.** 338 asked it; this run
+cannot answer it, because the wake fired 463 ms before playback started and the
+two are no longer separable. Moot for the feature, still open as a fact.
+
+**The cold case — issue 333 — is untouched.** If Holocron is not running there is
+nothing listening to cast to, and a launch into a dark display never starts SDL's
+thread. Step 1 delivers the feature in normal use, where the Shield is left
+running; the cold case is a reboot, a force-stop, or Android reclaiming the
+process, and closing it means moving the network half into a Service independent
+of the Activity.

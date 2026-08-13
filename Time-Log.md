@@ -4234,3 +4234,98 @@ rather than a dependency; 281's stated prerequisite test could not be written; a
 297's agreed design would have rendered *Outlandos d'Amour* pure red from a channel
 that rounded to 0.001. In every case the thing that settled it took under ten
 minutes and had been available the whole time.
+
+---
+
+## Session 21 — 2026-08-13 — a floor that was quietly a subsidy, and a wake that had to move threads
+
+**Agent work:** about 3h wall clock, measured from the first tool call.
+**Owner's time: 0h.** No interruption was raised. His opening instruction is not
+counted; he raised it.
+
+Three PRs, all merged: **342** (issue 297), **344** (issue 338 step 0), **345**
+(issue 338 step 1). Issue **297 closed**, issue **343** opened for its residue.
+**621 tests on Windows**, up from 612.
+
+### The floor was doing the opposite of what its comment said
+
+297 offered three places its fix could live and ruled out `extract_palette`
+first and explicitly, on the premise that the extraction was already honest.
+Nobody had checked the premise. Eighteen real sleeves through `--art`: **the
+primary came back below 0.05 relative luminance on twelve of them**, and one of
+the twelve was Abbey Road, which is four men crossing a sunlit street.
+
+The mechanism is worth stating because it is a shape that recurs.
+`vibrancy_weight` had a **floor** on its lightness term, described in its own
+comment as the thing that stops a monochrome sleeve yielding nothing. That is
+what a floor is for. What this one actually did was hand near-black **15% of a
+mid-tone's weight** on a term that was already flat enough to give it 36% — so a
+black surround needed to be only **2.2×** more populous than the subject to be
+called the record's colour, and a surround is routinely twenty times its subject.
+
+**A guard against a degenerate input and a share of the vote are not the same
+thing**, and a constant can silently be both. The new floor is 0.001, which still
+wins the case a floor exists for — pure white scores exactly zero everywhere
+without one, so a single dark speck would take the sleeve — and is provably not
+carrying the fix, because 0.0, 1e-4, 5e-4, 1e-3 and 3e-3 all give the identical
+primary on all eighteen.
+
+Twelve down to four, and D-074 records why the four are the right answer rather
+than leftovers.
+
+### The test that could not see the bug it was written for
+
+The prediction going in, written down at the end of the last session, was that
+this would re-baseline four extraction tests. **It re-baselined none.** The
+existing case is called *"a saturated subject beats a larger grey background"* —
+precisely the property failing in the field — and it is written at **three parts
+to one**, where the old weighting was already right. Real sleeves are at ten and
+twenty to one.
+
+**A test written at a ratio the defect does not reach is a test that cannot see
+it**, and it reads as coverage in every review. The two new regression tests are
+written at 92:8, and both were checked by reverting the fix rather than assumed.
+
+### The wake had to be called from a different thread than instinct says
+
+338's step 1 is a `PowerManager` wake lock — a small piece of JNI on a
+well-worn pattern. The part that would have cost a session is where it is called
+from.
+
+Every instinct in this codebase puts a "when playback starts" hook in the render
+loop. There it would not work: SDL parks the thread running `SDL_main` while the
+Activity is paused, and with the display off the Activity **is** paused. The
+command would have sat unread **until something else woke the screen** — the wake
+waiting on the thing it exists to cause. And the failure would have arrived with
+a plausible explanation already attached, because "the cast did not take" is what
+it looks like.
+
+It is called from the Companion server's play handlers instead, which run on
+threads that are not parked — which is exactly why a cast to a sleeping Shield
+gets answered at all.
+
+Confirmed on the Shield with the display measured off first: `mWakefulness=Asleep`
+and `Display Power: state=OFF` before, both on after, and the run log carrying the
+whole sequence 18 ms from command to wake. The herald was blanked before anything
+played and restored byte-identical afterwards, verified by `cmp` and by
+`herald armed -- 3 errand(s)`.
+
+### Step 0 was the prerequisite and it earned that billing immediately
+
+The three playback lines were `std::printf`, so on the Shield they reached logcat
+and nothing durable. The previous session read the run log after a cast to a
+sleeping Shield, saw no playback, and concluded the cast had been dropped — it had
+not. The first run after the conversion put `companion: play`, `holocron: playing`
+and the audio-device line in the file, and answered the question in one read.
+
+**Check whether the instrument records the quantity before concluding anything
+from its silence.** That is the third time this project has written that sentence
+about a different instrument.
+
+### Found in passing
+
+A leaked Python string-concatenation fragment sitting in a C++ format string —
+`"control: save tuning -- %s' + NL + '"` — which compiles, prints literal garbage
+and swallows the line break. Written by a previous session hitting the
+backslash-escape trap the agent notes already warn about. One instance in the
+tree; fixed alongside the lines around it.
