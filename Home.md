@@ -6,18 +6,31 @@
 
 ## Current status
 
-**`v1.0.1`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
+**`v1.0.2`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
 to it from the phone — on the PC **and** on the Shield. M8 closed 2026-08-12 when
 `trim_ms` was measured on the Shield's own chain, and `1.0.0` was taken the same
 day because the same build did the whole job on both destinations.
 
-**`v1.0.1` carries the volume units fix (D-068), the cast-volume query (#319), and
-volume forwarding brought to the Shield, which had none.** It is also the first
+<!-- measured: artwork_png.count -->
+<!-- measured: artwork_png.rate -->
+**`v1.0.2` is the first release CI built and signed**, and it fixes album art on
+**157 of 2,450** covers — **6.4%** of a real library, and 28.2% of the AudioBooks
+section. Plex's photo transcoder does not transcode: it resizes and hands back
+whatever format the sleeve was stored in, labelled `image/jpeg` either way, so a
+PNG cover arrived undecodable and took the album's palette with it. One URL
+parameter fixed it, not zlib. Issue 281 was split once one of its two faults was
+diagnosed, and the packaging work found three defects each invisible until the
+exact circumstance it was gated behind occurred (**D-073**).
+
+**`v1.0.1` carried the volume units fix (D-068), the cast-volume query (#319), and
+volume forwarding brought to the Shield, which had none.** It was also the first
 release whose artifacts were checked *before* publication rather than after — a
 preflight found the Windows zip had always been a **Debug** build, importing the
 non-redistributable debug CRT and unable to launch on a machine without Visual
-Studio, and that the APK carried **no licence text at all**. Both fixed here;
-`v1.0.0`'s published zip is almost certainly still affected.
+Studio, and that the APK carried **no licence text at all**. Both fixed there, and
+**`v1.0.0`'s broken zip has since been deleted** from that release with a note
+saying why. `v1.0.2` makes the debug-CRT check a build failure rather than a thing
+somebody has to remember.
 
 **The current phase is refinement, not construction.** Nothing on the list below
 is a milestone; what is left is the issue list, and `1.0.0` never claimed that was

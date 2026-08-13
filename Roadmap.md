@@ -15,7 +15,7 @@ Version mapping and the branch/PR rules are in [[Working-Agreement]].
 
 <!-- measured: trim_ms.rack -->
 <!-- measured: trim_ms.shield -->
-`v1.0.1`. **ALL EIGHT MILESTONES ARE FINISHED — M1, M2, M3, M4, M5, M6, M7 and
+`v1.0.2`. **ALL EIGHT MILESTONES ARE FINISHED — M1, M2, M3, M4, M5, M6, M7 and
 M8.** M8 closed 2026-08-12, on the owner's word, when `trim_ms` was measured on
 the Shield's own chain — **+260 ms**, against the rack's −30, a difference of
 290 ms and a change of sign.
