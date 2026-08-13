@@ -5265,3 +5265,94 @@ unknown**; this widens the instrument that will describe it when it recurs.
 
 **Revisit if** Holocron ever grows a second Activity or a real back stack, at which
 point trapping the button wholesale stops being free.
+
+---
+
+## D-071: the photo transcoder does not transcode, and PNG art was never moot
+
+**Status:** **Accepted**
+**Date:** 2026-08-13 · **Refines:** the "Decision 3" paragraph in the album-art
+entry above, which is now known to be wrong · **Issue:** 116
+
+**Context.** The album-art entry recorded three decisions, and the third read: *PNG
+is refused rather than supported, and deferred rather than fixed* — on the grounds
+that Holocron fetches art from Plex through the photo transcoder, which returns
+JPEG, so the PNG path was a latent limitation kept only against the day zlib
+arrived. `image_decode.hpp`, `test_image_decode.cpp`, `CLAUDE.md` and `README.md`
+all repeated some form of it.
+
+**Nobody had looked at the bytes.** The plan for 116 opened with a five-minute
+measurement to turn *inferred* into *measured*, and it inverted the conclusion.
+
+### What was measured
+
+Every album in all three artist-type sections on the reference library, requested
+through `/photo/:/transcode` at 512×512 with exactly what `artwork_path()` sent,
+classified by the **first bytes of the body** rather than the content type:
+
+| section | JPEG | PNG | PNG % |
+|---|---|---|---|
+| AudioBooks | 321 | 126 | 28.2% |
+| Music | 1,967 | 31 | 1.6% |
+| Radio Dramas | 5 | 0 | 0.0% |
+| **total** | **2,293** | **157** | **6.4%** |
+
+Recorded as `artwork_png.count` and `artwork_png.rate` in
+`docs/measurements.toml`.
+
+### The decision
+
+**Ask the transcoder for JPEG: `&format=jpeg` on the artwork request.** That takes
+it to 0 of 2,450. No new dependency, nothing new shipped on either destination.
+
+**The endpoint called `/photo/:/transcode` does not transcode.** It resizes and
+passes the source format straight through. It also labelled every one of those 157
+responses `image/jpeg` and ignored `Accept: image/jpeg` — the same lie `sniff()`
+was already written to survive, and the only reason this failed cleanly rather
+than feeding the palette noise.
+
+So 116 was **live, not latent**: 157 albums lost their artwork *and* the palette
+drawn from it, and the only symptom was the picture going grey with nothing said
+anywhere.
+
+### Two things that are not guessable
+
+**The spelling is load-bearing.** `format=jpg` and `format=JPEG` are both accepted,
+ignored, and answered with the source format — no error, no warning. Only lowercase
+`jpeg` works. A silently-ignored parameter is indistinguishable from a working one,
+which is why the test pins it character by character.
+
+**zlib was never the fix, and the filed cause was wrong twice over.**
+`default-features: false` did not drop zlib: zlib is not among the vcpkg ffmpeg
+port's default features at the pinned baseline either, so flipping that back would
+pull in avdevice, avfilter and swscale and *still* leave PNG refused. The real
+mechanism is FFmpeg's own configure — `png_decoder_select="inflate_wrapper"`,
+`inflate_wrapper_deps="zlib"` — against a build that is `--disable-zlib`.
+
+### The silence was the other half, and it is closed
+
+A server too old to know `format` degrades to the old behaviour **without saying
+so**, so the instrumentation still earns its place. `decode_image` now fills
+`out_detail` on all seven non-`kOk` returns — three used to return blank, so
+whether a failure could be diagnosed depended on which one you hit — and
+`ArtworkLoader` says both the enum and the detail through `say()`, which on the
+Shield reaches `holocron.log` rather than a logcat ring buffer.
+
+**Verified as a paired observation on the rack**, casting a real PNG-sleeved album
+through the real Companion handler twice and changing only the URL parameter.
+Without it the log named the format and the remedy; with it, nothing. The fix and
+the instrument, each checked once.
+
+### What stays open, and why zlib still would not finish it
+
+116 remains open for the day art is read from a **local file**, where there is no
+request to add a parameter to. Even then, zlib alone is a first step and not the
+job: `pngdec.c` emits ten pixel layouts — PAL8, MONOBLACK, YA8, YA16BE, GRAY16BE,
+RGB48BE and RGBA64BE beyond the four `packed_to_rgba` handles — and indexed PNG is
+ordinary for simple cover art. Every PNG in this census happened to be RGB24 (141)
+or RGBA (16), so this library would have been fine and another need not be.
+
+**The general lesson, and it is the same one three times over now.** An inference
+sitting where a measurement belongs survives because it is plausible. This one held
+for five days across four files, and the thing that settled it was reading two
+bytes.

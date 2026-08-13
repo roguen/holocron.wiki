@@ -4082,3 +4082,102 @@ it saw came from the owner's own slider, except the read-only `MVLQSTN` queries.
 The rack's `gatekeeper.toml` was edited four times, byte level with a backup each
 time: `volume_max` 140 then 150, `[plex] port` pinned, `texture_path` set. The
 Shield's was edited once, to add volume forwarding.
+
+---
+
+## Session 20 — 2026-08-13 — two bytes settled a five-day-old inference
+
+**Agent work:** about 3h wall clock so far, measured from the first tool call.
+**Owner's time: 0h** at the time of writing — no interruption has been raised yet;
+one batched ask is being held. His own opening instruction is not counted, he
+raised it.
+
+Issue 116 fixed and merged (PR 330). Issue 281's instrumentation opened as PR 331.
+**612 tests on Windows, 609 on Linux** — the counts genuinely differ by one and
+earlier entries here that gave a single number for both were guessing.
+
+### The measurement that inverted its own plan, and then inverted the fix
+
+Issue 116 had a researched plan and an adversarial critique. The critique's best
+contribution was a five-minute step 0: *before any code, fetch one thumb and look
+at the first two bytes*, on the grounds that the whole recommendation rested on an
+inference — "art always arrives as JPEG" — drawn from a **request header**.
+
+It was not JPEG. **157 of 2,450 album thumbs came back PNG** — 6.4%, and very
+unevenly: 1.6% in Music against 28.2% in AudioBooks. `/photo/:/transcode` resizes
+and passes the source format straight through, and labels every one of them
+`image/jpeg` regardless. So 116 was **live, not latent**, and 157 albums had been
+losing their artwork and the palette drawn from it with nothing said anywhere.
+
+Then the fix inverted too. The plan's recommendation was "do not add zlib, close
+the silence instead"; the critique's was "if it is PNG, the zlib question goes to
+the owner as a defect". **Neither.** `&format=jpeg` takes it to 0 of 2,450 — one
+URL parameter, no dependency, no licence text, nothing new shipped, and no
+question for the owner at all.
+
+**The spelling is load-bearing and only a sweep would have found it.**
+`format=jpg` and `format=JPEG` are both accepted, ignored, and answered with the
+source format — no error, no warning. A silently-ignored parameter looks exactly
+like a working one.
+
+### Three things worth keeping from how it was checked
+
+**A census beat a sample.** The critique asked for one thumb. One thumb would have
+answered the yes/no question and would have said nothing about the *rate*, and the
+rate is what made this a live defect rather than a curiosity — nor would it have
+found that the rate differs seventeen-fold between two sections of the same
+library.
+
+**The paired cast is what proves an instrument.** The same PNG-sleeved album cast
+through the real Companion handler twice, changing only the URL parameter: without
+it the log named the format and the remedy, with it nothing. That checks the fix
+and the new diagnostic in one run each, and it is the only test the `say()` line
+will ever get.
+
+**Reverting each new assertion individually.** Three of the four new tests go red
+without their fix. The fourth passes against unfixed code and says so in its own
+comment, so nobody counts it as coverage.
+
+### The plan for 281 had a prerequisite whose test cannot be written
+
+The critique's step 0 was "make `CompanionServer` restartable", with a test said to
+fail today: bind a fixture socket, `start()` → `kBindFailed`, close it, `start()`
+again → should be `kOk`.
+
+**A held port does not return `kBindFailed`.** It takes the *move* path and returns
+`kOk` with a "moved to port N" detail — and a test asserting exactly that has been
+green in the suite since it was written. Reaching `kBindFailed` needs
+`bind_to_any_port` to fail as well, i.e. the machine out of ephemeral ports.
+
+The httplib latch behind the claim is real and was fixed anyway, labelled in the
+code as unreachable today rather than dressed in a test that proves nothing. The
+second correction is the useful one: `stop()` **does** recover the accept-death
+case, and what a retry actually needs is to call `stop()` before `start()`,
+because a bare `start()` returns `kAlreadyRunning`.
+
+**Two adversarial critiques, two overstated prerequisites.** Both were far more
+right than wrong — 116's PAL8 finding and 281's refusal to collapse two
+occurrences into one fault are the most valuable things in either document. But
+"there is a test that fails today" was checkable, and in both cases checking it
+was cheaper than believing it.
+
+### The rule-5 failure the critique found, which was the real one
+
+`open_run_log` had **exactly one caller in the whole tree**, `android_entry.cpp`.
+There was no run log on Windows at all, so every diagnostic added for 281 would
+have been worth nothing on the rack — not "lower marginal value", zero. Fixed in
+the same commit that adds `say_err`, and confirmed by running the player and
+reading the file.
+
+### Device handling
+
+**The Shield was not touched and has not been woken.** The rack player was started
+three times, all windowed at 960×540 or 640×360 with `--no-audio`, and stopped each
+time.
+
+`[herald] on_start` was blanked for the two cast runs and restored afterwards,
+verified byte-identical against a backup. **The receiver was never driven** — the
+only thing it saw was the startup `MVLQSTN` read-back the player does anyway.
+
+Two synthetic `playMedia` posts to the local Companion port, both for the same
+album, both with no audio device open.
