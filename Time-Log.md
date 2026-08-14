@@ -4446,3 +4446,101 @@ One loose end: the misconfigured `holocron.exe` from the failed first
 attempt was still running when this was found (PID 8516, holding port
 32500, throwaway identity) and was still running when this session's work
 was handed off. Asked whether to close it; not yet answered.
+
+## Session 22, second block — the Shield came free and issue 333's Service got built
+
+**Agent work: roughly 2h further wall clock, estimated.** **Owner's time: 0h**
+for this block — he released the Shield unprompted and asked for the work to
+continue, which is not a check-in the agent raised.
+
+Two more PRs merged: **353** (a defect in `shield-capture.sh`) and **354**
+(the Service itself). **625 tests on Windows**, unchanged, because none of
+this is desktop behaviour.
+
+### The instrument lied first, and it took ten minutes to catch
+
+The block opened by pointing `shield-capture.sh` at the Shield, and its
+verdict said `SDLThread PRESENT -- native code ran... this is the 2026-08-11
+shape, which is the one still unexplained` — i.e. a live recurrence of the
+one open unexplained fault. It was not. The owner had pressed Escape.
+
+A deliberate quit produces exactly that state: the process lingers with
+`SDLThread` in it, because Android caches it after the Activity ends
+(D-070), and the sockets are gone because the app genuinely closed them.
+**Bit-for-bit the shape the verdict attributes to the fault.**
+
+This is the same misreading already recorded from 2026-08-13, where a quit
+was read as a fault and Holocron was relaunched over somebody watching a
+film. Written down twice and repeated anyway on the third occasion — so the
+check moved into the instrument rather than into a third paragraph. The
+verdict now prints the run log's last line and says *"do not relaunch it
+without asking"*.
+
+**The general form is worth keeping: a verdict that names one cause for a
+state should be asked whether a benign cause produces the same state.** This
+one had never been run against a cleanly-quit app.
+
+### The Service works, and the run log is the proof
+
+```
+holocron: the Service gave the sockets up
+holocron: GDM on UDP 32412, Companion on TCP 32550
+holocron: quit requested by AC Back
+service: took the sockets back on companion tcp 32550
+```
+
+Same port, no move, no gap. After the BACK the Activity is gone from
+`dumpsys activities`, the launcher has focus, and `/resources` still answers
+as `Theater Shield`. **Pressing BACK used to take the box off the network
+until somebody launched Holocron again.**
+
+### Ownership was the part the design had not seen
+
+The design comment written earlier in the session held its shape, and missed
+one thing that only appeared on contact: two components in one process can
+each bind the same port, and **the loser does not fail**. `CompanionServer`
+moves to a free port rather than refuse (issue 247, right for its own
+reasons). The device would then announce — over GDM *and* to plex.tv — a
+port about to stop answering. Discoverable but not castable, one launch
+later, with nothing in any log.
+
+So there is one owner at a time and the player always wins, because the
+player is the thing that can actually play something.
+
+**A second bug in the same area was caught by reasoning rather than by a
+test, and no test was available to catch it**: the resume was written before
+the player's own sockets closed, and `gdm` and `companion` are locals whose
+destructors run *after* that call — so the Service would have rebound onto a
+live listener and moved. Stopped explicitly first now.
+
+### The Service had no run log, which is this project's recurring failure
+
+It came up correctly, bound the port, answered — and the durable file still
+ended with the previous Activity run's last line. Everything the Service had
+to say about itself went nowhere, on the one device with no terminal.
+`open_run_log` is called before anything that can fail now, per issue 281.
+
+Third time this project has written down *check whether the instrument
+records the quantity before concluding from its silence*, and the first time
+it was caught within minutes rather than after a wrong conclusion.
+
+### D-076 was written ahead of the evidence and then checked
+
+The force-stop claim was authored from Android's documented policy while the
+Shield was unavailable. It held: force-stop, wait 25 s, and there is no pid,
+no `ServiceRecord`, dead port.
+
+**One reading nearly said the opposite.** Minutes earlier `/resources`
+answered 200 shortly after a force-stop, which reads as survival. An
+`adb install -r` immediately beforehand had re-enabled the package — which
+clears the force-stopped flag and restarts sticky services. **A force-stop
+test is only valid if nothing re-installed the app first**, and neither
+command hints at that.
+
+### What is left on 333
+
+A cast arriving at the Service is answered but does not start the Activity,
+so nothing plays yet — that handoff is the remaining work and is the actual
+experience #338 asks for. The reboot path is built (`BootReceiver`,
+`RECEIVE_BOOT_COMPLETED`) and **not verified**: rebooting the owner's
+television to prove it was not something to do unasked.

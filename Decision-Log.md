@@ -5739,17 +5739,26 @@ of the Activity.
 
 ## D-076: the Android Service work will not, and cannot, survive a force-stop
 
-**Status:** **Accepted**
+**Status:** **Accepted, and since MEASURED rather than reasoned** — see the
+confirmation at the end of this entry
 **Date:** 2026-08-14 · **Serves:** issue 333 / issue 338 step 2 · **Leaves open:**
-the Service and the cast handoff themselves, which are not yet built
+the cast handoff, which is still not built
 
 **Context.** 338 step 2 names issue 333's remaining shape as "a reboot, a
 force-stop, or Android reclaiming the process" — one phrase, three causes,
 read together as though a single design closes all three. It does not, and
 saying so before anything is built is the point of this entry: the design
-posted on #333 was written up rather than implemented this session (no
+posted on #333 was written up rather than implemented at the time (no
 device was available to verify Activity/Service lifecycle behaviour against),
 and the one thing worth fixing in the writing itself is the implied scope.
+
+**Written ahead of the evidence, and that was the risk taken.** This entry
+was authored from Android's documented policy while the Shield was
+unavailable — exactly the kind of claim this project has been wrong about
+four times in a month. It has since been checked, and it held. The
+confirmation is at the bottom rather than replacing the reasoning, because
+the reasoning is what would have to be revisited if a future platform
+version changes the behaviour.
 
 ### The decision
 
@@ -5783,3 +5792,33 @@ this entry existed — it hides the fault rather than fixing it. Nothing here
 revisits that; it is recorded because a reader arriving at the force-stop
 question fresh might otherwise reach for it as the shortcut this entry rules
 out for reboot and reclaim, and it was already ruled out for the whole issue.
+
+### CONFIRMED ON THE DEVICE, 2026-08-14, and one reading nearly said the opposite
+
+The Service now exists (PR 354) and the claim above was checked against it
+rather than left as reasoning.
+
+**The control.** `am force-stop io.github.roguen.holocron`, then wait 25
+seconds:
+
+```
+pidof io.github.roguen.holocron   -> (nothing)
+dumpsys activity services ...     -> 0 ServiceRecord
+curl :32550/resources             -> 000
+```
+
+No process, no service record, dead port. `START_STICKY` does not bring it
+back, which is the entry's claim exactly: a force-stopped app's services are
+disabled, not merely killed.
+
+**An earlier reading looked like a refutation and was not, and it is worth
+recording because it is a trap with a plausible face.** Minutes before the
+above, `/resources` answered **200** shortly after a force-stop — which reads
+as "the Service survived force-stop", the opposite of this entry. It had not.
+An `adb install -r` immediately beforehand had **re-enabled the package**,
+which clears the force-stopped flag and restarts sticky services; what was
+observed was the install's own restart, not survival.
+
+**So a force-stop test is only valid if nothing re-installed the app first**,
+and that is not obvious from either command. The clean test above puts 25
+seconds and no install between the force-stop and the check.
