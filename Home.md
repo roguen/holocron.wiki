@@ -6,10 +6,21 @@
 
 ## Current status
 
-**`v1.0.3`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
+**`v1.0.4`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
 to it from the phone — on the PC **and** on the Shield. M8 closed 2026-08-12 when
 `trim_ms` was measured on the Shield's own chain, and `1.0.0` was taken the same
 day because the same build did the whole job on both destinations.
+
+**`v1.0.4` made the Shield stay castable when Holocron is not running.** Plex
+discovery and the Companion port now live in an Android service with a lifecycle
+of its own, so closing the app no longer takes the theater off the network — and
+a power-cycled box puts itself back on it. Confirmed by rebooting the real Shield
+and touching nothing afterwards: the launcher came up, no Activity ever started,
+and the port was already answering. What is **not** finished is the last step:
+a cast arriving with nothing on screen is accepted but does not start playing
+yet ([#333](https://github.com/roguen/holocron/issues/333)). A force-stop is
+permanently out of scope — Android switches a force-stopped app's services off
+until somebody opens it again (**D-076**, measured rather than assumed).
 
 <!-- measured: palette_black.before -->
 <!-- measured: palette_black.after -->
