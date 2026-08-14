@@ -4544,3 +4544,65 @@ so nothing plays yet — that handoff is the remaining work and is the actual
 experience #338 asks for. The reboot path is built (`BootReceiver`,
 `RECEIVE_BOOT_COMPLETED`) and **not verified**: rebooting the owner's
 television to prove it was not something to do unasked.
+
+## Session 22, third block — `v1.0.4`, and the reboot proved out
+
+**Agent work: roughly 1h30 further wall clock, estimated.** **Owner's time:
+0h** — he sent *"Reboot the shield"* and *"then publish the latest to it"* as
+instructions, not as answers to questions the agent raised.
+
+Two PRs merged (**355** the version bump, **357** a CI fix), `v1.0.4` tagged
+and released with **both** artifacts, and **both destinations deployed**.
+
+### The reboot path works, and that was the last unverified piece
+
+He asked for the reboot #354 had left undone. The chain, out of logcat and
+the run log, with nothing touched afterwards:
+
+```
+ActivityManager: Start proc 7702 for broadcast {.BootReceiver}
+holocron: boot: asked the discovery service to start
+service: network up with no Activity -- companion tcp 32550
+```
+
+Launcher in focus, **zero** `SDLThread`, `/resources` answering 200. A
+power-cycled Shield now puts itself back on the network by itself.
+
+That run log line is itself #354's fix proving out — the service had been
+writing nowhere, and its own startup is now in the durable file.
+
+### The release step failed again, differently, and PR 349 earned its keep
+
+**Both packaging jobs died on `HTTP 422: body is too long (maximum is 125000
+characters)`.** No release was created; it was made by hand from the kept
+artifacts, exactly as at `v1.0.3`.
+
+**The tag annotation is 3,075 bytes.** The whole tag set is **148,604**. So
+what CI fed the API was every annotation rather than one — and the command is
+`git tag -l "${GITHUB_REF_NAME}" --format='%(contents)'`, which locally
+returns 3,075 for that tag and *nothing* for an empty or unmatched pattern.
+**The mechanism is not pinned**, and the fix says so rather than claiming a
+diagnosis: `for-each-ref` on an exact ref removes the globbing, and a
+**60,000-byte cap** is the part that works without knowing the cause.
+
+**What did work is worth recording as loudly as the failure.** PR 349's
+narrow retry behaved exactly as designed — it saw the create fail, checked
+whether a release existed anyway, found none, and stopped with
+`::error::could not create the release`. At `v1.0.3` the same underlying
+problem surfaced as `release not found` from the line *below* and cost real
+time. This time the diagnosis was one log read.
+
+**Third tag in a row where this step failed, each for a different reason.**
+D-073's *"a step that has run once has been sampled, not tested"* now has
+three data points.
+
+### Deployed to both, and the Windows artifact checked rather than trusted
+
+Shield: `versionCode=13`, `versionName=1.0.4`, `gatekeeper.toml` (4,602 bytes)
+and `machine-identifier` both intact across the `-r` install, service back up
+and answering.
+
+Rack: the published zip unpacked and run through `dumpbin /IMPORTS` — **26
+DLLs, no debug CRT, `MSVCP140.dll` and `VCRUNTIME140.dll` present**. That is
+the check `v1.0.0` failed, and it is not skipped just because CI now has its
+own version of it.
