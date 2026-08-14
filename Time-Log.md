@@ -4329,3 +4329,34 @@ A leaked Python string-concatenation fragment sitting in a C++ format string —
 and swallows the line break. Written by a previous session hitting the
 backslash-escape trap the agent notes already warn about. One instance in the
 tree; fixed alongside the lines around it.
+
+### The release, and the step that had never run twice
+
+`v1.0.3` was tagged and **both packaging jobs failed on the same line**, on Windows
+and on Linux alike:
+
+```
+gh: Argument list too long
+```
+
+The tag annotation had grown from 3,269 bytes at `v1.0.2` to 3,547, and it was being
+passed to `gh release create` as `--notes "$notes"`. Whatever the exact threshold is
+on each runner, a multi-kilobyte argument does not belong on a command line;
+`--notes-file` removes the question rather than moving it, and an annotation is prose
+that will keep growing.
+
+**The failure arrived wearing the wrong face**, and that is the more useful half.
+`|| true` on the create swallowed it, so the visible error came from the NEXT line
+and read `release not found` — a message describing a missing release rather than a
+create that was never allowed to run. The `|| true` was there for a real reason,
+since both jobs race to create the release and only one can win, so the retry is now
+narrow: if create fails, look again, and carry on only if a release now exists.
+
+D-073 said of this step *"the first real tag is its first run"*. That was true at
+`v1.0.2`, and it was true again here for the create path, which `v1.0.2` never
+reached — a human had made that release about twenty minutes before CI got to it.
+**A step that has run once has not been tested; it has been sampled.**
+
+The release itself is published with both artifacts. The jobs had built and kept
+them — which is what the `Keep it whatever happens` step exists for — so the repair
+was an upload rather than a rebuild.

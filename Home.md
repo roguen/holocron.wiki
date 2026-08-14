@@ -6,10 +6,27 @@
 
 ## Current status
 
-**`v1.0.2`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
+**`v1.0.3`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
 to it from the phone — on the PC **and** on the Shield. M8 closed 2026-08-12 when
 `trim_ms` was measured on the Shield's own chain, and `1.0.0` was taken the same
 day because the same build did the whole job on both destinations.
+
+<!-- measured: palette_black.before -->
+<!-- measured: palette_black.after -->
+**`v1.0.3` stopped the palette calling bright records black, and made a cast to a
+sleeping Shield turn the television on.** The weighting that picks a sleeve's
+dominant colour had a floor on its lightness term, and that floor was quietly a
+share of the vote rather than a guard against a degenerate image — so a black
+border only had to be about twice as populous as the subject inside it to win.
+Over eighteen real covers the dominant colour came back effectively black on
+**12 of 18**, *Abbey Road* among them; now **4 of 18**, and those four are records
+that really are almost entirely dark (**D-074**).
+
+The Shield half was mostly already working — with the display off it keeps its
+socket and answers the cast — and what was missing was only that nothing asked the
+screen to come on. **D-075** records the part that is not guessable: the wake
+cannot be done from the render thread, because SDL parks it while the Activity is
+paused, so it is called from the Companion server's threads instead.
 
 <!-- measured: artwork_png.count -->
 <!-- measured: artwork_png.rate -->
