@@ -109,6 +109,12 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-068](#d-068-the-receivers-protocol-units-are-not-its-display-units-and-nothing-converts-between-them) | the receiver's protocol units are not its display units, and nothing converts between them | Accepted |
 | [D-069](#d-069-presets-reach-a-destination-by-the-owners-hand-never-inside-an-artifact-we-publish) | presets reach a destination by the owner's hand, never inside an artifact we publish | Accepted |
 | [D-070](#d-070-back-ends-the-app-home-does-not-and-the-difference-is-measured-rather-than-assumed) | BACK ends the app, HOME does not, and the difference is measured rather than assumed | Accepted |
+| [D-071](#d-071-the-photo-transcoder-does-not-transcode-and-png-art-was-never-moot) | the photo transcoder does not transcode, and PNG art was never moot | Accepted |
+| [D-072](#d-072-a-shield-with-its-display-off-does-not-start-holocron-and-that-is-half-of-issue-281) | a Shield with its display off does not start Holocron, and that is half of issue 281 | Accepted |
+| [D-073](#d-073-ci-builds-and-signs-both-artifacts-and-a-packaging-job-must-be-rehearsed-twice) | CI builds and signs both artifacts, and a packaging job must be rehearsed twice | Accepted |
+| [D-074](#d-074-the-palettes-lightness-floor-was-a-subsidy-not-a-guard) | the palette's lightness floor was a subsidy, not a guard | Accepted |
+| [D-075](#d-075-the-display-wake-must-not-be-done-from-the-render-thread) | the display wake must not be done from the render thread | Accepted |
+| [D-076](#d-076-the-android-service-work-will-not-and-cannot-survive-a-force-stop) | the Android Service work will not, and cannot, survive a force-stop | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Accepted** — the harness was built and is permanent |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Accepted** — it survives, and refusal is reported rather than hidden |
@@ -5730,3 +5736,50 @@ thread. Step 1 delivers the feature in normal use, where the Shield is left
 running; the cold case is a reboot, a force-stop, or Android reclaiming the
 process, and closing it means moving the network half into a Service independent
 of the Activity.
+
+## D-076: the Android Service work will not, and cannot, survive a force-stop
+
+**Status:** **Accepted**
+**Date:** 2026-08-14 · **Serves:** issue 333 / issue 338 step 2 · **Leaves open:**
+the Service and the cast handoff themselves, which are not yet built
+
+**Context.** 338 step 2 names issue 333's remaining shape as "a reboot, a
+force-stop, or Android reclaiming the process" — one phrase, three causes,
+read together as though a single design closes all three. It does not, and
+saying so before anything is built is the point of this entry: the design
+posted on #333 was written up rather than implemented this session (no
+device was available to verify Activity/Service lifecycle behaviour against),
+and the one thing worth fixing in the writing itself is the implied scope.
+
+### The decision
+
+**A foreground `HolocronService`, `START_STICKY`, started from
+`HolocronActivity.onCreate` and from a `BOOT_COMPLETED` receiver, addresses
+reboot and process-reclaim. It does not, and cannot, address a force-stop.**
+
+Android disables a force-stopped app's services, alarms and broadcast
+receivers as a matter of platform policy — `BOOT_COMPLETED` does not fire for
+a force-stopped app until the user explicitly launches it again, and no
+component can bring itself back from that state by design. This is not a gap
+in the design on #333; it is a boundary the platform itself draws, and no
+service architecture on either side of it changes that.
+
+### Why this needs saying now rather than being discovered later
+
+`GdmResponder` and `CompanionServer` have no SDL dependency in either header —
+what actually gates them today is `SDL_main` only being entered once
+`SDLActivity` reaches its RESUMED branch (issue 333's own finding), not
+anything about the network layer itself. That makes "decouple the network
+half from the Activity" sound like it closes the whole cold case, and reading
+338's own phrasing invites exactly that conclusion. **It closes two thirds of
+it.** The remaining third is a property of the platform, not of this
+codebase, and the distinction is worth having on record before anyone spends
+a session trying to build past it.
+
+### Rejected alternative
+
+Keeping the Shield permanently awake, considered and rejected on #338 before
+this entry existed — it hides the fault rather than fixing it. Nothing here
+revisits that; it is recorded because a reader arriving at the force-stop
+question fresh might otherwise reach for it as the shortcut this entry rules
+out for reboot and reclaim, and it was already ruled out for the whole issue.

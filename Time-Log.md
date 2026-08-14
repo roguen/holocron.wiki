@@ -4360,3 +4360,89 @@ reached — a human had made that release about twenty minutes before CI got to 
 The release itself is published with both artifacts. The jobs had built and kept
 them — which is what the `Keep it whatever happens` step exists for — so the repair
 was an upload rather than a rebuild.
+
+## Session 22 — 2026-08-13/14 — a v1.0.0 asset repaired, and a PATH fix that failed on the first try
+
+**Agent work: roughly 3h wall clock, estimated rather than measured** — no
+timer was started at the first tool call this session, so this is read off
+the shape of the work (two CI-watched PR cycles, a full worktree build from
+the `v1.0.0` tag, several full test runs) rather than a clock.
+**Owner's time: 30 minutes, two interruptions.** One batched pair of
+decisions (the `v1.0.0` asset, issue 343); one still-open question (whether
+to close a stray `holocron.exe`) raised at the end of the session and not
+yet answered.
+
+Two PRs merged: **351** (issue 333/338 step 2, first slice) and **352** (the
+`holocron` PATH wrapper). Issue **343 closed** on the owner's instruction.
+**625 tests on Windows**, up from 621.
+
+### 334's evidence checked, not explained
+
+The session opened by tracing 334's "no socket" finding back to its source —
+#281's opening report — rather than trusting the tcp6-blind-spot theory
+session 21 had raised as a possible explanation. The original command reads
+`/proc/net/tcp` and `/proc/net/tcp6` **concatenated**, before filtering, so
+it already covered the table Holocron actually binds on. **The theory does
+not hold.** 334's cause is unchanged: unknown. Ruling out a wrong explanation
+is not the same as finding the right one, and the issue comment says so
+rather than implying otherwise.
+
+### 333's design was written up, not built blind
+
+The Android Service work 338 names as "the large one" got a full design
+comment on #333 instead of an implementation: a new native entry point
+reachable from a Java `HolocronService` rather than through `SDL_main`
+(`GdmResponder`/`CompanionServer` have no SDL dependency — what actually
+gates them today is `SDL_main` only being entered once `SDLActivity` reaches
+its RESUMED branch, which is 333's own finding), a foreground service in the
+same process as the Activity so the handoff is a mutex rather than IPC, and
+an explicit statement that **this cannot make Holocron survive a
+force-stop** — Android disables a force-stopped app's services and receivers
+by policy, and no service architecture changes that. Only the extraction the
+design depends on was built (PR 351): `device_from`, `start_discovery` and
+the machine-identifier sidecar moved out of `main.cpp`'s anonymous namespace
+into `holocron/plex_bootstrap.hpp` / `src/plex/plex_bootstrap.cpp`, pure
+move, verified by the full suite and `android-check.sh` (47 compiled, 0
+skipped, 0 failed) with no device needed. The Service and the handoff
+themselves are not built — they need the Shield free to verify
+Activity/Service lifecycle behaviour, and the Shield was correctly
+off-limits this session (see below).
+
+### The two decisions batched together, and both landed clean
+
+**The `v1.0.0` Windows asset** — replaced, on the owner's instruction. Built
+in a `git worktree` checked out at the `v1.0.0` tag itself, not at
+`development`'s current source, so the artifact matches what that tag
+actually was. `dumpbin /IMPORTS` confirmed no debug-CRT import and the
+redistributable runtime present, the same pattern CI now checks on every
+tag. Uploaded as `holocron-1.0.0-windows-x64.zip`, 9,737,609 bytes. The
+release notes' removal banner was rewritten to record what happened rather
+than deleted outright — the 2026-08-12 deletion is real history and stays on
+the page.
+
+**Issue 343** — closed. His call, against adding a brightening step to
+`pulse`: leave it as-is. Closed with the decision recorded on the issue
+rather than left open with nothing planned against it.
+
+### The PATH fix that needed a second attempt, live
+
+Pointing PATH at `build\windows\bin` directly makes the bare word `holocron`
+resolve, and that was reported back as fixed. It was not: `gatekeeper.toml`
+resolves against the **caller's** working directory, not the exe's, so
+typing `holocron` from anywhere outside the repo reproduces issue 308 in
+full — a temporary identity, no token, "NOT A CAST TARGET" — loudly and
+correctly, which is exactly the wrong outcome for someone who typed a short
+command expecting their configured player. Caught live, by the owner, with
+the actual output pasted in.
+
+The fix is `scripts\holocron.cmd`, a wrapper that pins the working directory
+to the repo root before launching the real exe — verified by running it from
+`C:\Users\rogue` directly and getting `"Theater PC" is offered as a cast
+target` rather than the warning. **PATH should point at `scripts\`, not
+`build\windows\bin`.** Documented in `CLAUDE.md`'s "Running the player"
+section so the distinction survives past this session.
+
+One loose end: the misconfigured `holocron.exe` from the failed first
+attempt was still running when this was found (PID 8516, holding port
+32500, throwaway identity) and was still running when this session's work
+was handed off. Asked whether to close it; not yet answered.
