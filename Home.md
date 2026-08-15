@@ -16,11 +16,24 @@ discovery and the Companion port now live in an Android service with a lifecycle
 of its own, so closing the app no longer takes the theater off the network — and
 a power-cycled box puts itself back on it. Confirmed by rebooting the real Shield
 and touching nothing afterwards: the launcher came up, no Activity ever started,
-and the port was already answering. What is **not** finished is the last step:
-a cast arriving with nothing on screen is accepted but does not start playing
-yet ([#333](https://github.com/roguen/holocron/issues/333)). A force-stop is
-permanently out of scope — Android switches a force-stopped app's services off
-until somebody opens it again (**D-076**, measured rather than assumed).
+and the port was already answering.
+
+**And a cast to a theater that is not running at all now brings it up and plays.**
+Confirmed from a rebooted, never-launched, sleeping Shield: the service takes the
+cast, parks it, wakes the box and starts the player, which collects the command
+and plays it. That is the cold case closed
+([#333](https://github.com/roguen/holocron/issues/333)).
+
+It costs one thing per device: **"Display over other apps" has to be on for
+Holocron.** Android refuses to let an app raise a screen from the background
+otherwise, and being a foreground service is not an exemption — measured both
+ways, by turning it off and watching the launch abort. With it off the failure
+takes the worst possible shape: the theater lights up and nothing plays. See
+**D-077**.
+
+A force-stop is permanently out of scope — Android switches a force-stopped app's
+services off until somebody opens it again (**D-076**, measured rather than
+assumed).
 
 <!-- measured: palette_black.before -->
 <!-- measured: palette_black.after -->

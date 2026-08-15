@@ -115,6 +115,7 @@ entries above, which stand unless overturned; the two that were open are now clo
 | [D-074](#d-074-the-palettes-lightness-floor-was-a-subsidy-not-a-guard) | the palette's lightness floor was a subsidy, not a guard | Accepted |
 | [D-075](#d-075-the-display-wake-must-not-be-done-from-the-render-thread) | the display wake must not be done from the render thread | Accepted |
 | [D-076](#d-076-the-android-service-work-will-not-and-cannot-survive-a-force-stop) | the Android Service work will not, and cannot, survive a force-stop | Accepted |
+| [D-077](#d-077-the-cold-cast-needs-system_alert_window-and-nothing-else-available-will-do) | the cold cast needs SYSTEM_ALERT_WINDOW, and nothing else available will do | Accepted |
 | [O-001](#o-001-the-shape-of-the-audiosink-interface) | The shape of the `AudioSink` interface | **Accepted** — pull/callback; M1 unblocked |
 | [O-002](#o-002-how-m1-gets-verified-on-a-host-with-no-audio-path) | How M1 gets verified on a host with no audio path | **Accepted** — the harness was built and is permanent |
 | [O-003](#o-003-whether-bit-perfect-at-native-rate-survives-windows) | Whether bit-perfect at native rate survives Windows | **Accepted** — it survives, and refusal is reported rather than hidden |
@@ -5822,3 +5823,97 @@ observed was the install's own restart, not survival.
 **So a force-stop test is only valid if nothing re-installed the app first**,
 and that is not obvious from either command. The clean test above puts 25
 seconds and no install between the force-stop and the check.
+
+## D-077: the cold cast needs SYSTEM_ALERT_WINDOW, and nothing else available will do
+
+**Status:** **Accepted**
+**Date:** 2026-08-15 · **Serves:** issue 333 / issue 338 · **Closes:** the cold
+case, except for confirming audio from a real Plexamp cast
+
+**Context.** D-076 put the network half in a Service so the box stays castable
+with no Activity. That worked, and left one step: a cast arriving with nothing on
+screen was *accepted, answered 200, resolved and parked* — and never played,
+because the Service has no decoder and no GL and must not have them. Something
+has to start the Activity, and on Android 10 an app cannot simply do that from
+the background.
+
+### The decision
+
+**Declare `SYSTEM_ALERT_WINDOW`, and require it to be effective on the device.**
+
+Three mechanisms were tried on the Shield, in this order, and only the third
+works:
+
+| | |
+|---|---|
+| Plain `startActivity` from the foreground service | **Refused.** `Background activity start [... isCallingUidForeground: false; callingUidProcState: FOREGROUND_SERVICE; isBgStartWhitelisted: false]`. **A foreground service is not an exemption.** The call returns without throwing, so nothing on our side can detect it |
+| A full-screen-intent notification — what alarm clocks and calling apps use | **Posts and is never consumed.** Declaring `USE_FULL_SCREEN_INTENT` silenced the warning and changed nothing: no `NotificationService` or `StatusBar` line appears at all, consistent with an Android TV having **no notification shade**. Kept as a fallback because it costs nothing where the appop is missing |
+| `SYSTEM_ALERT_WINDOW` | **Works**, and Android names it: `Background activity start ... allowed because SYSTEM_ALERT_WINDOW permission is granted` |
+
+### It was asserted before it was measured, and the owner caught it
+
+This entry's claim was first written from a run where the **manifest declaration
+and the appop grant landed together** — so only the pair had been tested, and the
+conclusion "a manual grant is required" did not follow from it. The owner then
+reported the Settings toggle was already on without him touching it, which is
+exactly what that mistake would look like from his side.
+
+He turned it **off** and asked for the test. With everything else identical —
+same build, same rebooted-and-sleeping cold state, same cast:
+
+```
+W ActivityTaskManager: Background activity start [... isBgStartWhitelisted: false]
+E ActivityTaskManager: Abort background activity starts from 10096
+```
+
+**So the claim was right and the reasoning was not**, and both halves are worth
+keeping: being right for the wrong reason is the state that survives longest
+undetected.
+
+**What is still not established**: whether a never-touched fresh install sits at
+`allow` or `deny`. The A/B used explicit `allow` against explicit `deny`; a fresh
+install is at `default`, which for this appop means *defer to the permission
+check*. That is why `docs/shield.md` says **check it, and grant it if it is not
+on** rather than *always grant it* — an instruction that is correct either way.
+
+### The symptom when it is off is the worst available one
+
+**The theater lights up and nothing plays.** `wake_screen()` is an ordinary wake
+lock and is untouched by the activity-start restriction, so the display comes on,
+the box looks like it is responding, and the refusal exists only in logcat. A
+failure that looks like success is the shape this project keeps paying for.
+
+### An ordering that is inverted from D-075, on purpose
+
+D-075 established that the wake must be called from a thread that is not parked.
+This adds a second constraint in the other direction: **the wake must come BEFORE
+the launch**, because starting the Activity into a dark display reproduces issue
+333's own cause and it dies back to nothing.
+
+That is the opposite of what the full-screen-intent path wants — one only takes
+over the screen when the device is off or locked, so waking first downgrades it.
+Both orderings were measured. It is moot here because the notification is never
+consumed on this device, and the order is chosen for the mechanism that works.
+
+### A test scenario that produces a convincing wrong answer
+
+**Quitting with BACK and then casting kills the process on relaunch.** SDL has
+already run `SDL_main` to completion in it, so bringing the Activity back replaces
+the process — `Process io.github.roguen.holocron has died: fg TOP` — and the
+parked cast, which lives in that process's memory, dies with it. It looks exactly
+like the in-process stash being broken, and it is not.
+
+**After a reboot the Service has no SDL history**, the Activity starts in the same
+process, and the stash survives as designed. **Reboot before testing this rather
+than quitting.** The cold case that matters is the one that works; the failure was
+an artefact of how the device got into its state.
+
+### Rejected alternatives
+
+**Keeping the Activity alive on BACK** so the app retains a task and is exempt.
+That contradicts D-070, which made BACK mean "I am finished with this" on a
+television deliberately — and it would not help the reboot case, where there is no
+task at all.
+
+**Keeping the Shield permanently awake**, rejected on #338 before any of this and
+still rejected: it hides the fault rather than fixing it.

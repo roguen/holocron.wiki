@@ -4690,3 +4690,88 @@ and its row left the "every refusal says why" table with nothing replacing
 it. The branch stays but no longer asserts the old cause — which would have
 become a confident lie in the one place somebody looks when art does not
 appear.
+
+## Session 22, fifth block — the cold cast plays, and the owner caught a claim I had not measured
+
+**Agent work: roughly 4h further wall clock, estimated** — most of it device
+cycles, since every attempt needed a reboot, a sleep, a cast and a log read.
+**Owner's time: about 1h15**, five interruptions, all of them his own
+initiative rather than questions I raised: *"go ahead and merge it"*, *"grant
+SYSTEM_ALERT_WINDOW and test it"*, two on whether he could stop the Shield,
+and the one that mattered — *"I turned it off, try it now"*.
+
+PRs **359** (the handoff) and **360** (the corrected doc) merged.
+**634 tests on Windows.** Issue 333's last step is done.
+
+### The cold cast works
+
+From a rebooted, never-launched, sleeping Shield with only the Service up:
+
+```
+service: network up with no Activity -- companion tcp 32550
+companion: play "Kryptonite" -- 3 Doors Down, Another 700 Miles
+service: cast parked and the player asked for -- ...
+holocron: the Service gave the sockets up
+holocron: playing a cast that arrived before the window did -- "Kryptonite"
+```
+
+Display on, `HolocronActivity` focused, and the stash surviving because the
+Activity starts in the Service's own process.
+
+### Three mechanisms, and only the third works
+
+Plain `startActivity` from the foreground service is **refused** — a
+foreground service is not an exemption from Android 10's background-activity
+-start restriction, and the call returns without throwing so nothing on our
+side can see it. A **full-screen-intent notification**, the mechanism alarm
+clocks use, **posts and is never consumed**: no `NotificationService` or
+`StatusBar` line appears at all, which is what an Android TV with no
+notification shade looks like. **`SYSTEM_ALERT_WINDOW`** works, and Android
+names it in the log.
+
+### The thing worth carrying forward: right for the wrong reason
+
+I wrote "this needs one manual grant per device" into `docs/shield.md` from a
+run where **the manifest declaration and the appop grant had landed
+together**. Only the pair was ever tested, so the conclusion did not follow
+from the evidence — and the write-up did not say so.
+
+The owner then reported the toggle was already on without him touching it,
+which is exactly what that mistake looks like from the other side. He turned
+it **off** and asked for the test, and it settled in one run:
+
+```
+E ActivityTaskManager: Abort background activity starts from 10096
+```
+
+**The claim was right. The reasoning was not.** Both are now in D-077,
+because being right for the wrong reason is the state that survives longest
+undetected — nothing fails, so nothing prompts a second look.
+
+Still not established, and said so in the doc: whether a never-touched fresh
+install sits at `allow` or `deny`. The A/B was explicit-allow against
+explicit-deny. Hence *check it, and grant it if it is not on*, which is
+correct either way.
+
+### The failure shape is the worst available one
+
+With the permission off, **the theater lights up and nothing plays**.
+`wake_screen()` is an ordinary wake lock, untouched by the activity-start
+restriction, so the display comes on and the box looks like it is
+responding while the refusal exists only in logcat.
+
+### A test scenario that produced a convincing wrong answer
+
+Quitting with BACK and then casting **kills the process on relaunch** — SDL
+has already run `SDL_main` to completion in it — so the parked cast dies with
+the process and it looks exactly like the in-process stash being broken.
+After a reboot the Service has no SDL history and it survives as designed.
+**Reboot before testing this rather than quitting.** An hour went into
+chasing a stash bug that did not exist.
+
+### Not confirmed: audio
+
+The track 503s from the media server. Not this change — a **warm** cast of the
+same track to an already-running player gets the identical 503, and the same
+URL fetches 206 from the rack. A real Plexamp cast is the only thing that
+settles it, and that is the owner's phone.
