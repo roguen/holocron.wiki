@@ -19,10 +19,21 @@ and touching nothing afterwards: the launcher came up, no Activity ever started,
 and the port was already answering.
 
 **And a cast to a theater that is not running at all now brings it up and plays.**
-Confirmed from a rebooted, never-launched, sleeping Shield: the service takes the
-cast, parks it, wakes the box and starts the player, which collects the command
-and plays it. That is the cold case closed
-([#333](https://github.com/roguen/holocron/issues/333)).
+Confirmed on a **real Plexamp cast** to a rebooted, sleeping Shield: music, the
+picture, a moving progress bar and the phone's volume driving the receiver — on
+the *first* cast. The service takes the command, parks it, wakes the box and
+starts the player, which collects it and plays. That is the cold case closed
+([#333](https://github.com/roguen/holocron/issues/333),
+[#338](https://github.com/roguen/holocron/issues/338)).
+
+**It is worth knowing that it takes about half a minute.** Cold-starting means
+loading a 147 MB library, SDL and GL, and there is no way round that today. The
+phone shows the track as *buffering* throughout rather than appearing dead, which
+is what makes the wait legible — and getting that wrong was a real bug
+([#361](https://github.com/roguen/holocron/issues/361)): for one release the
+first cold cast played with the phone never following it, no progress bar and no
+volume, because the service told the controller nothing was playing while the
+player started.
 
 It costs one thing per device: **"Display over other apps" has to be on for
 Holocron.** Android refuses to let an app raise a screen from the background

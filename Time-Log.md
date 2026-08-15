@@ -4775,3 +4775,83 @@ The track 503s from the media server. Not this change — a **warm** cast of the
 same track to an already-running player gets the identical 503, and the same
 URL fetches 206 from the rack. A real Plexamp cast is the only thing that
 settles it, and that is the owner's phone.
+
+## Session 22, sixth block — the real cast, and the defect only it could find
+
+**Agent work: roughly 2h further wall clock, estimated.** **Owner's time: about
+1h**, four interruptions, all his own initiative — and this block exists
+entirely because of them.
+
+PRs **361's fix (362)** merged. Issues **338** and **361** closed.
+**637 tests on Windows.**
+
+### The cast worked, and then did not quite
+
+He rebooted the Shield and cast from Plexamp. **It played — sound, picture,
+crystals switchable from the phone.** That answered #338's last open question
+and closed it.
+
+Then: *"progress bar is not moving. From ipad volume change on device did not
+work."*
+
+### The confound I nearly reasoned past
+
+The player side was provably fine — I polled the timeline twice and watched it
+advance through a track boundary and auto-advance to the next, every
+identifier populated, `controllable` listing volume. So the controller was not
+consuming what it was given, and the obvious conclusion was **iPad-specific**.
+
+**It was not, and only he could have shown that.** The iPad cast was COLD and
+the phone cast was WARM — two variables had moved together. Casting **cold
+from the phone** reproduced it exactly: first attempt played but never
+registered, second attempt worked completely.
+
+Worth keeping as a shape: *the first difference you observe between two
+working setups is rarely the only difference.* Naming the confound out loud is
+what got the right test run instead of an issue filed against the wrong
+component.
+
+### The cause, and it was in what had merged that morning
+
+The Activity takes up to **27 seconds** to cold-start, and the Service serves
+the Companion port throughout — **while never calling `set_timeline`**. So it
+answered every poll from a default `TimelineState`: `stopped`, no identifiers.
+Plexamp cast, got its 200, polled for half a minute, was told nothing was
+playing, and dropped the session.
+
+Now reported as **`buffering`**, which is true rather than convenient:
+`playing` would leave the position at zero for half a minute, which is its own
+broken-looking bar. `TransportState` gained `kBuffering`.
+
+### A second defect found by reading the same log
+
+A real cast sends **both** commands, 25 ms apart:
+
+```
+companion: play "Cherry Twist" ... (441 ms in, paused)
+companion: queue 11641 handed over -- 23 track(s), on 4
+```
+
+The stash replaced wholesale, so the **offset** and the **paused flag** — which
+exist only on the `playMedia` — were lost. Casting something paused half way
+through would have restarted it from zero, playing. That is the third time
+this project has been bitten by the `playMedia` carrying the only record of
+something (#115, #280).
+
+### What I could prove, and what only he could
+
+On the device I could show `state="buffering"` at t+1s. I could **not** show
+the handover completing, because my synthetic cast 503s from the media server
+— the log says `cannot open the track`, and the same FLAC plays fine for him.
+
+His confirmation supplied it: *"played music, progress bar, physical keys
+worked — on the first attempt."* **"On the first attempt" is the entire
+signature of the bug**, and its absence is the proof.
+
+### Observed and deliberately NOT treated as a defect
+
+*"It took a little while to get there."* That is the ~27 second cold start — a
+147 MB library, SDL, GL — and it is inherent. What changed is that the phone
+now **shows** something during it rather than appearing dead. Worth its own
+issue only if it becomes annoying in use, and it would be about startup cost
+rather than the handoff.
