@@ -4855,3 +4855,51 @@ signature of the bug**, and its absence is the proof.
 now **shows** something during it rather than appearing dead. Worth its own
 issue only if it becomes annoying in use, and it would be about startup cost
 rather than the handoff.
+
+## Session 22, seventh block — `v1.0.5`, and the release step finally worked
+
+**Agent work: roughly 2h wall clock, most of it waiting on three FFmpeg
+rebuilds.** **Owner's time: 15 minutes**, one instruction — *"cut the release
+/force-meld /force-bond"* — and two brief status questions.
+
+### The release
+
+`v1.0.5`, tagged from `main` at `f380d39`, **both artifacts attached by CI
+without a hand upload** — `holocron-1.0.5-arm64-android.apk` (46,245,279 bytes)
+and `holocron-1.0.5-windows-x64.zip` (10,313,648 bytes). Deployed to both boxes
+and verified on each.
+
+**That is the headline for the process rather than the product.** The release
+step had failed on the previous three tags, each time for a different reason:
+`gh: Argument list too long` at `v1.0.3`, `HTTP 422: body is too long` at
+`v1.0.4`, and before that a create that never ran while the error came from the
+line below it. **PR 357 was its first real exercise and it held.** D-073's
+*"a step that has run once has been sampled, not tested"* now has its
+counter-example.
+
+### Verified rather than assumed, on both destinations
+
+Shield: `versionCode=14`, `versionName=1.0.5`, `gatekeeper.toml` and
+`machine-identifier` intact across the `-r` install, service up and the port
+answering. **`SYSTEM_ALERT_WINDOW` survived the upgrade** — which is what
+`docs/shield.md` §9 claims and had not previously been checked across a version
+bump.
+
+Rack: the published zip unpacked and run through `dumpbin /IMPORTS` — **26
+DLLs, no debug CRT**, `MSVCP140` and `VCRUNTIME140` present. **And `z.dll`
+ships**, with `avcodec-62.dll` importing it, which is what makes issue 116's
+PNG decoding work on a machine that is not this one. `holocron.exe` does not
+import zlib directly, so checking the executable alone would have said nothing.
+
+### The handoff folder was trimmed rather than grown
+
+`current.md` had reached **61 KB**, which is too much for a new instance to read
+as its second file. The six-block session narrative moved out — the account
+above is the canonical one — leaving state, standing cautions, and the five
+findings that would actually cost time to rediscover. **52 KB now.**
+
+Three things were promoted into `AGENTS.md`, which is the stable half: reboot
+the Shield rather than quitting it when testing the cold path, the
+`SYSTEM_ALERT_WINDOW` requirement and that it does not survive an uninstall, and
+two habits — **name the confound out loud**, and **say which half of a claim was
+measured and which was reasoned**.
