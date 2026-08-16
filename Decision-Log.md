@@ -5917,3 +5917,134 @@ task at all.
 
 **Keeping the Shield permanently awake**, rejected on #338 before any of this and
 still rejected: it hides the fault rather than fixing it.
+
+---
+
+## D-078: a lyric line's end is derived from the track's own rhythm, because nothing serves it
+
+**Status:** **Accepted**
+**Date:** 2026-08-15 · **Serves:** issue 296 (first half) · **Leaves open:** the
+word-level half, which is a different question with a different answer
+
+**Context.** After seeing the lyric display on the projector the owner asked for
+two things: *"I want the lyrics to come off the screen once they are done singing
+those"*, and a highlight or crawl showing which words are being sung. Only the
+first is decided here.
+
+A line was drawn from its own timestamp until the next line's, so the last line
+of a verse stayed on screen through the instrumental after it — 20 to 25 seconds
+on the tracks measured.
+
+### The thing that had to be checked first, and looked like a free answer
+
+**Plex serves a different document depending on the `Accept` header, and Holocron
+had only ever seen one of them.**
+
+| `Accept` | body |
+|---|---|
+| `text/plain` | LRC — one `[mm:ss.xx]` per line, which is what `fetch_lyrics` asks for |
+| `application/xml` | a `<Lyrics>` document: `<Line startOffset endOffset>` with `<Span text startOffset endOffset>` children |
+| `text/html`, `*/*` | **404** — on a stream that serves fine to `text/plain` in the same second |
+
+The XML has an `endOffset` on every line, which is exactly the field this issue
+needs. **It is not a line's end.** Of the 285 lines in the collected corpus that
+have a following line, **285 end precisely on that next line's `startOffset`**
+and none end earlier. It is the next start restated. So the richer document adds
+nothing, switching to it would be work for no information, and the end has to be
+derived.
+
+The same corpus answers the issue's *other* half at the same time, in the
+negative: **0 of 293 lines carry per-word timing.** Every `<Line>` holds exactly
+one `<Span>`, whose text is the whole line and whose offsets are the line's own
+— so the schema has the mechanism and the provider leaves it empty. That is a
+separate decision and is not made here; it is recorded on the issue.
+
+### The decision
+
+**`dwell = clamp(2.5 × that track's median line gap, 3 s, 12 s)`**, computed once
+in `parse_lyrics` and stored on `Lyrics`. `lyric_index_at` still answers "which
+line is due" and is unchanged; the new `lyric_visible_at` answers "what should be
+on screen", and that is what the player asks.
+
+**Per track, not a constant.** The only evidence in an LRC file for how long a
+line lasts is how long the other lines of the same song last. The per-track
+medians measured run 3.2 s to 5.25 s, and a single number is late on the fast one
+and cuts a phrase on the slow one.
+
+**The median, not the mean.** One long instrumental moves a mean to a value that
+describes no line in the song. There is a test that pushes half a track's lines
+out by two minutes and requires the answer not to move.
+
+**2.5 is chosen off the knee rather than fitted.** Across the tracks measured,
+**14.7%** of gaps exceed 1.5× that track's median, **6.7%** exceed 2.0×,
+**6.3%** exceed 2.5× and **5.5%** exceed 3.0×. The cliff is between 1.5 and 2.0;
+above it the only gaps left are the real instrumentals, so anything from 2 to 3
+behaves nearly the same and the exact number does not matter — which is the
+property worth having in a constant nobody will re-derive.
+
+**What it actually does, which is the number worth keeping.** Over the corpus
+the rule fires on **15 gaps**, and **none of them was a line the LRC had already
+marked as instrumental** — so the file's own empty-line markers do not cover
+these cases and the dwell is not redundant with them. Each one removes a stale
+line that would otherwise have sat on screen: **median 10.1 s, p90 30.5 s, and a
+maximum of 198 s**. Across eight tracks that is **379 seconds of stale lyric, or
+about 47 seconds per track.**
+
+**Fewer than six lines returns zero, meaning never clear.** That is the behaviour
+of every release up to `v1.0.5`. A median from four gaps is a guess, and the two
+failure modes are not symmetric: a line cleared early is a missing lyric, a line
+cleared late is a blemish.
+
+### The rejected alternatives
+
+| | Why not |
+|---|---|
+| **A fixed dwell for every track** | Simplest, and wrong at both ends. It has to be long enough not to cut a ballad's line, which makes it useless on anything faster |
+| **Switch the fetch to the XML form for `endOffset`** | The measurement above: 73 of 73 endings are the next line's start. It would be a new parser, a new request shape and a new failure mode, for no new information |
+| **Treat the LRC's empty marker lines as the whole mechanism** | They are real — `[01:12.00]` with nothing after it is how an LRC marks an instrumental, and `parse_lyrics` already keeps them — but they are not written reliably enough to be the only rule. Where they exist the dwell never fires, so the two compose |
+
+### What made it checkable at all
+
+`song` was assigned in exactly one place — the cast's lyric fetch — so the lyric
+overlay could only be looked at by casting from a phone. **`--lyrics PATH`** now
+loads an LRC as if it had been fetched, through the real `parse_lyrics`, and
+turns the overlay on; with no audio device it follows the analysis clock so
+`--no-audio --frames N --shot` works. That is the same remedy `--art PATH` was
+for the album-art half of the crystal contract (D-071's session), and the same
+lesson: **a value that becomes true in exactly one place is a value no screenshot
+has ever exercised.**
+
+It paid for itself immediately. Two binaries differing only in whether the dwell
+is applied, same LRC, same frame, 52.3 s into a track whose line *"Or I'm out of
+my mind"* is stamped at 40.54 s with the next line 25.6 s later: the old one
+still draws it, the new one is clear.
+
+### One thing measured here that belongs to issue 153
+
+The lyric-body 404s are **a budget on the token, not a property of the stream**.
+Global across streams — one that served a minute ago refuses in the same burst as
+one never asked for — and unaffected by request shape: `download=1`,
+`format=lrc`, a Plexamp-shaped header set and dropping the client identifier all
+404 identically inside a stretch.
+
+**What the budget is has NOT been pinned, and two attempts to pin it were both
+too confident.** Every observation, in order: ten minutes of silence then a burst
+gave 3; five minutes gave 1; once every five minutes gave 404, 404; fifteen
+minutes then a burst gave **5 of 5**; fifteen minutes again gave **404 on the
+first request**. So it is not a per-minute rate, and it is not simply bought by
+silence either — the same fifteen-minute pause paid twice and then did not. About
+14 bodies over 90 minutes is the only summary the evidence supports.
+
+Both wrong readings were written down before the contradicting observation
+arrived, and both were corrected in place before anything was published. That is
+the *"say which half of a claim was measured and which was reasoned"* habit from
+D-077 doing its job one entry later. It is recorded in `lyrics.hpp` and deliberately **not** in
+`docs/measurements.toml`: its natural spelling ("about three") collides with
+ordinary prose in four tracked documents, which is the exact trap that file warns
+about for values that are not distinctive tokens.
+
+It does settle the direction for 153 without changing it: **more requests is the
+one remedy that cannot work.** And ordinary playback is nowhere near this budget
+— two requests per track, one track every few minutes — so a 404 seen during a
+cast is not obviously the same phenomenon as one seen during a sweep, and nothing
+here has measured the playback case.

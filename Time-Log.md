@@ -4903,3 +4903,154 @@ the Shield rather than quitting it when testing the cold path, the
 `SYSTEM_ALERT_WINDOW` requirement and that it does not survive an uninstall, and
 two habits — **name the confound out loud**, and **say which half of a claim was
 measured and which was reasoned**.
+
+---
+
+## Session 23, first block — PR 365 merged, and a flaky test that was a real defect
+
+**Agent work: roughly 1h wall clock. Owner's time: 0** — nothing was raised.
+
+**PR 365 merged** — the `holocron` command prefers an installed release over the
+Debug dev build. All five required checks green; squash-merged to `development`
+at `522a3de`. Verified afterwards from a different working directory: typing
+`holocron --notices` from the home directory resolves, runs, and produces the
+notices, with `..\holocron-dist\v1.0.5\` the only installed release.
+
+**Then the whole test binary was run, and it failed — on a clean tree.**
+
+```
+run 1: test cases:    637 |    635 passed | 2 failed
+run 2: test cases:    637 |    636 passed | 1 failed
+run 3: test cases:    637 |    635 passed | 2 failed
+```
+
+Always the same two assertions, both `CHECK(run_log_path().empty())`. **The first
+control run passed and that was luck** — one green run of a flaky test is the
+most misleading result available, and it nearly ended the investigation.
+
+`close_run_log()` closed the handle and left `state().path`, so `run_log_path()`
+went on naming a log nothing was writing to. `run_log.hpp` says it is *"where it
+ended up, or empty when there is none"*, so this is a contract violation and not
+a test artefact — and the only reader outside the tests, `android_entry.cpp`,
+asks whether it is empty in order to decide whether to print the location, which
+is precisely the question a stale value gets wrong.
+
+**Why CI has never seen it in five months.** `catch_discover_tests` registers one
+ctest test per `TEST_CASE`, each in its own process, so nothing another case did
+can reach those two. The contamination exists only when the binary is run whole
+— which is what a person checking a change locally does. It is intermittent
+rather than ordered because `open_run_log` is also called off the render thread
+by `service_network.cpp`.
+
+Issue 366 filed, PR 367 merged. **The control was run**: the new test asserts the
+contract directly and fails on the old code *in isolation*, so it does not lean
+on the contamination that surfaced it.
+
+---
+
+## Session 23, second block — issue 296's measurement, and four things about Plex's lyric endpoint
+
+**Agent work: roughly 2h wall clock, much of it waiting on a server that answers
+about five lyric requests per quarter hour. Owner's time: 0.**
+
+Issue 296 could not be built until somebody measured how many of the library's
+synced lyrics carry word-level timing. Taking that measurement turned up four
+things about the endpoint that were not known, and one of them changes what the
+issue's *first* half has to do.
+
+**1. The server picks the document off the `Accept` header.** `text/plain` gives
+the LRC `fetch_lyrics` asks for; `application/xml` gives a Plex `<Lyrics>`
+document with `<Line startOffset endOffset>` and `<Span text startOffset
+endOffset>` children; `text/html` and `*/*` both **404** on a stream that serves
+fine to `text/plain` in the same second. So an experiment run with a browser's
+header set concludes the library has no lyrics at all.
+
+**2. The XML's `endOffset` is not a line's end.** It looks exactly like the field
+issue 296 needs. **73 of the 73 lines with a following line end precisely on that
+line's `startOffset`**, and none earlier. It is the next start restated, so the
+richer document carries no extra information and a line's end has to be derived.
+
+**3. No word-level timing anywhere — 0 of 293 lines.** Every `<Line>` collected
+carries exactly one `<Span>`, whose text is the whole line and whose offsets are
+the line's own, and no LRC body carries `<mm:ss.xx>` word tags. All 381 lrc
+streams in a 1,200-track sample come from one provider, so this is a property of
+the source rather than of eight particular records. **The schema has a place for
+word timing and this provider leaves it empty** — which is what makes a corpus of
+eight worth quoting for a question about the source.
+
+**4. The lyric-body 404s are a budget on the token.** Global across streams — one
+that served a minute ago refuses in the same burst as one never asked for — and
+unaffected by request shape: `download=1`, `format=lrc`, a Plexamp-shaped header
+set and dropping the client identifier all 404 identically inside a stretch.
+
+**What the budget is has not been pinned, and I wrote twice that it had.** From
+two observations I recorded *"it refills at roughly one per five minutes"*; the
+third contradicted it. I replaced that with *"silence buys requests"*; the fifth
+contradicted that. Every observation, in order: ten minutes of silence then a
+burst gave **3**; five minutes gave **1**; once every five minutes gave **404,
+404**; fifteen minutes then a burst gave **5 of 5**; fifteen minutes again gave
+**404 on the first request**. About **14 bodies over 90 minutes** is the only
+summary the evidence supports, and `lyrics.hpp` now says to build nothing on a
+model of it.
+
+Both wrong readings were corrected in place before anything was published, which
+is the only reason this is a paragraph rather than an issue. **Two observations
+agreeing is not a model** — it is the smallest number of points that can draw a
+line through anything.
+
+It is deliberately **not** in `docs/measurements.toml`. Its natural spelling —
+"about three" — collides with ordinary prose in four tracked documents, which is
+the exact trap that file warns about for values that are not distinctive tokens.
+The census figures that *are* distinctive went in: `lyrics.advertised` at **381
+of 1,200** and `lyrics.line_end` at **73 of 73**.
+
+**A side effect worth its own line: of 1,200 random Music tracks, 381 advertise a
+synced `lrc` stream (31.8%), 357 are text-only, 462 have none.** `lyrics.hpp`
+had carried "16 / 14 / 10" from a 40-track sample since issue 122. The shape held
+and the sample is 30x bigger.
+
+---
+
+## Session 23, third block — a lyric line leaves when it has been sung, and the flag that made it visible
+
+**Agent work: inside the two hours above. Owner's time: 0.**
+
+Issue 296's first half, built. A line was drawn until the next one replaced it,
+so the last line of a verse sat there through the instrumental after it — 20 to
+25 seconds on the tracks measured.
+
+**Derived from the track's own rhythm, because nothing serves it.** The rule is
+`clamp(2.5 x that track's median line gap, 3 s, 12 s)`, computed once in
+`parse_lyrics`. The factor is picked off the knee rather than fitted: across the
+tracks measured, **14.7%** of gaps exceed 1.5x that track's median and only
+**6.7%** exceed 2.0x, with 6.3% at 2.5x — above 2.0 the only gaps left are the
+real instrumentals.
+
+**What it does, which is the number worth keeping.** The rule fires on 15 gaps
+across the corpus, and **none of them was a line the LRC had already marked as
+instrumental** — so the file's own markers do not cover these cases. Each removes
+a stale line that would otherwise have sat there: median **10.1 s**, p90
+**30.5 s**, maximum **198 s**. That is **about 47 seconds of stale lyric per
+track.** The median rather than the mean, because one long
+instrumental moves a mean to a value that describes no line in the song; there is
+a test that pushes half a track out by two minutes and requires the answer not to
+move. Fewer than six lines returns zero — never clear — because a line cleared
+early is a missing lyric and a line cleared late is only a blemish. **D-078.**
+
+**`--lyrics PATH`, and it is the reason any of this could be judged.** `song` was
+assigned in exactly one place — the cast's lyric fetch — so the lyric overlay
+could only ever be looked at by casting to the machine from a phone. Same blind
+spot `--art PATH` closed for album art, one overlay along. It loads an LRC
+through the real `parse_lyrics`, turns the overlay on, and falls back to the
+analysis clock when there is no audio device, so `--no-audio --frames N --shot`
+works.
+
+**The control it made possible.** Two binaries differing only in whether the
+dwell is applied, same LRC, same frame, 52.3 s into a track whose line *"Or I'm
+out of my mind"* is stamped at 40.54 s with the next line 25.6 s later: the old
+one still draws it, the new one is clear.
+
+**Linux CI caught what MSVC cannot see.** `gaps.begin() + gaps.size() / 2` adds
+an unsigned to a signed iterator difference — `-Wsign-conversion`, `-Werror` on
+GCC, and no warning at all on the compiler the work happens on. That job exists
+for exactly this and it earned its keep on the first push.
