@@ -5054,3 +5054,55 @@ one still draws it, the new one is clear.
 an unsigned to a signed iterator difference — `-Wsign-conversion`, `-Werror` on
 GCC, and no warning at all on the compiler the work happens on. That job exists
 for exactly this and it earned its keep on the first push.
+
+---
+
+## Session 23, fourth block — `v1.0.6`, and the release notes have been wrong twice
+
+**Agent work: roughly 1h wall clock, most of it the Android packaging job.
+Owner's time: 0.**
+
+`v1.0.6` tagged from `main` at `fc9852a`, **both artifacts attached by CI** —
+`holocron-1.0.6-windows-x64.zip` (10,317,627) and
+`holocron-1.0.6-arm64-android.apk` (46,249,375). Version bumped in all five
+places, `versionCode` 14 to 15, `ctest` 647/647 after a full reconfigure.
+
+**Deployed to the rack only, and that is standing rule 5 unmet rather than
+skipped.** The zip is unpacked at `holocron-dist\v1.0.6\` beside `v1.0.5`, so the
+launcher from PR 365 picks it; verified 26 DLLs, release CRT, no debug CRT, and
+the `1.0.6` string present in the shipped executable.
+
+**The Shield was not touched, deliberately.** At deploy time it was
+`mWakefulness=Awake` with `com.plexapp.android/…PlayerActivity` in focus — the
+owner watching something — and `adb install -r` restarts Holocron's foreground
+service. Read-only checks only: `versionCode=14`, pid alive, port 32550
+answering 200. It is one command when the box is free, and `-r` preserves the
+config and the machine identifier.
+
+### The release notes have never been the tag annotation
+
+Checked because the body looked long, and it was the wrong text entirely.
+
+`v1.0.6`'s tag annotation is **53 lines, 2,653 bytes**. Its published body was
+**1,110 lines, 60,059 bytes**, ending in the workflow's own truncation marker.
+`v1.0.5`'s body was **the same 1,110 lines** — the two releases shipped
+identical notes.
+
+**The discriminator is line 1.** The body opened with
+`v1.0.6 -- a lyric line ... (#370)`. The annotation has no `(#370)`; that suffix
+is GitHub's, added to the **squash commit subject**. So the notes are the commit.
+
+Two causes that compound. `git for-each-ref refs/tags/X --format='%(contents)'`
+gives the annotation when the tag OBJECT is present and the **commit message**
+when it is not, and `actions/checkout` does not fetch tag objects. And
+`gh pr merge --squash` with no `--body-file` uses every commit message in the PR
+as the body, which is why `main`'s release commits are **7,352 and 7,222 lines**.
+
+**`ci.yml` already says "THE MECHANISM IS NOT PINNED"** about this step and capped
+the output at 60 KB rather than diagnosing it. That cap is why it survived two
+releases: it turned *"the notes are the wrong text"* into *"the notes are long"*.
+**A cap that hides a wrong answer is worse than the failure it prevents** — the
+job should assert the notes begin with the tag's own subject and fail if not.
+
+Issue 371 filed with the evidence. `v1.0.6`'s notes corrected by hand;
+`v1.0.5`'s left as they are, because they are real history now.
