@@ -6,7 +6,7 @@
 
 ## Current status
 
-**`v1.0.5`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
+**`v1.0.6`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
 to it from the phone — on the PC **and** on the Shield. M8 closed 2026-08-12 when
 `trim_ms` was measured on the Shield's own chain, and `1.0.0` was taken the same
 day because the same build did the whole job on both destinations.
