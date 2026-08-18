@@ -5190,3 +5190,62 @@ two transient failures then success, permanent failure, and install-fails-after-
 update-succeeds — and the workflow parsed with PyYAML, because a `grep` would
 have counted the word in a comment. The happy path is unaffected: **19 s** on the
 merge.
+
+---
+
+## Session 23, sixth block — feedback lands, and `v1.0.7`
+
+**Wall clock:** about 2h10m, measured. **Owner's time:** 15 minutes by the
+convention — one interruption, the vault change that started all of this.
+**Background compute:** three CI runs plus the tag build, roughly 45 minutes of
+runner time, overlapping the above and not to be summed with it.
+
+### What the vault request turned into
+
+The ask was two lines: add Geiss to the visualization list for both devices, and
+take `storm` off the Shield's. The second was packaging and shipped as PR 372.
+The first could not be done as asked, and finding out why was most of the block.
+
+There is nothing of Geiss's to leverage — one repository on the account,
+thirteen forks, none of them a port — and the engine cannot run on either
+destination. It is a **runtime x86 code generator**: it allocates an executable
+buffer, pastes hand-written MMX fragments together and patches the jump targets.
+32-bit only, so it cannot load into x64 Holocron and cannot execute on the
+Shield's aarch64 at all. The licence was the one thing that was fine.
+
+**What made this worth the time is that the answer was in his own description of
+the algorithm**, which is two steps and neither of them is hard on a GPU. Every
+difficult thing in that repository exists to make one bilinear sample fast on a
+Pentium. Here that sample is `texture()` with `GL_LINEAR`, and the only thing
+actually missing was the previous frame — which `docs/cutting-crystals.md` had
+already named as the format's single biggest limit, and named correctly as a
+compositor concern. So the request resolved to a compositor feature that had been
+written down as wanted long before anybody asked for Geiss.
+
+### What that cost, and what it did not
+
+Feedback buffers, `feedback = true`, `u_feedback` and `u_has_feedback`, three
+tests, the docs section that replaced the "no feedback, and no history" entry, and
+`crystals/geiss` clean-room from the description. D-079.
+
+**Two things it deliberately did not do**, both recorded rather than discovered
+later: `geiss` does not draw a waveform, because a manifest binds scalar fields
+and `waveform` is unreachable from a shader — the figure is driven by the bands
+and the warp is the faithful part. And it has **no Shield frame time**, so by
+standing rule 5 it is not verified there even though it ships in the APK.
+
+### The release, and a step that had been skipped once
+
+`v1.0.7` came up **DIRTY** on the release pull request, and the cause was one
+release old: the `v1.0.6` squash commit had never been merged back into
+`development`, so that branch did not contain its own tag. force-meld step 3
+exists for exactly this. Repaired with a merge commit rather than a reset, which
+kept every open branch; all four conflicts were the version pin and nothing else.
+
+Both artifacts attached by themselves. **The release notes were wrong again** —
+issue 371, third tag running — and were corrected by hand afterwards, which works
+and is not a fix, because it depends on somebody noticing.
+
+The rack is on `v1.0.7` and `geiss` was rendered there against a real track: the
+fanned repeats of the figure are previous frames, warped and decayed. **The Shield
+is still on `v1.0.5`** and needs one `adb install -r` when the television is free.

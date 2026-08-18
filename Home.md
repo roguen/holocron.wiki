@@ -6,10 +6,20 @@
 
 ## Current status
 
-**`v1.0.6`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
+**`v1.0.7`. ALL EIGHT MILESTONES ARE FINISHED.** It plays, it draws, and you cast
 to it from the phone — on the PC **and** on the Shield. M8 closed 2026-08-12 when
 `trim_ms` was measured on the Shield's own chain, and `1.0.0` was taken the same
 day because the same build did the whole job on both destinations.
+
+**`v1.0.7` removes the limit that kept the MilkDrop family of looks out of the
+crystal format: a crystal may now sample the frame it drew last.** `feedback =
+true` in a manifest gives the shader `u_feedback` and `u_has_feedback`, so trails
+and accumulation are expressible without writing any C++ ([D-079](Decision-Log#d-079-a-crystal-may-sample-its-own-previous-frame-and-geiss-is-why)).
+`crystals/geiss` is the first user — and it is a **reimplementation of Ryan
+Geiss's own description of his 1998 screensaver, not a port of his code**, because
+the original engine is a runtime x86 code generator that cannot execute on either
+destination. Every hard thing in that repository exists to make one bilinear
+sample fast on a Pentium; here that sample is `texture()` with `GL_LINEAR`.
 
 **`v1.0.4` made the Shield stay castable when Holocron is not running, and
 `v1.0.5` made a cast to it actually play.** Plex discovery and the Companion
