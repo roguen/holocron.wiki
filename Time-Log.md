@@ -5249,3 +5249,80 @@ and is not a fix, because it depends on somebody noticing.
 The rack is on `v1.0.7` and `geiss` was rendered there against a real track: the
 fanned repeats of the figure are previous frames, warped and decayed. **The Shield
 is still on `v1.0.5`** and needs one `adb install -r` when the television is free.
+
+---
+
+## Session 23, seventh block -- the Shield gets `v1.0.7`, and geiss gets measured
+
+**Wall clock:** about 1h05m, measured. **Owner's time:** 15 minutes by the
+convention -- one interruption, him telling me the television was free.
+**Background compute:** three CI runs, roughly 20 minutes of runner time.
+
+### The install
+
+Checked before touching anything: `mWakefulness=Asleep`, focus on the launcher's
+`BootHelperEmptyActivity`. Nothing playing, so the install was safe to do.
+`adb install -r` over versionCode 14, and `gatekeeper.toml` came through at the
+same 4,602 bytes with the machine identifier intact.
+
+**`geiss` was not in the device's vault afterwards, and the reason is worth
+knowing.** The vault ships in the APK and unpacks itself, but the unpack runs in
+the PLAYER's startup path, below the point where GL comes up. Launching the app
+with the display asleep started the Activity and got as far as the service line
+in the run log and no further, so the vault stayed as it was. Waking the display
+and starting it again unpacked `geiss` immediately. **This is not a defect in
+practice** -- a real cold cast wakes the display before starting the player, which
+is the whole of the `v1.0.5` work -- but it does mean an install verified with the
+screen off tells you nothing about the vault.
+
+`storm` is correctly absent, which is the other half of issue 288 confirmed on the
+device rather than in the build script.
+
+### The measurement
+
+**5.56 ms mean at 1920x1080, scale 1.0, vsync off.** `geiss` holds the 16.7 ms
+budget at full scale with about 3x margin and needs no scale override.
+
+**The first reading was 16.68 ms and was thrown away**, because that is the
+refresh interval rather than the crystal -- the published table for this box was
+taken vsync off, so the comparison had to be too. Keeping it would have said
+"holds 60 fps", which is true, and implied "and here is the headroom", which it
+cannot.
+
+**Two crystals with a prior figure were re-measured as a control, and both
+reproduced**: `drift` 14.64 against 14.59, `duel` 15.89 at scale 0.35 against
+15.85. That is what makes the new number worth anything -- without it, a settled
+reading proves the instrument is steady, not that it is right.
+
+**`pulse` did not reproduce.** 2.49 ms today against the 5.56 ms several
+documents publish, under the stated conditions. It is recorded as an unresolved
+disagreement rather than averaged away or quietly corrected, with the leading
+hypothesis written down as untested: whether a track was playing. `pulse` is
+cheap enough that fixed per-frame CPU cost dominates it, so analysis running
+would surface there while hiding inside the GPU time of the two heavy crystals.
+
+**And `geiss` landed on exactly the published `pulse` figure**, which is a
+coincidence and is called out in both records so nobody later reads them as one
+number copied twice. The back-to-back gap between the two on one run is 3.07 ms,
+which is what the feedback buffer costs on this hardware.
+
+### The thing that broke, and it was mine
+
+The measurement record went onto `development` and the marker declaring it went
+onto the WIKI, which has no branches. `development` went green and **`main` went
+latently red** -- a marker naming a key `main` did not have. Nothing on the board
+showed it, because `main`'s last run was the `v1.0.7` tag build and that passed
+before the wiki was pushed; the failure would have surfaced attached to whatever
+was pushed next. Closed by merging the record to `main` as a docs-only change,
+and filed as issue 381 because the coupling is structural and will recur.
+
+The same coupling bit differently in block four, when a table row could not carry
+a marker. **A Markdown table row still cannot**, which is why two of the four
+colliding quotations lost their number and kept their claim.
+
+### Left in a good state
+
+HOME rather than BACK -- BACK is the path that kills the process for a later cast
+-- then the display back to sleep. Control page answering 200 with the screen off,
+which is the intended resting state. The config edits made for the measurement
+were reverted from a backup taken first, and the file is back to 4,602 bytes.
