@@ -5326,3 +5326,81 @@ HOME rather than BACK -- BACK is the path that kills the process for a later cas
 -- then the display back to sleep. Control page answering 200 with the screen off,
 which is the intended resting state. The config edits made for the measurement
 were reverted from a backup taken first, and the file is back to 4,602 bytes.
+
+---
+
+## Session 23, eighth block -- casting to look at geiss, and what that found
+
+**Wall clock:** about 1h40m, measured. **Owner's time:** 45 minutes by the
+convention -- three interruptions, and all three were him reporting a symptom
+while watching the television. **Background compute:** four CI runs plus the tag
+build, roughly 35 minutes of runner time.
+
+### Casting by hand, and two things that cost time
+
+There is no cast helper in the repo, so the `playMedia` was built by hand
+against the real media server. Two obstacles, neither guessable:
+
+**Git Bash rewrote the key.** `/library/metadata/92210` arrived as
+`C:/Program Files/Git/library/metadata/92210` -- MSYS path conversion, silent,
+and only caught because the player's own error message quoted what it received.
+`MSYS_NO_PATHCONV=1` is the fix.
+
+**A raw IP over HTTPS fails on the device and not on the rack.** The rack's
+`curl -k` skips certificate validation; the Shield's `https_client` validates
+against the system trust store, and Plex's certificate is for
+`<hash>.<machineid>.plex.direct`, not for an address. The `uri` field on the
+account's connection list is the thing to use. **The device being stricter than
+the desk is the correct direction** and it is worth noticing rather than
+working around.
+
+### Three symptoms, reported live, all of them data
+
+**"I am hearing music, but I see no visualization."** The capture showed the
+Android TV launcher. The Activity was PAUSED while audio played -- a real defect
+and a new one, filed as 382 and fixed the same session.
+
+**"I see a visualization now, but it is not geiss."** He was right and I was
+wrong: I had checked the control page BEFORE the cast, seen geiss selected, and
+assumed it held. Auto-advance was on `track`, so starting the cast advanced to
+the next vault entry. The picture I had just described as geiss was `pulse`.
+
+**"The beat is way off."** Filed as 383 with four separable candidates rather
+than a guess, and deferred to a focused pass on his instruction. The one I would
+test first is `geiss` binding `beat_phase` in `accumulate` mode: an accumulator
+INTEGRATES error rather than tracking it, which would explain why the complaint
+arrived with this crystal and not with `pulse`.
+
+### The fix, and the test that improved it
+
+Issue 382's fix is small -- an arriving cast asks for the foreground when there
+is no picture, using machinery `HolocronService` already had and nothing in the
+player was calling.
+
+**What is worth recording is what happened when it was made testable.** The rule
+started as two atomics in the render loop and looked correct; it was moved behind
+a type so it could be tested at a desk rather than only on a television in
+another room, and the contention test then failed about HALF THE TIME. The cause
+was real: `observe_picture(true)` stored the flag and then cleared the latch, so
+a handler could read still-down and perform its exchange after the clear, asking
+twice for one episode. One atomic moved only by compare-exchange fixed it, and
+25 of 25 runs green against roughly half before is the control.
+
+The consequence of that race would have been one extra notification on a
+television that has no notification shade to show it. It was fixed anyway because
+the fix is three compare-exchanges -- but the reason it was FOUND is that the
+logic left the render loop, and that is the general lesson rather than anything
+about atomics.
+
+**A test that fails half the time is a finding, not an inconvenience.** The first
+instinct was to weaken the assertion, and the assertion was right.
+
+### The release
+
+`v1.0.8`, both artifacts, both destinations. The reproducer was run against the
+PUBLISHED APK afterwards rather than trusting the local build that had already
+passed it -- the Shield had been carrying a hand-built APK for the duration of
+the testing, and leaving it there would have meant a box running something no
+tag describes.
+
+Issue 371 wrong for the fourth tag running; corrected by hand again.
