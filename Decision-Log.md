@@ -6048,3 +6048,111 @@ one remedy that cannot work.** And ordinary playback is nowhere near this budget
 — two requests per track, one track every few minutes — so a 404 seen during a
 cast is not obviously the same phenomenon as one seen during a sweep, and nothing
 here has measured the playback case.
+
+---
+
+## D-079: a crystal may sample its own previous frame, and geiss is why
+
+**Status:** **Accepted**
+**Date:** 2026-08-18 · **Serves:** issue 373 · **Closes:** the gap
+`docs/cutting-crystals.md` has named since M2
+
+**Context.** The owner asked for Ryan Geiss's 1998 screensaver in the vault. The
+interesting part is not the answer to that request but what answering it
+exposed.
+
+### There is nothing to leverage, and that was checked rather than assumed
+
+`geissomatik` has exactly one repository. Thirteen forks; eleven identical or
+behind, and the one that diverged (75 commits, 40× the size) is somebody's
+unrelated personal monorepo that happens to have been forked from it.
+
+The shipped engine cannot run on either destination and never could:
+`proc_map.cpp` is a **runtime x86 code generator** — it allocates a
+`PAGE_EXECUTE_READWRITE` buffer, pastes hand-written MMX fragments together with
+`ADDBLOCK`, patches the jump targets with `FixJumpTarget`, and calls the result.
+22 `__asm` blocks, `cmake -A Win32`, 32-bit only. It cannot load into x64
+Holocron on the rack, and on the Shield's aarch64 it cannot execute at all. The
+`if (iDispBits == 8) … else //32-bit case` split in that file is **colour depth,
+not word size** — both branches are x86.
+
+**The licence was the one thing that was fine**: 3-Clause BSD, his own source,
+GPL-3 compatible. The rare case where vendoring would have been allowed, and
+there was nothing in it to vendor.
+
+### The decision
+
+**Feedback belongs to the compositor, and a crystal opts in from its manifest.**
+
+Geiss wrote down what his engine does, and his framing is the whole finding:
+
+> "From a graphics perspective, Geiss worked by essentially a fast repetition of
+> 2 simple steps: draw some audio waveform into an image. Warp the image. … **On
+> modern PCs, the GPU can do this warp for you in its sleep** (and in fact, this
+> is how Milkdrop works). But this was more or less before GPUs existed."
+
+Every hard thing in that repository exists to make one bilinear sample fast on a
+Pentium. On a GPU it is `texture()` with `GL_LINEAR`. **So the request was never
+for a port — it was for the previous frame**, which is exactly what
+`docs/cutting-crystals.md` had been calling *"the single biggest limit versus the
+MilkDrop lineage"* and, correctly, *"a compositor concern rather than a
+crystal-format one"*.
+
+`feedback = true` in the manifest; `u_feedback` and `u_has_feedback` in the
+shader.
+
+### Four things that are not free choices
+
+**Ping-pong, not a copy.** The layer gets a second target of the same size;
+`bind_layer` binds the write side, `feedback_texture` returns the other, and
+`swap_feedback` exchanges them **after** `composite()` has read the new one. A
+blit into a history target is easier to describe and costs a full-screen copy per
+feedback layer per frame. Swapping *before* the composite still draws — one frame
+stale — and the only symptom is a lag nobody would trace back to the swap.
+
+**Allocated only when asked**, the rule the read-back canvas already follows: a
+second 4K `RGBA16F` surface is 66 MB, and a vault where nothing wants feedback
+must not pay for it.
+
+**Asked for every frame, not once on switch.** The surface can go away underneath
+a crystal — a resize reallocates, an allocation fails — and one that asked once
+and was refused would sample nothing for ever with nothing said.
+`enable_feedback` is a no-op when it is already on.
+
+**Not on `TrackContext`, which is where the album art lives.** Art is a property
+of what is *playing* and is identical for every facet drawing it; feedback is a
+property of the **layer**. On the track, two crystals in one archive would share
+a history and quietly draw into each other. The crossfade path offsets its index
+for the same reason.
+
+### The rejected alternatives
+
+| | Why not |
+|---|---|
+| **Host the real engine the way projectM is hosted** (D-039/D-040) | 32-bit x86 codegen. Rack-only by construction and Shield-never, which fails the "both devices" half of the request before any work starts |
+| **Port the engine to portable C** | Keeps the algorithm, drops the codegen — weeks of work, and the output is a fork of somebody else's Win32 program rather than something first-party |
+| **A history texture written by a blit** | Simpler to explain, costs a full-screen copy per feedback layer per frame, forever |
+| **Feedback on every layer, always** | 66 MB per layer whether or not anything wants it |
+
+### What the crystal is not, said out loud
+
+`crystals/geiss` does not draw a waveform, and its own header says so.
+`AudioFrame` carries `waveform`, but the manifest binds **scalar** fields by name
+and the format has no array or texture binding — so the injected figure is driven
+by the bands instead. **The warp is faithful; the thing being warped is a
+stand-in.** A waveform texture uniform is the honest fix and is a much smaller
+change than this one was; recording the gap here is what stops the next reader
+assuming fidelity that was never claimed.
+
+Clean-room from the description rather than from his code, which — being BSD-3 —
+could have been used.
+
+### What it unlocks, which is the actual value
+
+Not one visualizer. Trails, accumulation, and the whole MilkDrop family of looks
+become expressible as ordinary crystals. And unlike projectM, which is
+Windows-only in this project, **a feedback crystal runs on both destinations** —
+one extra texture read per pixel, against `duel`'s 120.97 ms on the Shield.
+
+**Not yet measured on the device**, and that is owed before anyone calls it
+Shield-ready. `[render] frame_report_seconds` is how.
