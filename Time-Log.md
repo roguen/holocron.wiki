@@ -5106,3 +5106,87 @@ job should assert the notes begin with the tag's own subject and fail if not.
 
 Issue 371 filed with the evidence. `v1.0.6`'s notes corrected by hand;
 `v1.0.5`'s left as they are, because they are real history now.
+
+---
+
+## Session 23, fifth block — storm off the Shield, geiss refused, and six hours of a hung apt
+
+**Agent work: roughly 1.5h wall clock. Owner's time: 15 minutes**, one
+instruction — *"Add geiss to the visualization list for both devices. Remove
+storm from the shield visualization list."*
+
+### storm off the Shield — a build change, not a deleted file
+
+The vault has no include/exclude list: `scan_vault` walks a directory and takes
+what is there, so "the Shield's list" is whatever the APK seeds, and
+`android-apk.sh` did `cp crystals/*`. `ANDROID_VAULT_EXCLUDE` now names the
+entries shipped on Windows and deliberately not on Android.
+
+**The exclusion lives in the thing that builds the Android artifact rather than
+in the vault**, because the vault is one directory and the two destinations are
+not. First place standing rule 5's "two tiers" stopped being a caution and
+became a build step. Issue 288 is the reason: **135.61 ms a frame**, 7.4 fps.
+
+**It does not remove it from a device that already has it.** `asset_seed` never
+overwrites and never deletes — deliberately, so an upgrade cannot revert an
+edited crystal — so the copy unpacked on first run stays until somebody removes
+it. Done by hand; the command is in `docs/shield.md`.
+
+**Verified inside a real APK rather than by dry run**, because this step had run
+zero times before now — `unzip -l` shows drift, duel and pulse, no storm. D-073's
+*"a step that has run once has been sampled, not tested"* cuts both ways.
+
+### geiss cannot be a vault entry, and the licence was the one thing that was fine
+
+**3-Clause BSD, Ryan Geiss's own source** — GPL-3 compatible, the rare case where
+vendoring would be allowed. Everything else disqualifies it: Win32, **DirectDraw**,
+and an effect engine (`proc_map.cpp`) that is a **runtime x86 code generator** —
+it `VirtualAlloc`s a `PAGE_EXECUTE_READWRITE` buffer, pastes hand-written MMX
+fragments together, patches the jump targets, and calls the result. 22 `__asm`
+blocks, `cmake -A Win32`, **32-bit only**. The `if (iDispBits == 8) ... else
+//32-bit case` split is **colour depth, not word size** — both branches are x86.
+
+So it cannot load into x64 Holocron on the rack, and on aarch64 it cannot execute
+at all. Issue 373 costs three routes; the useful finding is that **the cheap one
+is blocked by the crystal contract's own no-feedback-no-history rule**, and Geiss
+is entirely a feedback visualizer. **The request is really for feedback buffers in
+the compositor** — which `docs/cutting-crystals.md` already names as the single
+biggest gap versus the MilkDrop lineage.
+
+### A wiki push turned CI red in the main repo
+
+The `v1.0.6` row quoted `285 of 285` and `0 of 293` verbatim, and
+`check-measurements.sh` demands a marker above any block quoting a recorded
+value. **A Markdown table cannot carry one** — an HTML comment on its own line
+inside a table body ends the table.
+
+**And the check covers the wiki**, which is easy to forget because the wiki is a
+separate clone: `ci.yml` clones it and runs the same script. `Time-Log` and
+`Decision-Log` are exempt as append-only history; `Working-Agreement` and `Home`
+are not. So a wiki push turned every CI run in the main repo red without a line
+of the repo changing, and the failing job was the last of eleven steps.
+
+### Six hours of a hung apt, and nothing in CI had a timeout
+
+`Contract headers compile` — 20 to 33 seconds normally — ran **6h0m15s** and was
+killed by GitHub's 360-minute default. The step timings name it exactly:
+`apt-get update && apt-get install -y libglm-dev`, 01:30:50 to 07:31:01, every
+compile step skipped after it. A stalled Ubuntu mirror, and **apt retries a dead
+mirror rather than failing**.
+
+`grep -c timeout-minutes` returned **0** across seven jobs. Issue 374, fixed in
+PR 375: six jobs now carry one, and all three `apt-get` sites retry three times
+with each command bounded by `timeout 120`.
+
+**The two numbers were made to agree, and that is the part worth keeping.**
+Worst case for the apt step is 3 x (120 + 120) + 30 s of backoff = **12.5 min**,
+so the contract job is **15**, not the 10 its runtime would suggest — sized to
+the retry rather than to the work. At 10 the job cap would kill the retry
+mid-flight and the retry would be decoration. **A guard whose own worst case
+exceeds the guard above it does nothing, and nothing would have reported that.**
+
+The retry was tested against four shapes before landing — clean first attempt,
+two transient failures then success, permanent failure, and install-fails-after-
+update-succeeds — and the workflow parsed with PyYAML, because a `grep` would
+have counted the word in a comment. The happy path is unaffected: **19 s** on the
+merge.
